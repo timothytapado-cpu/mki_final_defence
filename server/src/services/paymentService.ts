@@ -88,8 +88,10 @@ export async function paymentDetail(id: number) {
 }
 
 export async function financeDashboard() {
-  const [kpis, queue, byMethod] = await Promise.all([payments.financeKpis(), payments.verificationQueue(6), payments.collectedThisMonthByMethod()]);
-  return { kpis, queue, byMethod };
+  const [kpis, queue, byMethod, collections] = await Promise.all([
+    payments.financeKpis(), payments.verificationQueue(6), payments.collectedThisMonthByMethod(), payments.monthlyCollections(6),
+  ]);
+  return { kpis, queue, byMethod, collections };
 }
 
 /** Payment methods are Finance-owned: Finance can rename or switch a method on or off. */

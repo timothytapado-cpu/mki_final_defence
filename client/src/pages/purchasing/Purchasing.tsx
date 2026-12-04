@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, ButtonLink, Card, ChannelBadge, DL, FilterBar, Grid, Input, Loading, Metric, Modal, Notice, OrderBadge, PageHeader, PaymentBadge, Select, Table, Textarea, useAction } from "../../components/ui";
+import { BarCompare, HBar } from "../../components/charts";
 import { api, qs } from "../../lib/api";
 import { useApi } from "../../lib/useApi";
 import { MOVEMENT_LABEL, ORDER_STATUS, date, dateTime, money, num, shortDateTime } from "../../lib/format";
@@ -32,10 +33,15 @@ export function Dashboard() {
         <Metric label="Cancellation requests" value={data.cancellations} note="Review before dispatch" tone={data.cancellations ? "brand" : "ok"} to="/purchasing/cancellations" />
         <Metric label="Low stock items" value={data.low.finished + data.low.raw} note={`${data.low.finished} finished product(s) • ${data.low.raw} material(s)`} tone={data.low.finished + data.low.raw ? "brand" : "ok"} to="/purchasing/low-stock" />
       </Grid>
-      <div className="bg-white border border-line rounded-xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        {[["Incoming", c.incoming], ["Confirmed", c.confirmed], ["Preparing", c.preparing], ["Out for delivery", c.dispatched]].map(([l, v]) => (
-          <div key={l as string}><p className="text-muted text-[13px]">{l}</p><p className="text-[30px] font-semibold">{v}</p></div>
-        ))}
+      <div className="grid lg:grid-cols-[1fr_380px] gap-6 items-start mb-6">
+        <Card title="Orders received">
+          <p className="text-[12px] text-muted mb-3">Last 14 days  •  Red: B2C retail  /  Charcoal: B2B wholesale</p>
+          <BarCompare money={false} stacked data={data.daily.map((d: any) => ({ label: d.label, B2C: d.b2c, B2B: d.b2b }))} />
+        </Card>
+        <Card title="Order pipeline">
+          <p className="text-[12px] text-muted mb-3">Open orders by stage, both channels</p>
+          <HBar money={false} data={[{ label: "Incoming", value: c.incoming }, { label: "Confirmed", value: c.confirmed }, { label: "Preparing", value: c.preparing }, { label: "Out for delivery", value: c.dispatched }]} />
+        </Card>
       </div>
       <Grid cols={2} className="mb-6">
         <Card title="Finished products"><p className="text-muted mb-5">Sale-ready stock for retail and wholesale orders.</p><ButtonLink variant="primary" to="/purchasing/inventory/finished">Open finished products</ButtonLink></Card>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, ButtonLink, Card, Checkbox, DL, FilterBar, Grid, Input, Loading, Metric, Modal, Notice, PageHeader, Select, Table, Textarea, cx, useAction } from "../../components/ui";
+import { BarCompare, HBar, SERIES } from "../../components/charts";
 import { api, qs } from "../../lib/api";
 import { useApi } from "../../lib/useApi";
 import { useAuth } from "../../lib/auth";
@@ -36,10 +37,17 @@ export function Dashboard() {
           <p className="text-[12px] text-muted mt-3">Super Admin does not process orders, verify payments or edit inventory. These are handled by Purchasing and Finance.</p>
         </Card>
       )}
-      <div className="grid lg:grid-cols-[320px_1fr] gap-6 items-start">
-        <Card title="Accounts by role">
-          <ul className="space-y-3 text-[13px]">{data.byRole.map((r: any) => <li key={r.code} className="flex justify-between"><span>{r.name}</span><span className="font-medium">{r.n}</span></li>)}</ul>
+      <div className="grid lg:grid-cols-[1fr_420px] gap-6 items-start mb-6">
+        <Card title="New accounts per month">
+          <p className="text-[12px] text-muted mb-3">Last 12 months  •  Red: retail customers  /  Charcoal: business partners</p>
+          <BarCompare money={false} stacked keys={["Retail customers", "Business partners"]}
+            data={data.signups.map((m: any) => ({ label: m.label.slice(0, 3) + " " + m.label.slice(-2), "Retail customers": m.retail, "Business partners": m.business }))} />
         </Card>
+        <Card title="Accounts by role">
+          <HBar money={false} color={SERIES.B2B} data={data.byRole.map((r: any) => ({ label: r.name.replace(" Department", ""), value: r.n }))} />
+        </Card>
+      </div>
+      <div>
         <Card title="Recent audit activity">
           <Table rowKey={(r: any) => r.audit_id} rows={data.recent} onRow={(r: any) => navigate(`/admin/audit/${r.audit_id}`)} cols={[
             { key: "t", label: "Time", render: (r: any) => shortDateTime(r.created_at) }, { key: "a", label: "Action", render: (r: any) => <code className="text-[12px]">{r.action}</code> },

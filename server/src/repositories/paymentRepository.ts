@@ -171,3 +171,15 @@ export function refundsForPayment(paymentId: number) {
 export function listRefunds() {
   return q(`SELECT rf.*, p.payment_number, o.order_number, o.channel FROM refunds rf JOIN payments p ON p.payment_id = rf.payment_id JOIN sales_orders o ON o.order_id = p.order_id ORDER BY rf.created_at DESC`);
 }
+
+/** Verified collections per month for the last `months` months, split by channel (Finance dashboard chart). */
+export function monthlyCollections(months: number) {
+  return q(`WITH m AS (SELECT generate_series(date_trunc('month', now()) - make_interval(months => $1::int - 1), date_trunc('month', now()), interval '1 month') AS month)
+            SELECT to_char(m.month, 'Mon YYYY') AS label,
+                   COALESCE(SUM(p.amount) FILTER (WHERE o.channel = 'B2C'), 0)::float AS b2c,
+                   COALESCE(SUM(p.amount) FILTER (WHERE o.channel = 'B2B'), 0)::float AS b2b
+              FROM m
+              LEFT JOIN payments p ON p.status = 'verified' AND date_trunc('month', p.confirmed_at) = m.month
+              LEFT JOIN sales_orders o ON o.order_id = p.order_id
+             GROUP BY m.month ORDER BY m.month`, [months]);
+}

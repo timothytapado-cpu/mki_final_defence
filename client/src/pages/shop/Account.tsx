@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge, Button, ButtonLink, Card, DL, Empty, Grid, Input, Loading, Metric, Modal, Notice, OrderBadge, PageHeader, PaymentBadge, ProductImage, Table, Textarea, cx, useAction } from "../../components/ui";
+import { BarCompare } from "../../components/charts";
 import { api } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useApi } from "../../lib/useApi";
@@ -70,6 +71,13 @@ export function BusinessDashboard() {
   if (!orders.data || !bal.data || !acct.data) return <Loading />;
   const open = orders.data.filter((o) => !["completed", "cancelled"].includes(o.status));
   const month = orders.data.filter((o) => new Date(o.submitted_at).getMonth() === new Date().getMonth() && new Date(o.submitted_at).getFullYear() === new Date().getFullYear() && o.status !== "cancelled");
+  // Purchases per month for the last 6 months (cancelled orders excluded).
+  const now = new Date();
+  const monthly = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    const inMonth = orders.data!.filter((o) => { const s = new Date(o.submitted_at); return s.getFullYear() === d.getFullYear() && s.getMonth() === d.getMonth() && o.status !== "cancelled"; });
+    return { label: d.toLocaleDateString("en-PH", { month: "short", year: "numeric" }), Purchases: inMonth.reduce((s, o) => s + Number(o.total), 0) };
+  });
   return (
     <>
       <PageHeader crumbs={["MKI Partner Network", "Dashboard"]} title="Business Dashboard"
@@ -81,6 +89,10 @@ export function BusinessDashboard() {
         <Metric label="Outstanding balance" value={money(bal.data.outstanding)} note={bal.data.overdue ? `${bal.data.overdue} overdue` : "Nothing overdue"} tone={bal.data.overdue ? "brand" : "ok"} to="/b2b/balances" />
         <Metric label="Lifetime orders" value={orders.data.length} note="Since approval" tone="muted" />
       </Grid>
+      <Card title="Your purchases" className="mb-6">
+        <p className="text-[12px] text-muted mb-3">Purchase order value per month, VAT included  •  Last 6 months</p>
+        <BarCompare keys={["Purchases"]} data={monthly} />
+      </Card>
       <Card title="Recent purchase orders" action={<ButtonLink to="/b2b/orders">View all</ButtonLink>}>
         <Table rowKey={(r: any) => r.order_id} rows={orders.data.slice(0, 6)} onRow={(r: any) => navigate(`/b2b/orders/${r.order_id}`)} cols={[
           { key: "n", label: "PO number", render: (r: any) => <span className="font-medium">{r.order_number}</span> },

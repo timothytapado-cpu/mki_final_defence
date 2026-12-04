@@ -256,10 +256,11 @@ export async function cancellationDetail(id: number) {
 }
 
 export async function purchasingDashboard() {
-  const [counts, cancellations, low, recent] = await Promise.all([
+  const [counts, cancellations, low, recent, daily] = await Promise.all([
     orders.orderPipelineCounts(), orders.pendingCancellationCount(), inventory.lowStockCounts(), orders.listStaffOrders({ status: "needs_action" }),
+    orders.dailyOrdersByChannel(14),
   ]);
-  return { counts, cancellations, low, recent };
+  return { counts, cancellations, low, recent, daily };
 }
 
 export const listStaffOrders = orders.listStaffOrders;

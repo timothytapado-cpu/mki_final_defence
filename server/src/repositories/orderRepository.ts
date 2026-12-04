@@ -225,3 +225,13 @@ export function reviewCancellation(db: Db, id: number, decision: string, by: num
 export async function pendingCancellationCount() {
   return (await one<{ n: number }>(`SELECT COUNT(*)::int AS n FROM cancellation_requests WHERE status = 'pending'`))!.n;
 }
+
+/** Orders received per day for the last `days` days, split by channel (Purchasing dashboard chart). */
+export function dailyOrdersByChannel(days: number) {
+  return q(`WITH d AS (SELECT generate_series(CURRENT_DATE - ($1::int - 1), CURRENT_DATE, interval '1 day')::date AS day)
+            SELECT to_char(d.day, 'Mon DD') AS label,
+                   COUNT(o.order_id) FILTER (WHERE o.channel = 'B2C')::int AS b2c,
+                   COUNT(o.order_id) FILTER (WHERE o.channel = 'B2B')::int AS b2b
+              FROM d LEFT JOIN sales_orders o ON o.submitted_at::date = d.day
+             GROUP BY d.day ORDER BY d.day`, [days]);
+}

@@ -138,3 +138,15 @@ export function grantRolePermission(roleId: number, permissionId: number) {
 export function revokeRolePermission(roleId: number, permissionId: number) {
   return q(`DELETE FROM role_permissions WHERE role_id=$1 AND permission_id=$2`, [roleId, permissionId]);
 }
+
+/** New customer and business accounts per month for the last `months` months (Super Admin dashboard chart). */
+export function monthlySignups(months: number) {
+  return q(`WITH m AS (SELECT generate_series(date_trunc('month', now()) - make_interval(months => $1::int - 1), date_trunc('month', now()), interval '1 month') AS month)
+            SELECT to_char(m.month, 'Mon YYYY') AS label,
+                   COUNT(u.user_id) FILTER (WHERE r.code = 'B2C_CUSTOMER')::int AS retail,
+                   COUNT(u.user_id) FILTER (WHERE r.code = 'B2B_PARTNER')::int AS business
+              FROM m
+              LEFT JOIN users u ON date_trunc('month', u.created_at) = m.month
+              LEFT JOIN roles r ON r.role_id = u.role_id
+             GROUP BY m.month ORDER BY m.month`, [months]);
+}

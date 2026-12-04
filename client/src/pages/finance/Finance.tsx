@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Badge, Button, ButtonLink, Card, ChannelBadge, DL, FilterBar, Grid, Input, Loading, Metric, Modal, Notice, OrderBadge, PageHeader, PaymentBadge, Select, Table, Textarea, useAction } from "../../components/ui";
-import { BarCompare } from "../../components/charts";
+import { BarCompare, HBar } from "../../components/charts";
 import { api, qs } from "../../lib/api";
 import { useApi } from "../../lib/useApi";
 import { useAuth } from "../../lib/auth";
@@ -32,15 +32,22 @@ export function Dashboard() {
         <Metric label="Outstanding" value={money(k.outstanding)} note={`${k.overdue_b2b} overdue B2B balance(s)`} tone={k.overdue_b2b ? "brand" : "muted"} to="/finance/outstanding" />
         <Metric label="COD to reconcile" value={k.cod_to_reconcile} note="Delivered, cash not yet recorded" tone="muted" to="/finance/cod" />
       </Grid>
+      <Card title="Verified collections" className="mb-6">
+        <p className="text-[12px] text-muted mb-3">Last 6 months, by verification date  •  Red: B2C  /  Charcoal: B2B</p>
+        <BarCompare data={data.collections.map((m: any) => ({ label: m.label, B2C: m.b2c, B2B: m.b2b }))} />
+      </Card>
       <div className="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
         <Card title="Payment verification queue">
           <Table rowKey={(r: any) => r.payment_id} rows={data.queue} onRow={(r: any) => navigate(`/finance/payments/${r.payment_id}`)} cols={payCols} empty="Nothing waiting for verification." />
           <ButtonLink to="/finance/verification" className="mt-4">View payment queue</ButtonLink>
         </Card>
         <Card title="Collected this month by method">
-          {data.byMethod.length ? <ul className="space-y-3">{data.byMethod.map((m: any) => (
-            <li key={m.name} className="flex justify-between text-[13px]"><span>{m.name} <span className="text-muted">({m.n})</span></span><span className="font-medium">{money(m.amount)}</span></li>
-          ))}</ul> : <p className="text-muted">No verified payments yet this month.</p>}
+          {data.byMethod.length ? <>
+            <HBar data={data.byMethod.map((m: any) => ({ label: m.name, value: Number(m.amount) }))} />
+            <ul className="space-y-2 mt-4">{data.byMethod.map((m: any) => (
+              <li key={m.name} className="flex justify-between text-[13px]"><span>{m.name} <span className="text-muted">({m.n})</span></span><span className="font-medium">{money(m.amount)}</span></li>
+            ))}</ul>
+          </> : <p className="text-muted">No verified payments yet this month.</p>}
         </Card>
       </div>
       <p className="text-[12px] text-muted mt-6">B2B payments are due after delivery: cash or cheque. Retail supports e-wallet, e-bank and COD.</p>

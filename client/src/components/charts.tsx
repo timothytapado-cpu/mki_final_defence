@@ -56,3 +56,20 @@ export function ShareBar({ parts }: { parts: { label: string; value: number; col
     </div>
   );
 }
+
+/** Horizontal bars for a single ranked list, e.g. collections by payment method or accounts by role. */
+export function HBar({ data, money = true, color = "#c8102e", height }: { data: { label: string; value: number }[]; money?: boolean; color?: string; height?: number }) {
+  return (
+    <div style={{ height: height ?? Math.max(120, data.length * 40 + 24) }}>
+      <ResponsiveContainer>
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
+          <CartesianGrid stroke="#e2e8f0" horizontal={false} />
+          <XAxis type="number" tick={axis} axisLine={false} tickLine={false} tickFormatter={money ? compact : undefined} allowDecimals={false} />
+          <YAxis type="category" dataKey="label" tick={axis} axisLine={false} tickLine={false} width={130} />
+          <Tooltip formatter={(v) => (money ? money0(Number(v)) : Number(v).toLocaleString())} cursor={{ fill: "#f8fafc" }} />
+          <Bar dataKey="value" name={money ? "Amount" : "Count"} fill={color} radius={[0, 4, 4, 0]} maxBarSize={22} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

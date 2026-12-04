@@ -41,8 +41,8 @@ export async function updateAdmin(req: Request, id: number, b: { fullName: strin
 }
 
 export async function dashboard() {
-  const [kpis, byRole, recent] = await Promise.all([access.adminKpis(), access.countUsersByRole(), gov.recentAudit(8)]);
-  return { kpis, byRole, recent };
+  const [kpis, byRole, recent, signups] = await Promise.all([access.adminKpis(), access.countUsersByRole(), gov.recentAudit(8), access.monthlySignups(12)]);
+  return { kpis, byRole, recent, signups };
 }
 export const listUsers = access.listUsers;
 export async function userDetail(id: number) {
