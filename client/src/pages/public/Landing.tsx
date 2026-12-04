@@ -9,11 +9,12 @@ export default function Landing() {
           <p className="text-[12px] text-brand tracking-wide">METRO KITCHEN  /  TOP TOKYO GROCERS</p>
           <h1 className="text-[38px] sm:text-[52px] font-bold leading-[1.15] mt-4">Great food.<br />Stronger partnerships.</h1>
           <p className="text-[16px] sm:text-[18px] text-muted mt-6 max-w-xl">Order for your home or your business from Metro Kitchen Innovations Inc. One login takes you to the right place.</p>
-          <ButtonLink to="/login" variant="primary" className="mt-8">Log in</ButtonLink>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <ButtonLink to="/login" variant="primary">Log in</ButtonLink>
+            <ButtonLink to="/register/business">Register your business</ButtonLink>
+          </div>
           <p className="text-[13px] text-muted mt-6">
-            New here? <Link className="text-brand" to="/register/retail">Create a retail account</Link>
-            {"  ·  "}
-            <Link className="text-brand" to="/register/business">Apply as a business partner</Link>
+            Shopping for your home? <Link className="text-brand" to="/register/retail">Create a retail account</Link>
           </p>
         </div>
         <img src="/hero.png" alt="Chicken karaage in a stoneware bowl" className="rounded-2xl w-full h-[320px] sm:h-[460px] object-cover" />

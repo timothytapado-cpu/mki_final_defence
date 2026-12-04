@@ -16,7 +16,10 @@ export function PublicLayout() {
           {user ? (
             <ButtonLink to={homeFor(user)} variant="primary">Go to my workspace</ButtonLink>
           ) : (
-            <ButtonLink to="/login" variant="primary">Log in</ButtonLink>
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              <ButtonLink to="/register/business">Register your business</ButtonLink>
+              <ButtonLink to="/login" variant="primary">Log in</ButtonLink>
+            </div>
           )}
         </div>
       </header>
