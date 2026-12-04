@@ -11,12 +11,12 @@ export const authController = Router();
 authController.post("/login", async (req, res) => {
   const b = z.object({
     email: z.string().email(), password: z.string().min(1),
-    portal: z.enum(["retail", "business", "staff"]), remember: z.boolean().optional(),
+    portal: z.enum(["retail", "business", "staff"]).optional(), remember: z.boolean().optional(),
   }).parse(req.body);
   const userId = await auth.authenticate(req, b.email, b.password, b.portal);
   issueSession(res, userId, b.remember);
   req.user = await loadUser(userId);
-  await audit(req, "auth.login", { name: "users", key: userId }, { portal: b.portal });
+  await audit(req, "auth.login", { name: "users", key: userId }, { portal: b.portal ?? "single" });
   res.json({ user: req.user });
 });
 

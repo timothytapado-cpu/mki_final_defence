@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, ButtonLink, Checkbox, ErrorBox, Input, Notice, Textarea, useToast } from "../../components/ui";
 import { api, fileToDataUrl } from "../../lib/api";
 import { homeFor, useAuth } from "../../lib/auth";
@@ -10,22 +10,15 @@ export function AuthShell({ heading, children }: { heading: ReactNode; children:
       <div>
         <p className="text-[12px] text-brand tracking-wide">METRO KITCHEN INNOVATIONS INC.</p>
         <h1 className="text-[34px] sm:text-[48px] font-bold leading-[1.15] mt-4 whitespace-pre-line">{heading}</h1>
-        <p className="text-[16px] sm:text-[18px] text-muted mt-6">Secure access to the right experience. Retail, wholesale and internal workspaces stay separate.</p>
+        <p className="text-[16px] sm:text-[18px] text-muted mt-6">Retail, wholesale and staff workspaces stay separate. Your account decides where you land.</p>
       </div>
       <div className="bg-white border border-line rounded-2xl p-6 sm:p-10">{children}</div>
     </div>
   );
 }
 
-const PORTALS = {
-  retail: { title: "Retail Login", sub: "Welcome back to Top Tokyo Grocers.", heading: "A better kitchen\nstarts here.", cta: "Sign in to retail", register: ["Create retail account", "/register/retail"] },
-  business: { title: "Business Login", sub: "Approved business accounts only.", heading: "Your business,\nwell supplied.", cta: "Sign in to business", register: ["Register your business", "/register/business"] },
-  staff: { title: "Internal Staff Login", sub: "Use your assigned departmental account.", heading: "Your team.\nYour workspace.", cta: "Sign in to workspace", register: null },
-} as const;
-
+/** One sign-in page for every account. The server works out the role and we send the person to their own portal. */
 export function Login() {
-  const { portal = "retail" } = useParams();
-  const cfg = PORTALS[portal as keyof typeof PORTALS] ?? PORTALS.retail;
   const { refresh } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -38,7 +31,7 @@ export function Login() {
     e.preventDefault();
     setBusy(true); setError(null);
     try {
-      await api.post("/auth/login", { email, password, portal, remember });
+      await api.post("/auth/login", { email, password, remember });
       const u = await refresh();
       navigate(homeFor(u), { replace: true });
     } catch (err: any) { setError(err.message); }
@@ -46,22 +39,24 @@ export function Login() {
   };
 
   return (
-    <AuthShell heading={cfg.heading}>
+    <AuthShell heading={"Welcome to\nMetro Kitchen."}>
       <form onSubmit={submit} className="space-y-6">
         <div>
-          <h2 className="text-[28px] sm:text-[30px] font-bold">{cfg.title}</h2>
-          <p className="text-muted mt-3">{cfg.sub}</p>
+          <h2 className="text-[28px] sm:text-[30px] font-bold">Log in</h2>
+          <p className="text-muted mt-3">One login for customers, business partners and staff. We'll take you to your own workspace.</p>
         </div>
         {error && <ErrorBox>{error}</ErrorBox>}
         <Input label="Email address" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
         <Input label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" />
-        <Checkbox label="Remember this device" checked={remember} onChange={setRemember} />
-        <div className="flex flex-col items-start gap-4">
-          <Button variant="primary" type="submit" loading={busy}>{cfg.cta}</Button>
-          <ButtonLink to="/forgot-password">Forgot password</ButtonLink>
-          {cfg.register && <ButtonLink to={cfg.register[1]}>{cfg.register[0]}</ButtonLink>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Checkbox label="Remember this device" checked={remember} onChange={setRemember} />
+          <Link className="text-[13px] text-brand" to="/forgot-password">Forgot password?</Link>
         </div>
-        <p className="text-[12px] text-muted">Your permissions are assigned to your account.</p>
+        <Button variant="primary" type="submit" loading={busy} className="w-full">Log in</Button>
+        <div className="border-t border-line pt-5 space-y-2 text-[13px] text-muted">
+          <p>New customer? <Link className="text-brand" to="/register/retail">Create a retail account</Link></p>
+          <p>Own a business? <Link className="text-brand" to="/register/business">Apply for wholesale access</Link></p>
+        </div>
       </form>
     </AuthShell>
   );
@@ -91,7 +86,7 @@ export function RegisterRetail() {
         <Input label="Password" type="password" required minLength={8} value={f.password} onChange={set("password")} hint="(at least 8 characters)" />
         <Checkbox label="I agree to the terms and privacy policy." checked={agree} onChange={setAgree} />
         <Button variant="primary" type="submit" loading={busy}>Create retail account</Button>
-        <p className="text-[12px] text-muted">Already have an account? <Link className="text-brand" to="/login/retail">Sign in</Link></p>
+        <p className="text-[12px] text-muted">Already have an account? <Link className="text-brand" to="/login">Log in</Link></p>
       </form>
     </AuthShell>
   );
@@ -164,7 +159,7 @@ export function ForgotPassword() {
         <Input label="Email address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <div className="flex flex-col items-start gap-4">
           <Button variant="primary" type="submit" loading={busy}>Send reset link</Button>
-          <ButtonLink to="/login/retail">Back to login</ButtonLink>
+          <ButtonLink to="/login">Back to login</ButtonLink>
         </div>
       </form>
     </AuthShell>

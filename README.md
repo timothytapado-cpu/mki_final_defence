@@ -85,14 +85,29 @@ Open http://localhost:4000. Set `JWT_SECRET` (and `COOKIE_SECURE=true` when serv
 
 Every demo account uses the password **`Mki@2026!`**.
 
-| Role | Email | Sign-in page |
+Everyone signs in on the same page, **/login**, and is sent to their own portal based on their role.
+
+| Role | Email |
+|---|---|
+| Super Admin | superadmin@mki.ph |
+| Purchasing | purchasing@mki.ph |
+| Finance | finance@mki.ph |
+| Marketing | marketing@mki.ph |
+| B2C customer | customer@demo.mki.ph |
+
+Business partners (each is a different business with its own orders, balances and payment terms):
+
+| Business | Email | Status |
 |---|---|---|
-| Super Admin | superadmin@mki.ph | /login/staff |
-| Purchasing | purchasing@mki.ph | /login/staff |
-| Finance | finance@mki.ph | /login/staff |
-| Marketing | marketing@mki.ph | /login/staff |
-| B2C customer | customer@demo.mki.ph | /login/retail |
-| B2B partner | partner@demo.mki.ph | /login/business |
+| Sakura Kitchen | partner@demo.mki.ph | Approved |
+| MKI Branch — San Juan | sanjuan.branch@mki.ph | Approved |
+| MKI Branch — Makati | makati.branch@mki.ph | Approved |
+| Hanami Bento Co. | orders@hanamibento.ph | Approved |
+| Tokyo Bites Café | purchasing@tokyobites.ph | Approved |
+| Ramen Republic | supply@ramenrepublic.ph | Approved |
+| Umami Express | hello@umamiexpress.ph | Pending approval |
+| Kumo Tea House | admin@kumoteahouse.ph | Pending approval |
+| Bento Box PH | owner@bentoboxph.com | Rejected (can resubmit) |
 
 The `/demo` page has one-click sign-in for each role. The seed also creates 70 retail customers, 6 business partners, 3 business applications (2 pending, 1 rejected) and about 1,480 orders from January 2025 to today.
 

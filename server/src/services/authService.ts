@@ -16,12 +16,13 @@ export const PORTAL_ROLES: Record<string, string[]> = {
   staff: access.STAFF_ROLES,
 };
 
-export async function authenticate(req: Request, email: string, password: string, portal: string) {
+/** One sign-in for every role. `portal` is optional and only narrows the allowed roles when given. */
+export async function authenticate(req: Request, email: string, password: string, portal?: string) {
   const u = await access.findUserByEmail(email);
   const ok = u && (await bcrypt.compare(password, u.password_hash));
-  if (!ok || !PORTAL_ROLES[portal].includes(u.role)) {
-    await audit(req, "auth.login_failed", { name: "users", key: email }, { portal }, "failure");
-    throw new HttpError(401, "Incorrect email or password for this portal");
+  if (!ok || (portal && !PORTAL_ROLES[portal].includes(u.role))) {
+    await audit(req, "auth.login_failed", { name: "users", key: email }, { portal: portal ?? "single" }, "failure");
+    throw new HttpError(401, "Incorrect email or password");
   }
   if (u.status === "deactivated") throw new HttpError(403, "This account has been deactivated. Contact the system administrator.");
   return u.user_id as number;

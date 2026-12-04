@@ -124,7 +124,7 @@ export function BusinessStatus() {
           {data.status === "active" && <ButtonLink variant="primary" to="/b2b">Go to business dashboard</ButtonLink>}
           {data.status === "rejected" && <Button variant="primary" onClick={() => setResubmit(true)}>Resubmit application</Button>}
           <Button onClick={() => { reload(); refresh(); }}>Refresh status</Button>
-          <Button variant="ghost" onClick={async () => { await logout(); navigate("/login/business"); }}>Back to business login</Button>
+          <Button variant="ghost" onClick={async () => { await logout(); navigate("/login"); }}>Back to login</Button>
         </div>
       </Card>
       <Modal open={resubmit} onClose={() => setResubmit(false)} title="Resubmit business application" wide>

@@ -22,8 +22,7 @@ function Guard({ roles, children, allowInactive }: { roles: string[]; children: 
   const loc = useLocation();
   if (loading) return <Loading />;
   if (!user) {
-    const portal = roles.includes("B2C_CUSTOMER") ? "retail" : roles.includes("B2B_PARTNER") ? "business" : "staff";
-    return <Navigate to={`/login/${portal}`} state={{ from: loc.pathname }} replace />;
+    return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
   }
   if (!roles.includes(user.role)) return <Navigate to="/unauthorized" replace />;
   if (user.role === "B2B_PARTNER" && user.status !== "active" && !allowInactive) return <Navigate to="/b2b/status" replace />;
@@ -75,7 +74,8 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
-        <Route path="login/:portal" element={<Login />} />
+        <Route path="login" element={<Login />} />
+        <Route path="login/:portal" element={<Navigate to="/login" replace />} />
         <Route path="register/retail" element={<RegisterRetail />} />
         <Route path="register/business" element={<RegisterBusiness />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
