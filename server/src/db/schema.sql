@@ -2,8 +2,7 @@
 -- PostgreSQL schema, translated from the Commerce Modular ERDs
 -- Modules: Access, Business, Catalog, Inventory, Orders, Finance, Governance
 
-DROP SCHEMA IF EXISTS public CASCADE;
-CREATE SCHEMA public;
+-- The seed script (reset.ts) drops and recreates the target schema, then sets search_path before running this file.
 
 -- =====================================================================
 -- ACCESS

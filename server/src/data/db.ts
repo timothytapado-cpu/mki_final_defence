@@ -9,9 +9,18 @@ import "dotenv/config";
 pg.types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
 pg.types.setTypeParser(20, (v) => (v === null ? null : Number(v)));
 
+/** Tables live in DB_SCHEMA ("public" locally, "mki" on Supabase so Supabase's own public schema is left alone). */
+export const DB_SCHEMA = (process.env.DB_SCHEMA ?? "public").replace(/[^a-z0-9_]/gi, "");
+const useSsl = process.env.DATABASE_SSL === "true" || /supabase\.(co|com)/.test(process.env.DATABASE_URL ?? "");
+
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL ?? "postgres://mki:mki@localhost:5432/mki",
-  options: "-c timezone=Asia/Manila",
+  // Supabase requires TLS. Its poolers don't accept startup options, so the time zone and schema are set per connection below.
+  ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+  max: Number(process.env.DB_POOL_MAX ?? 10),
+});
+pool.on("connect", (client) => {
+  client.query(`SET TIME ZONE 'Asia/Manila'; SET search_path TO ${DB_SCHEMA}, public`).catch(() => {});
 });
 
 export type Db = pg.PoolClient | pg.Pool;

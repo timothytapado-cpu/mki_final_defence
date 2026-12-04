@@ -65,6 +65,13 @@ npm run dev:web
 
 Open http://localhost:5173. The Vite dev server proxies `/api` to the API.
 
+### With Supabase
+
+1. In the Supabase dashboard, open the project, click **Connect**, and copy the **Session pooler** connection string (port 5432). Put your database password in it.
+2. In `server/.env` set `DATABASE_URL` to that string and add `DB_SCHEMA=mki`. SSL is turned on automatically for Supabase hosts.
+3. Load the schema and demo data in one step: `npm run db:load`. It replaces schema `mki` only and leaves Supabase's own schemas alone. (`npm run db:reset` with `DB_SCHEMA=mki` also works but is much slower over the internet.)
+4. Start the app as usual.
+
 ### With Docker
 
 ```bash

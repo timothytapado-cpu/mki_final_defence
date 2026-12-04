@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
-import { pool, q, one, tx } from "../data/db.js";
+import { pool, q, one, tx, DB_SCHEMA } from "../data/db.js";
 import { placeOrder, setOrderStatus, maybeComplete, restoreStock } from "../services/orderService.js";
 import * as gateway from "../repositories/gatewayRepository.js";
 
@@ -99,7 +99,8 @@ const PARTNERS = [
 
 async function main() {
   console.log("Rebuilding schema…");
-  await pool.query(fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
+  await pool.query(`DROP SCHEMA IF EXISTS ${DB_SCHEMA} CASCADE; CREATE SCHEMA ${DB_SCHEMA}; SET search_path TO ${DB_SCHEMA}, public;\n` +
+    fs.readFileSync(path.join(here, "schema.sql"), "utf8"));
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   // ---------- Access ----------

@@ -7,6 +7,7 @@
     "dev:api": "npm --prefix server run dev",
     "dev:web": "npm --prefix client run dev",
     "build": "npm --prefix client run build && npm --prefix server run build",
-    "start": "npm --prefix server start"
+    "start": "npm --prefix server start",
+    "db:load": "npm --prefix server run db:load"
   }
 }
