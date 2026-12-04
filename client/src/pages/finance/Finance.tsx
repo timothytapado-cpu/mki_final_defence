@@ -120,6 +120,17 @@ export function PaymentDetail() {
               { key: "n", label: "Item", render: (r: any) => r.item_name_snapshot }, { key: "q", label: "Qty", render: (r: any) => `${num(r.quantity)} × ${r.unit_snapshot}` },
               { key: "p", label: "Line total", render: (r: any) => money(r.quantity * (r.unit_price - r.unit_discount)) }]} /></div>
           </Card>
+          {data.gateway?.transaction && <Card title="Payment gateway">
+            <DL items={[["Provider", GATEWAY_PROVIDER[data.gateway.transaction.provider] ?? data.gateway.transaction.provider],
+              ["Provider status", <GatewayBadge status={data.gateway.transaction.provider_status} />],
+              ["Our reference", data.gateway.transaction.idempotency_key], ["Provider reference", data.gateway.transaction.external_reference ?? "—"],
+              ["Last update", dateTime(data.gateway.transaction.updated_at)]]} />
+            {data.gateway.transaction.provider_status === "succeeded" && p.status === "pending" && <div className="mt-4"><Notice>The provider confirmed this payment. Check the amount and reference, then verify it to issue the receipt.</Notice></div>}
+            {data.gateway.events.length > 0 && <div className="mt-4"><Table rowKey={(e: any) => e.gateway_event_id} rows={data.gateway.events} cols={[
+              { key: "t", label: "Event", render: (e: any) => e.event_type }, { key: "r", label: "Received", render: (e: any) => shortDateTime(e.received_at) },
+              { key: "s", label: "Processing", render: (e: any) => <Badge tone={e.processing_status === "processed" ? "green" : "red"}>{e.processing_status}</Badge> },
+              { key: "e", label: "Note", render: (e: any) => e.error_note ?? "—" }]} /></div>}
+          </Card>}
           {data.refunds.length > 0 && <Card title="Refunds">
             <Table rowKey={(r: any) => r.refund_id} rows={data.refunds} cols={[
               { key: "a", label: "Amount", render: (r: any) => money(r.amount) }, { key: "r", label: "Reason", render: (r: any) => r.reason },
@@ -157,6 +168,63 @@ export function PaymentDetail() {
         <Notice tone="amber">Voiding cancels receipt {p.receipt_number}, reopens the balance for collection and is permanently recorded in the audit trail with your reason.</Notice>
         <Textarea className="mt-4" label="Reason (at least 10 characters)" value={reason} onChange={(e) => setReason(e.target.value)} />
       </Modal>
+    </>
+  );
+}
+
+const GATEWAY_PROVIDER: Record<string, string> = { gcash: "GCash", maya: "Maya", instapay: "InstaPay (bank transfer)" };
+const GATEWAY_STATUS: Record<string, [string, "green" | "amber" | "red" | "slate"]> = {
+  succeeded: ["Confirmed by provider", "green"], pending: ["Waiting for provider", "amber"], failed: ["Failed at provider", "red"], amount_mismatch: ["Amount mismatch", "red"],
+};
+const GatewayBadge = ({ status }: { status?: string | null }) => {
+  if (!status) return <span className="text-muted">—</span>;
+  const [label, tone] = GATEWAY_STATUS[status] ?? [status, "slate"];
+  return <Badge tone={tone}>{label}</Badge>;
+};
+
+/** Gateway sync: provider confirmations for e-wallet and e-bank payments, and the payment methods Finance manages. */
+export function GatewaySync() {
+  const { data, loading } = useApi<any>("/finance/gateway");
+  const methods = useApi<any[]>("/finance/payment-methods");
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const { busy, run } = useAction();
+  if (loading || !data) return <Loading />;
+  const toggle = async (m: any) => { if (await run(() => api.put(`/finance/payment-methods/${m.method_id}`, { name: m.name, isActive: !m.is_active }), `${m.name} ${m.is_active ? "turned off" : "turned on"}`)) methods.reload(); };
+  return (
+    <>
+      <PageHeader crumbs={CRUMB} title="Gateway Sync" subtitle="Provider confirmations for GCash, Maya and bank transfers. A confirmation never verifies a payment by itself: Finance still verifies it." />
+      <Grid cols={4} className="mb-6">
+        <Metric label="Confirmed, awaiting Finance" value={data.kpis.confirmed_awaiting_finance} tone={data.kpis.confirmed_awaiting_finance ? "brand" : "ok"} note="Ready to verify" />
+        <Metric label="Waiting for provider" value={data.kpis.awaiting_provider} tone="muted" />
+        <Metric label="Failed or mismatched" value={data.kpis.failed} tone={data.kpis.failed ? "brand" : "ok"} />
+        <Metric label="Unmatched events" value={data.kpis.unmatched_events} tone={data.kpis.unmatched_events ? "brand" : "ok"} note="No payment found for the reference" />
+      </Grid>
+      <Card title="Gateway transactions" className="mb-6">
+        <Table rowKey={(r: any) => r.gateway_transaction_id} rows={data.transactions} onRow={(r: any) => navigate(`/finance/payments/${r.payment_id}`)} cols={[
+          { key: "n", label: "Transaction", render: (r: any) => <span className="font-medium">{r.payment_number}</span> }, { key: "o", label: "Order", render: (r: any) => r.order_number },
+          { key: "p", label: "Provider", render: (r: any) => GATEWAY_PROVIDER[r.provider] ?? r.provider }, { key: "a", label: "Amount", render: (r: any) => money(r.amount) },
+          { key: "g", label: "Provider status", render: (r: any) => <GatewayBadge status={r.provider_status} /> }, { key: "s", label: "Finance status", render: (r: any) => <PaymentBadge status={r.payment_status} /> },
+          { key: "u", label: "Updated", render: (r: any) => shortDateTime(r.updated_at) }]} />
+      </Card>
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <Card title="Latest provider events">
+          <Table rowKey={(e: any) => e.gateway_event_id} rows={data.events} cols={[
+            { key: "p", label: "Provider", render: (e: any) => GATEWAY_PROVIDER[e.provider] ?? e.provider }, { key: "t", label: "Event", render: (e: any) => e.event_type },
+            { key: "x", label: "Payment", render: (e: any) => e.payment_number ?? "—" },
+            { key: "s", label: "Processing", render: (e: any) => <Badge tone={e.processing_status === "processed" ? "green" : "red"}>{e.processing_status}</Badge> },
+            { key: "r", label: "Received", render: (e: any) => shortDateTime(e.received_at) }]} empty="No provider events yet." />
+        </Card>
+        <Card title="Payment methods">
+          <p className="text-[13px] text-muted mb-4">Turning a method off hides it at checkout. Existing payments keep their method.</p>
+          <Table rowKey={(m: any) => m.method_id} rows={methods.data ?? []} cols={[
+            { key: "n", label: "Method", render: (m: any) => <span className="font-medium">{m.name}</span> },
+            { key: "c", label: "Channel", render: (m: any) => m.channel === "BOTH" ? "B2C and B2B" : m.channel },
+            { key: "u", label: "Payments", render: (m: any) => num(m.payment_count) },
+            { key: "s", label: "Status", render: (m: any) => <Badge tone={m.is_active ? "green" : "slate"}>{m.is_active ? "Active" : "Off"}</Badge> },
+            { key: "x", label: "", render: (m: any) => can("payments.verify") && <Button loading={busy} onClick={() => toggle(m)}>{m.is_active ? "Turn off" : "Turn on"}</Button> }]} />
+        </Card>
+      </div>
     </>
   );
 }

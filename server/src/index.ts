@@ -6,30 +6,34 @@ import { ZodError } from "zod";
 import "dotenv/config";
 import { HttpError } from "./lib/http.js";
 import { attachUser, requireAuth } from "./middleware/auth.js";
-import { authRouter } from "./routes/auth.js";
-import { shopRouter } from "./routes/shop.js";
-import { purchasingRouter } from "./routes/purchasing.js";
-import { financeRouter } from "./routes/finance.js";
-import { adminRouter } from "./routes/admin.js";
-import { marketingRouter } from "./routes/marketing.js";
-import { q } from "./lib/db.js";
+import { authController } from "./controllers/authController.js";
+import { shopController } from "./controllers/shopController.js";
+import { purchasingController } from "./controllers/purchasingController.js";
+import { financeController } from "./controllers/financeController.js";
+import { adminController } from "./controllers/adminController.js";
+import { marketingController } from "./controllers/marketingController.js";
+import { gatewayController } from "./controllers/gatewayController.js";
+import { healthCheck } from "./data/db.js";
 
 export const app = express();
 app.set("trust proxy", true);
-app.use(express.json({ limit: "15mb" }));
+// Keep the raw body so gateway webhook signatures can be checked byte-for-byte.
+app.use(express.json({ limit: "15mb", verify: (req, _res, buf) => { (req as Request).rawBody = Buffer.from(buf); } }));
 app.use(cookieParser());
 app.use(attachUser);
 
 app.get("/api/health", async (_req, res) => {
-  await q("SELECT 1");
+  await healthCheck();
   res.json({ ok: true });
 });
-app.use("/api/auth", authRouter);
-app.use("/api/shop", shopRouter);
-app.use("/api/purchasing", requireAuth, purchasingRouter);
-app.use("/api/finance", requireAuth, financeRouter);
-app.use("/api/admin", requireAuth, adminRouter);
-app.use("/api/marketing", requireAuth, marketingRouter);
+// Application / controller layer: one router per portal, each calling the service layer.
+app.use("/api/auth", authController);
+app.use("/api/shop", shopController);
+app.use("/api/purchasing", requireAuth, purchasingController);
+app.use("/api/finance", requireAuth, financeController);
+app.use("/api/admin", requireAuth, adminController);
+app.use("/api/marketing", requireAuth, marketingController);
+app.use("/api/gateway", gatewayController);
 app.use("/api", (_req, _res, next) => next(new HttpError(404, "Not found")));
 
 // Serve the built React app in production (single container).

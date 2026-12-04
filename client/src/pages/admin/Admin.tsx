@@ -77,8 +77,10 @@ export function UserDetail() {
   const { id } = useParams();
   const { user: me } = useAuth();
   const { data, loading, reload } = useApi<any>(`/admin/users/${id}`);
-  const [modal, setModal] = useState<"active" | "deactivated" | null>(null);
+  const [modal, setModal] = useState<"active" | "deactivated" | "override" | null>(null);
   const [reason, setReason] = useState("");
+  const [perm, setPerm] = useState("");
+  const [effect, setEffect] = useState<"allow" | "deny" | "none">("deny");
   const { busy, run } = useAction();
   if (loading || !data) return <Loading />;
   const u = data.user;
@@ -95,9 +97,10 @@ export function UserDetail() {
         </>} />
       <Grid cols={2} className="mb-6">
         <Card title="Account"><DL items={[["Status", statusBadge(u.status)], ["Role", ROLE_LABEL[u.role]], ["Created", dateTime(u.created_at)], ["Last login", dateTime(u.last_login)], ["Orders placed", data.orderCount], ["Business", u.business_name]]} /></Card>
-        <Card title="Permission overrides">
+        <Card title="Permission overrides" action={u.user_id !== me?.id && <Button onClick={() => { setPerm(""); setEffect("deny"); setReason(""); setModal("override"); }}>Change override</Button>}>
           {data.overrides.length ? <ul className="space-y-2 text-[13px]">{data.overrides.map((o: any) => <li key={o.code}><Badge tone={o.effect === "allow" ? "green" : "red"}>{o.effect}</Badge> <code>{o.code}</code></li>)}</ul>
             : <p className="text-muted">None. This account uses its role's permissions.</p>}
+          <p className="text-[12px] text-muted mt-4">Overrides that would break separation of duties (for example, letting Marketing verify payments) are refused and logged.</p>
         </Card>
       </Grid>
       <Card title="Recent activity">
@@ -105,7 +108,22 @@ export function UserDetail() {
           { key: "t", label: "Time", render: (r: any) => shortDateTime(r.created_at) }, { key: "a", label: "Action", render: (r: any) => <code className="text-[12px]">{r.action}</code> },
           { key: "e", label: "Entity", render: (r: any) => `${r.entity_name ?? ""} ${r.entity_key ?? ""}` }, { key: "o", label: "Outcome", render: (r: any) => outcomeBadge(r.outcome) }]} />
       </Card>
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal === "active" ? "Reactivate account" : "Deactivate account"}
+      <Modal open={modal === "override"} onClose={() => setModal(null)} title="Change permission override"
+        footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" loading={busy} disabled={!perm || reason.trim().length < 5} onClick={async () => {
+          if (await run(() => api.put(`/admin/users/${u.user_id}/permissions`, { permissionId: Number(perm), effect, reason }), "Override saved")) { setModal(null); reload(); }
+        }}>Save override</Button></>}>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <Select label="Permission" value={perm} onChange={(e) => setPerm(e.target.value)}>
+            <option value="">Choose a permission</option>
+            {data.permissions.map((p: any) => <option key={p.permission_id} value={p.permission_id}>{p.code}</option>)}
+          </Select>
+          <Select label="Effect" value={effect} onChange={(e) => setEffect(e.target.value as any)}>
+            <option value="deny">Deny (take away)</option><option value="allow">Allow (add)</option><option value="none">Remove override</option>
+          </Select>
+          <Textarea className="sm:col-span-2" label="Reason (recorded in the audit trail)" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </Modal>
+      <Modal open={modal === "active" || modal === "deactivated"} onClose={() => setModal(null)} title={modal === "active" ? "Reactivate account" : "Deactivate account"}
         footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" loading={busy} disabled={reason.trim().length < 3} onClick={async () => {
           if (await run(() => api.post(`/admin/users/${u.user_id}/status`, { status: modal, reason }), "Account updated")) { setModal(null); reload(); }
         }}>Confirm</Button></>}>
@@ -256,9 +274,10 @@ export function PermissionMatrix() {
   const { run } = useAction();
   if (loading || !data) return <Loading />;
   const granted = new Set(data.grants.map((g: any) => `${g.role_id}:${g.permission_id}`));
+  const locked = (role: string, code: string) => (data.separationRules?.[role] ?? []).includes(code);
   return (
     <>
-      <PageHeader crumbs={CRUMB} title="Permission Matrix" subtitle="Separation-of-duty rules are enforced: Purchasing can't verify payments, Finance can't change orders or inventory, Marketing is read-only." />
+      <PageHeader crumbs={CRUMB} title="Permission Matrix" subtitle="Separation-of-duty rules are enforced: Purchasing can't verify payments, Finance can't change orders or inventory, Marketing is read-only. A dash marks a combination that can never be granted." />
       <Card pad>
         <div className="overflow-x-auto">
           <table className="text-[12px] min-w-[860px] w-full">
@@ -268,6 +287,7 @@ export function PermissionMatrix() {
                 <td className="py-2 pr-3"><code>{p.code}</code><span className="block text-muted">{p.description}</span></td>
                 {data.roles.map((r: any) => {
                   const on = granted.has(`${r.role_id}:${p.permission_id}`);
+                  if (locked(r.code, p.code)) return <td key={r.role_id} className="text-center px-2 text-muted" title="Blocked by separation of duties">—</td>;
                   return <td key={r.role_id} className="text-center px-2"><Checkbox label="" checked={on} onChange={async (v) => { if (await run(() => api.put("/admin/permissions/matrix", { roleId: r.role_id, permissionId: p.permission_id, granted: v }), v ? "Permission granted" : "Permission revoked")) reload(); }} /></td>;
                 })}
               </tr>

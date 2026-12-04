@@ -17,18 +17,29 @@ Internal staff work in four separate workspaces: **Super Admin**, **Purchasing**
 | Auth | bcrypt password hashes, JWT in an httpOnly cookie |
 | Deployment | Single Docker container (API serves the built client) and a PostgreSQL container. Can sit behind Cloudflare. |
 
-## Project layout
+## Architecture
+
+The API follows the layered architecture in the SAD: **Presentation → Application / Controller → Business Logic / Service → Data Access → Database**, with security applied at every layer.
+
+| Layer | Folder | What it does |
+|---|---|---|
+| Presentation | `client/src/pages` | Six portals (B2C, B2B, Super Admin, Finance, Purchasing, Marketing). Hides what a role can't use, but never replaces server checks. |
+| Application / Controller | `server/src/controllers` | One router per portal plus the gateway webhook. Validates input (Zod), checks the session and permission, calls a service, shapes the response. Never touches SQL. |
+| Business Logic / Service | `server/src/services` | Channel separation, pricing and VAT, order lifecycle, stock rules, payment validation, partner approval, role separation rules, audit logging, report aggregation. Owns transactions. |
+| Data Access | `server/src/repositories`, `server/src/data/db.ts` | The only code that runs SQL. One repository per ERD module (Access, Business, Catalog, Inventory, Orders, Finance + gateway, Governance) plus read-only analytics. Own-record filters live here. |
+| Database | `server/src/db/schema.sql` | PostgreSQL tables from the modular ERDs, plus triggers that keep the audit log append-only and keep each variant in the right inventory ledger. |
+
+Cross-cutting security: `middleware/auth.ts` (session cookie, sign-in and permission checks), `services/accessService.ts` (role separation rules), `services/auditService.ts` (audit trail).
 
 ```
 client/            React app (all portals)
-  src/pages/       public, shop (B2C + B2B), purchasing, finance, marketing, admin
-  src/components/  shared UI kit, icons, charts
-  src/layouts/     storefront layout and sidebar workspace layout
-server/            Express API
-  src/db/schema.sql  full database schema from the ERDs
-  src/db/reset.ts    rebuilds the schema and loads demo data
-  src/routes/        auth, shop, purchasing, finance, admin, marketing
-  src/lib/orders.ts  order workflow, stock, VAT and completion rules
+server/src/
+  controllers/     auth, shop (B2C + B2B), purchasing, finance, admin, marketing, gateway
+  services/        order, cart, catalog, inventory, payment, gateway, partner, access, admin, account, reporting, settings, audit, storage
+  repositories/    access, business, catalog, inventory, order, payment, gateway, governance, analytics, documentNumbers
+  data/db.ts       connection pool and transactions
+  middleware/      authentication and permission checks
+  db/              schema.sql and the demo-data seed (reset.ts)
 ```
 
 ## Running locally
@@ -91,13 +102,16 @@ The `/demo` page has one-click sign-in for each role. The seed also creates 70 r
 
 Effective permissions are the role's permissions plus any per-user *allow* overrides minus any *deny* overrides. Denied requests are recorded in the audit log.
 
+**Separation of duties** (`services/accessService.ts`): some role/permission pairs can never be granted, either in the permission matrix or as a per-user override. For example, Purchasing and Marketing can never verify or void payments, Finance can never process orders or change inventory, and Super Admin can never process orders, payments or stock. Attempts are refused and logged, and these pairs are also stripped whenever permissions are loaded.
+
 ## Business rules
 
 - **Order flow:** pending → confirmed → preparing → dispatched → delivered → completed. An order can also be cancelled, or marked failed delivery and re-dispatched.
 - **Completion:** an order is completed only when it is delivered **and** its payment is verified.
 - **Prepaid orders** (GCash, Maya, bank transfer) cannot be dispatched until Finance verifies the payment.
 - **COD and B2B after-delivery payments** are verified after the order is delivered.
-- **No live payment gateway:** customers enter their payment reference (and can attach a screenshot), and Finance verifies it. The amount received must match the amount due.
+- **Payment gateway sync:** GCash, Maya and bank-transfer payments get a `gateway_transactions` record at checkout. Providers report results to `POST /api/gateway/webhooks/{gcash|maya|instapay}`, signed with HMAC-SHA256 of the raw body in `X-Gateway-Signature` (secret: `GATEWAY_WEBHOOK_SECRET`). Each event is stored once in `gateway_events` (re-sent events are ignored), and an amount that doesn't match is flagged. A provider confirmation never verifies a payment by itself: Finance reviews it on the Gateway Sync page and verifies it. The amount received must match the amount due.
+- **Payment methods** are managed by Finance (turn a method on or off). **Product records** (name, description, active) are managed by Purchasing.
 - **Stock** is deducted when an order is submitted and restored when a cancellation is approved. Stock for a failed delivery stays reserved for that order.
 - **VAT:** retail prices include VAT; wholesale prices add 12% VAT. The rate is saved on each order, so later rate changes don't alter old orders.
 - **Cancellations** are requested by the customer and approved or rejected by Purchasing. Approval voids an unpaid payment or opens a refund for a verified one.

@@ -9,8 +9,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
-import { pool, q, one, tx } from "../lib/db.js";
-import { placeOrder, setOrderStatus, maybeComplete, restoreStock } from "../lib/orders.js";
+import { pool, q, one, tx } from "../data/db.js";
+import { placeOrder, setOrderStatus, maybeComplete, restoreStock } from "../services/orderService.js";
+import * as gateway from "../repositories/gatewayRepository.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEMO_PASSWORD = "Mki@2026!";
@@ -283,7 +284,14 @@ async function main() {
         made++;
         const ageH = (now.getTime() - at.getTime()) / 3600_000;
         const prepaid = ["GCASH", "MAYA", "BANK_TRANSFER"].includes(method);
-        const pay = await one(`SELECT payment_id, status, amount FROM payments WHERE order_id=$1`, [res.orderId], c);
+        const pay = await one(`SELECT payment_id, payment_number, status, amount, external_reference FROM payments WHERE order_id=$1`, [res.orderId], c);
+        // Provider confirmations arrive minutes after checkout; a few recent ones are still waiting on the provider.
+        if (prepaid && !(ageH < 2 && rand() < 0.6)) {
+          const gt = await one(`SELECT gateway_transaction_id, provider FROM gateway_transactions WHERE payment_id=$1`, [pay.payment_id], c);
+          const when = addH(at, 0.1);
+          await gateway.insertEvent(c, { transactionId: gt.gateway_transaction_id, provider: gt.provider, externalEventId: `evt_${pay.payment_number}`, type: "payment.succeeded", status: "processed", at: when });
+          await q(`UPDATE gateway_transactions SET provider_status='succeeded', updated_at=$2 WHERE gateway_transaction_id=$1`, [gt.gateway_transaction_id, when], c);
+        }
         const verify = async (when: Date) => {
           await q(`UPDATE payments SET status='verified', confirmed_by=$2, confirmed_at=$3, received_at=$3, updated_at=$3 WHERE payment_id=$1`, [pay.payment_id, staff.finance, when], c);
           await q(`INSERT INTO payment_status_history (payment_id, from_status, to_status, reason, changed_by, created_at) VALUES ($1,$2,'verified','Payment verified by Finance',$3,$4)`,

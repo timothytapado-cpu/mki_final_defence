@@ -497,3 +497,20 @@ SELECT o.order_id,
 FROM sales_orders o
 LEFT JOIN sales_order_items i ON i.order_id = o.order_id
 GROUP BY o.order_id;
+
+-- Inventory separation: a variant lives in exactly one ledger, and only in the ledger that matches its item type.
+CREATE FUNCTION enforce_inventory_ledger() RETURNS trigger AS $$
+DECLARE t text;
+BEGIN
+  SELECT i.item_type INTO t FROM item_variants v JOIN items i ON i.item_id = v.item_id WHERE v.variant_id = NEW.variant_id;
+  IF TG_TABLE_NAME = 'finished_product_inventory' AND t <> 'finished_product' THEN
+    RAISE EXCEPTION 'Variant % is a %, not a finished product', NEW.variant_id, t;
+  ELSIF TG_TABLE_NAME = 'raw_material_inventory' AND t <> 'raw_material' THEN
+    RAISE EXCEPTION 'Variant % is a %, not a raw material', NEW.variant_id, t;
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER finished_inventory_ledger BEFORE INSERT OR UPDATE OF variant_id ON finished_product_inventory
+  FOR EACH ROW EXECUTE FUNCTION enforce_inventory_ledger();
+CREATE TRIGGER raw_inventory_ledger BEFORE INSERT OR UPDATE OF variant_id ON raw_material_inventory
+  FOR EACH ROW EXECUTE FUNCTION enforce_inventory_ledger();

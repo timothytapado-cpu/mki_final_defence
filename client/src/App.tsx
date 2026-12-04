@@ -50,6 +50,7 @@ const FIN_NAV: NavItem[] = [
   { to: "/finance/b2c", label: "B2C Payments", icon: "cash" }, { to: "/finance/b2b", label: "B2B Payments", icon: "cash" },
   { to: "/finance/cod", label: "COD Collections", icon: "truck" }, { to: "/finance/outstanding", label: "Outstanding Balances", icon: "alert" },
   { to: "/finance/history", label: "Payment History", icon: "log" }, { to: "/finance/reversals", label: "Voided / Reversed", icon: "undo" },
+  { to: "/finance/gateway", label: "Gateway Sync", icon: "bolt" },
   { to: "/finance/reports", label: "Financial Reports", icon: "doc" }, { to: "/finance/profile", label: "Profile", icon: "user" },
 ];
 const PUR_NAV: NavItem[] = [
@@ -151,6 +152,7 @@ export default function App() {
         <Route path="cod" element={<Fin.Cod />} />
         <Route path="outstanding" element={<Fin.Outstanding />} />
         <Route path="reversals" element={<Fin.Reversals />} />
+        <Route path="gateway" element={<Fin.GatewaySync />} />
         <Route path="reports" element={<Fin.Reports />} />
         <Route path="reports/print" element={<Fin.Reports printable />} />
         <Route path="profile" element={<StaffProfile crumb="Finance" />} />

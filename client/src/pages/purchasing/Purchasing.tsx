@@ -237,6 +237,7 @@ export function InventoryDetail() {
   const { data, loading, reload } = useApi<any>(`/purchasing/inventory/${kind}/${id}`);
   const [adj, setAdj] = useState<{ direction: "in" | "out"; qty: string; type: string; reason: string; threshold: string } | null>(null);
   const [offer, setOffer] = useState<any>(null);
+  const [record, setRecord] = useState<{ name: string; description: string; isActive: boolean } | null>(null);
   const { busy, run } = useAction();
   if (loading || !data) return <Loading />;
   const it = data.item;
@@ -244,7 +245,10 @@ export function InventoryDetail() {
   return (
     <>
       <PageHeader crumbs={[...CRUMB, kind === "finished" ? "Finished products" : "Raw materials"]} title={it.name} subtitle={`${it.sku}  •  ${it.category ?? "Raw material"}  •  base unit: ${it.base_unit}`}
-        actions={can("inventory.manage") && <Button variant="primary" onClick={() => setAdj({ direction: "in", qty: "", type: "receiving", reason: "", threshold: String(it.low_stock_threshold) })}>Stock adjustment</Button>} />
+        actions={<>
+          {can("catalog.manage") && <Button onClick={() => setRecord({ name: it.name, description: it.description ?? "", isActive: it.item_active })}>Edit product record</Button>}
+          {can("inventory.manage") && <Button variant="primary" onClick={() => setAdj({ direction: "in", qty: "", type: "receiving", reason: "", threshold: String(it.low_stock_threshold) })}>Stock adjustment</Button>}
+        </>} />
       <Grid cols={3} className="mb-6">
         <Metric label="On hand" value={`${num(it.stock_quantity, 2)} ${it.base_unit}`} note={low ? "Below threshold" : "Healthy"} tone={low ? "brand" : "ok"} />
         <Metric label="Low-stock threshold" value={`${num(it.low_stock_threshold, 2)} ${it.base_unit}`} tone="muted" />
@@ -286,6 +290,18 @@ export function InventoryDetail() {
           </Select>
           <Input label={`Low-stock threshold (${it.base_unit})`} value={adj.threshold} onChange={(e) => setAdj({ ...adj, threshold: e.target.value })} />
           <Textarea className="sm:col-span-2" label="Reason (required)" value={adj.reason} onChange={(e) => setAdj({ ...adj, reason: e.target.value })} />
+        </div>}
+      </Modal>
+      <Modal open={!!record} onClose={() => setRecord(null)} title="Edit product record"
+        footer={<><Button onClick={() => setRecord(null)}>Cancel</Button><Button variant="primary" loading={busy} disabled={!record || record.name.trim().length < 2} onClick={async () => {
+          if (await run(() => api.put(`/purchasing/items/${it.item_id}`, { name: record!.name, description: record!.description || null, isActive: record!.isActive }), "Product record updated")) { setRecord(null); reload(); }
+        }}>Save</Button></>}>
+        {record && <div className="grid gap-4">
+          <Input label="Product name" value={record.name} onChange={(e) => setRecord({ ...record, name: e.target.value })} />
+          <Textarea label="Description" value={record.description} onChange={(e) => setRecord({ ...record, description: e.target.value })} />
+          <Select label="Status" value={record.isActive ? "1" : "0"} onChange={(e) => setRecord({ ...record, isActive: e.target.value === "1" })}>
+            <option value="1">Active</option><option value="0">Inactive (hidden from every catalog)</option>
+          </Select>
         </div>}
       </Modal>
       <Modal open={!!offer} onClose={() => setOffer(null)} title={`Edit ${offer?.channel} offer`}

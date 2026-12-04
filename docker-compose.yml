@@ -22,6 +22,7 @@ services:
       DATABASE_URL: postgres://mki:mki@db:5432/mki
       JWT_SECRET: ${JWT_SECRET:-replace-this-before-deploying}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GATEWAY_WEBHOOK_SECRET: ${GATEWAY_WEBHOOK_SECRET:-replace-this-before-deploying}
     ports:
       - "4000:4000"
     volumes:
