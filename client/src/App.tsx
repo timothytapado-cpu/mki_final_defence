@@ -5,6 +5,7 @@ import { useAuth } from "./lib/auth";
 import { PublicLayout, RetailLayout } from "./layouts/Public";
 import { WorkspaceLayout, type NavItem } from "./layouts/Workspace";
 import Landing from "./pages/public/Landing";
+import { PublicProduct } from "./pages/public/Products";
 import { DemoSwitcher, ForgotPassword, Login, RegisterBusiness, RegisterRetail, Unauthorized } from "./pages/public/Auth";
 import { Catalog, ProductDetails, QuickOrder } from "./pages/shop/Catalog";
 import { Cart, Checkout, OrderConfirmation } from "./pages/shop/Checkout";
@@ -22,7 +23,7 @@ function Guard({ roles, children, allowInactive }: { roles: string[]; children: 
   const loc = useLocation();
   if (loading) return <Loading />;
   if (!user) {
-    return <Navigate to="/login" state={{ from: loc.pathname }} replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname)}`} replace />;
   }
   if (!roles.includes(user.role)) return <Navigate to="/unauthorized" replace />;
   if (user.role === "B2B_PARTNER" && user.status !== "active" && !allowInactive) return <Navigate to="/b2b/status" replace />;
@@ -74,6 +75,7 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
+        <Route path="products/:id" element={<PublicProduct />} />
         <Route path="login" element={<Login />} />
         <Route path="login/:portal" element={<Navigate to="/login" replace />} />
         <Route path="register/retail" element={<RegisterRetail />} />

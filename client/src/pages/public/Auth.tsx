@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, ButtonLink, Checkbox, ErrorBox, Input, Notice, Textarea, useToast } from "../../components/ui";
 import { api, fileToDataUrl } from "../../lib/api";
 import { homeFor, useAuth } from "../../lib/auth";
@@ -21,6 +21,7 @@ export function AuthShell({ heading, children }: { heading: ReactNode; children:
 export function Login() {
   const { refresh } = useAuth();
   const navigate = useNavigate();
+  const [sp] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -33,7 +34,10 @@ export function Login() {
     try {
       await api.post("/auth/login", { email, password, remember });
       const u = await refresh();
-      navigate(homeFor(u), { replace: true });
+      const home = homeFor(u);
+      const next = sp.get("next");
+      // Go back to the page they wanted, but only if it is inside their own portal.
+      navigate(next && next.startsWith(home + "/") ? next : home, { replace: true });
     } catch (err: any) { setError(err.message); }
     finally { setBusy(false); }
   };

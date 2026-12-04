@@ -16,6 +16,18 @@ import { forbidden } from "../lib/http.js";
 
 const { channelOf } = orderService;
 export const shopController = Router();
+// ---------- Public catalog (no sign-in) ----------
+// Visitors can browse the retail (B2C) catalog from the landing page. Retail prices only:
+// wholesale prices and everything else below stay behind sign-in.
+const browseQuery = z.object({
+  search: z.string().optional(), category: z.coerce.number().optional(),
+  sort: z.enum(["featured", "price_asc", "price_desc", "name"]).default("featured"),
+  page: z.coerce.number().min(1).default(1), pageSize: z.coerce.number().min(1).max(100).default(12),
+});
+shopController.get("/public/catalog/categories", async (_req, res) => res.json(await catalog.categories("B2C")));
+shopController.get("/public/catalog", async (req, res) => res.json(await catalog.browse("B2C", browseQuery.parse(req.query))));
+shopController.get("/public/catalog/:offerId", async (req, res) => res.json(await catalog.offerDetail("B2C", Number(req.params.offerId))));
+
 shopController.use(requireAuth);
 
 shopController.get("/account/business", async (req, res) => {
@@ -28,12 +40,7 @@ shopController.get("/catalog/categories", async (req, res) => res.json(await cat
 
 shopController.get("/catalog", async (req, res) => {
   const ch = channelOf(req);
-  const f = z.object({
-    search: z.string().optional(), category: z.coerce.number().optional(),
-    sort: z.enum(["featured", "price_asc", "price_desc", "name"]).default("featured"),
-    page: z.coerce.number().min(1).default(1), pageSize: z.coerce.number().min(1).max(100).default(12),
-  }).parse(req.query);
-  res.json(await catalog.browse(ch, f));
+  res.json(await catalog.browse(ch, browseQuery.parse(req.query)));
 });
 
 shopController.get("/catalog/:offerId", async (req, res) => res.json(await catalog.offerDetail(channelOf(req), Number(req.params.offerId))));
