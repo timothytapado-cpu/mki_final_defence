@@ -1,0 +1,55 @@
+<?php
+require dirname(__DIR__, 2) . '/includes/bootstrap.php';
+
+require_role(ROLE_SUPER_ADMIN);
+require_permission('b2b.approve');
+$id = (int) ($_GET['id'] ?? 0);
+handle_post(function () use ($id) {
+    $decision = input('decision') === 'approved' ? 'approved' : 'rejected';
+    $reason = $decision === 'approved' ? trim((string) input('reason')) ?: 'Documents verified' : require_text('reason', 5, 'Reason', 500);
+    review_application($id, $decision, $reason, input_int('due_days', 30));
+    return $decision === 'approved' ? 'Business approved. The partner can now order.' : 'Application rejected. The business can correct and resubmit.';
+});
+$d = application_detail($id);
+layout_workspace_start('Application', 'admin');
+if (!$d) {
+    empty_state('Application not found', '', button_link(app_url('modules/admin/approvals.php'), 'Back', 'primary'));
+    layout_workspace_end();
+    exit;
+}
+$a = $d['application'];
+$actions = $a['status'] === 'pending' ? modal_button('approve-modal', 'Approve', 'primary') . modal_button('reject-modal', 'Reject', 'danger') : '';
+page_header($a['business_name'], e($a['reference']) . ' ' . status_badge($a['status']), ['B2B Applications', $a['reference']], $actions);
+echo '<div class="two-col-wide"><div class="stack">';
+card_open('Business details');
+detail_list([['Business name', e($a['business_name'])], ['Contact person', e($a['contact_name'])], ['Email', e($a['contact_email'])], ['Phone', e($a['phone'])], ['Address', e($a['business_address'])],
+    ['Submitted', e(fmt_datetime($a['submitted_at']))], ['Application no.', (string) (int) $a['application_no']], ['Account status', status_badge($a['account_status'])]]);
+card_close();
+if ($a['status'] !== 'pending') {
+    card_open('Decision');
+    detail_list([['Decision', status_badge($a['status'])], ['By', e($a['reviewed_by_email'])], ['When', e(fmt_datetime($a['reviewed_at']))], ['Reason', e($a['review_reason'])]]);
+    card_close();
+}
+echo '</div><div class="stack">';
+card_open('Documents');
+data_table($d['documents'], [
+    'Type' => fn ($doc) => e($doc['document_type']),
+    'File' => fn ($doc) => '<a class="link" target="_blank" href="' . e(app_url('modules/admin/document.php', ['id' => $doc['document_id']])) . '">' . e($doc['original_filename']) . '</a>',
+    'Uploaded' => fn ($doc) => e(fmt_short($doc['uploaded_at'])),
+], null, 'No documents were uploaded.');
+card_close();
+if ($d['previous']) {
+    card_open('Earlier applications');
+    data_table($d['previous'], ['No.' => fn ($p) => (int) $p['application_no'], 'Status' => fn ($p) => status_badge($p['status']), 'Reason' => fn ($p) => e($p['review_reason'] ?: '—'), 'Reviewed' => fn ($p) => e(fmt_short($p['reviewed_at']))],
+        fn ($p) => app_url('modules/admin/application-details.php', ['id' => $p['application_id']]));
+    card_close();
+}
+echo '</div></div>';
+modal_open('approve-modal', 'Approve business');
+echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after the order)', '30', 'number', 'min="0" max="120" required')
+    . textarea_field('reason', 'Note (optional)', 'Documents verified');
+modal_close('Approve and activate');
+modal_open('reject-modal', 'Reject application');
+echo '<input type="hidden" name="decision" value="rejected">' . textarea_field('reason', 'Reason (shown to the business)', '', 'required minlength="5" placeholder="e.g. Business permit is expired. Please upload a valid permit."');
+modal_close('Reject', 'danger');
+layout_workspace_end();
