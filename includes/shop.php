@@ -113,15 +113,16 @@ function shop_product_page(string $channel): void
     $img = product_image($p['image_url']);
     echo '<p class="crumbs"><a href="' . e(shop_url($channel, 'products.php')) . '">Catalog</a> <span>/</span> ' . e($p['category']) . '</p>';
     flash_messages();
-    echo '<div class="detail mt">' . ($img ? '<img class="detail-img" src="' . e($img) . '" alt="' . e($p['name']) . '">' : '<div class="detail-img"><span class="product-placeholder">' . e(initials($p['name'])) . '</span></div>')
+    echo '<div class="detail mt">' . ($img ? '<img class="detail-img" src="' . e($img) . '" alt="' . e($p['name']) . '" onerror="this.style.visibility=\'hidden\'">' : '<div class="detail-img"><span class="product-placeholder">' . e(initials($p['name'])) . '</span></div>')
         . '<div class="stack"><div><p class="eyebrow">' . e(strtoupper((string) $p['category'])) . '</p><h1 style="font-size:28px;margin-top:6px">' . e($p['name']) . '</h1>'
         . '<p class="muted">' . e($p['unit_name']) . ' · SKU ' . e($p['sku']) . '</p></div>'
         . '<p style="font-size:26px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">' . ($channel === 'B2B' ? 'per unit, before VAT' : 'VAT included') . '</span></p>'
-        . '<p>' . e($p['description'] ?: 'A Metro Kitchen kitchen favorite.') . '</p>';
+        . '<p>' . description_html($p['description'], 'A Top Tokyo Grocers kitchen favorite.') . '</p>';
     detail_list(array_filter([
         ['Availability', (float) $p['available_units'] > 0 ? '<span class="text-ok">' . num($p['available_units']) . ' available</span>' : '<span class="text-brand">Out of stock</span>'],
         $channel === 'B2B' ? ['Minimum order', qty($p['min_order_qty']) . ' × ' . e($p['unit_name'])] : null,
         ['Selling unit', e($p['unit_name'])],
+        ['Expiration date', expiry_badge($p['expiration_date'] ?? null)],
     ]));
     echo add_to_cart_form($channel, $p, true) . '</div></div>';
     $related = catalog_related($channel, $p['category_id'] ? (int) $p['category_id'] : null, (int) $p['offer_id']);

@@ -25,6 +25,7 @@ img { max-width: 100%; }
 .strong { font-weight: 600; }
 .text-brand { color: var(--brand); }
 .text-ok { color: var(--ok); }
+.text-warn { color: #b45309; }
 .hide-sm { }
 .icon { flex-shrink: 0; vertical-align: middle; }
 .stack > * + * { margin-top: 24px; }

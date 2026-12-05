@@ -41,7 +41,7 @@ function list_stock(string $kind, string $search = '', bool $lowOnly = false): a
         $where .= ' AND inv.stock_quantity <= inv.low_stock_threshold';
     }
     $rows = q("SELECT v.variant_id, v.sku, v.variant_key, i.item_id, i.name, i.image_url, c.name AS category, uom.code AS base_unit,
-                      inv.stock_quantity, inv.low_stock_threshold, inv.updated_at, (inv.stock_quantity <= inv.low_stock_threshold) AS is_low
+                      inv.stock_quantity, inv.low_stock_threshold, inv.expiration_date, inv.updated_at, (inv.stock_quantity <= inv.low_stock_threshold) AS is_low
                  FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
                  JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id LEFT JOIN item_categories c ON c.category_id = i.category_id
                 WHERE i.item_type = ? {$where} ORDER BY i.name", $params);
@@ -55,7 +55,7 @@ function stock_item(string $kind, int $variantId): ?array
 {
     $l = ledger($kind);
     return one("SELECT v.*, i.name, i.description, i.image_url, i.item_type, i.is_active AS item_active, c.name AS category, uom.code AS base_unit,
-                       inv.stock_quantity, inv.low_stock_threshold, inv.updated_at AS stock_updated_at
+                       inv.stock_quantity, inv.low_stock_threshold, inv.expiration_date, inv.updated_at AS stock_updated_at
                   FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
                   JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id LEFT JOIN item_categories c ON c.category_id = i.category_id
                  WHERE v.variant_id = ? AND i.item_type = ?", [$variantId, $l['item_type']]);
@@ -93,6 +93,39 @@ function adjust_stock(string $kind, int $variantId, float $delta, string $type, 
         insert_movement($variantId, null, $type, $delta, $reason, current_user()['id']);
     }
     audit('inventory.adjusted', $l['table'], $variantId, ['delta' => $delta, 'type' => $type, 'reason' => $reason, 'threshold' => $threshold]);
+}
+
+/** Purchasing sets the expiration (best-before) date of the batch on hand. Empty clears it. */
+function set_expiration_date(string $kind, int $variantId, ?string $date): void
+{
+    $l = ledger($kind);
+    if ($date !== null) {
+        $d = DateTime::createFromFormat('Y-m-d', $date);
+        if (!$d || $d->format('Y-m-d') !== $date) {
+            fail('Enter a valid expiration date.');
+        }
+    }
+    $before = one("SELECT inv.expiration_date FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
+                    WHERE inv.variant_id = ? AND i.item_type = ?", [$variantId, $l['item_type']]);
+    if (!$before) {
+        fail('Item not found in this ledger.');
+    }
+    exec_sql("UPDATE {$l['table']} SET expiration_date = ?, updated_at = NOW() WHERE variant_id = ?", [$date, $variantId]);
+    audit('inventory.expiration_set', $l['table'], $variantId, ['before' => $before['expiration_date'], 'after' => $date]);
+}
+
+/** Stock that expires within $days days (or has expired), soonest first. */
+function expiring_items(int $days = 60): array
+{
+    return q("SELECT * FROM (
+                SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.expiration_date
+                  FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
+                 WHERE inv.expiration_date IS NOT NULL AND inv.expiration_date <= CURDATE() + INTERVAL ? DAY
+                UNION ALL
+                SELECT 'raw', v.variant_id, v.sku, i.name, uom.code, inv.stock_quantity, inv.expiration_date
+                  FROM raw_material_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
+                 WHERE inv.expiration_date IS NOT NULL AND inv.expiration_date <= CURDATE() + INTERVAL ? DAY) x
+              ORDER BY expiration_date", [$days, $days]);
 }
 
 function low_stock_items(): array

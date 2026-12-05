@@ -40,12 +40,52 @@ function asset(string $path): string
 }
 
 /** Product image: demo data stores "/products/x.png"; files live in assets/images/products. */
+/**
+ * Product photo URL. Photos are stored as their Top Tokyo Grocers (Shopify CDN) address.
+ * If tools/download_product_images.php has saved a local copy in assets/images/products/,
+ * the local copy is used, so the store also works offline.
+ */
 function product_image(?string $url): ?string
 {
     if (!$url) {
         return null;
     }
-    return app_url('assets/images/products/' . basename($url));
+    $file = basename((string) parse_url($url, PHP_URL_PATH));
+    if ($file !== '' && is_file(APP_ROOT . '/assets/images/products/' . $file)) {
+        return app_url('assets/images/products/' . rawurlencode($file));
+    }
+    return preg_match('#^https?://#i', $url) ? $url : null;
+}
+
+/** Days from today until an expiration date (negative = already expired). */
+function days_to_expiry(?string $date): ?int
+{
+    if (!$date) {
+        return null;
+    }
+    return (int) floor((strtotime(substr($date, 0, 10)) - strtotime(date('Y-m-d'))) / 86400);
+}
+
+/** Expiration date as a colored badge: red when expired, amber within 60 days. */
+function expiry_badge(?string $date): string
+{
+    $days = days_to_expiry($date);
+    if ($days === null) {
+        return '<span class="muted">—</span>';
+    }
+    if ($days < 0) {
+        return badge('Expired ' . fmt_date($date), 'red');
+    }
+    if ($days <= 60) {
+        return badge('Expires ' . fmt_date($date) . ' (' . $days . ' day' . ($days === 1 ? '' : 's') . ')', 'amber');
+    }
+    return badge('Expires ' . fmt_date($date), 'slate');
+}
+
+/** Multi-line product description, escaped, with line breaks kept. */
+function description_html(?string $text, string $fallback = ''): string
+{
+    return nl2br(e(($text ?? '') !== '' ? $text : $fallback));
 }
 
 function redirect_to(string $path, array $query = []): void

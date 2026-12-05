@@ -18,6 +18,7 @@ $cols = [
     'Category' => fn ($r) => e($r['category'] ?: '—'),
     'On hand' => fn ($r) => qty($r['stock_quantity']) . ' ' . e($r['base_unit']),
     'Reorder at' => fn ($r) => qty($r['low_stock_threshold']),
+    'Expiration' => fn ($r) => expiry_badge($r['expiration_date']),
     'Status' => fn ($r) => $r['is_low'] ? badge('Low stock', 'red') : badge('OK', 'green'),
 ];
 if ($kind === 'finished') {

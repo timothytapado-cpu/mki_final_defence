@@ -7,7 +7,7 @@ const OFFER_SELECT = "
          su.base_quantity, uom.name AS unit_name, uom.code AS unit_code,
          v.variant_id, v.sku, v.variant_key, i.item_id, i.name, i.description, i.image_url,
          c.category_id, c.name AS category,
-         fpi.stock_quantity, fpi.low_stock_threshold,
+         fpi.stock_quantity, fpi.low_stock_threshold, fpi.expiration_date,
          FLOOR(fpi.stock_quantity / su.base_quantity) AS available_units
     FROM catalog_offers o
     JOIN item_selling_units su ON su.selling_unit_id = o.selling_unit_id AND su.is_active = 1
@@ -90,12 +90,16 @@ function update_offer(int $offerId, float $unitPrice, bool $isActive, ?float $mi
     audit('catalog.offer_updated', 'catalog_offers', $offerId, ['before' => $before, 'after' => ['unitPrice' => $unitPrice, 'isActive' => $isActive, 'minOrderQty' => $minOrderQty]]);
 }
 
-function update_item(int $itemId, string $name, ?string $description, bool $isActive): void
+function update_item(int $itemId, string $name, ?string $description, bool $isActive, ?string $imageUrl = null): void
 {
-    $before = one('SELECT name, description, is_active FROM items WHERE item_id = ?', [$itemId]);
+    $before = one('SELECT name, description, is_active, image_url FROM items WHERE item_id = ?', [$itemId]);
     if (!$before) {
         fail('Product not found.');
     }
-    exec_sql('UPDATE items SET name = ?, description = ?, is_active = ?, updated_at = NOW() WHERE item_id = ?', [$name, $description, $isActive ? 1 : 0, $itemId]);
-    audit('catalog.item_updated', 'items', $itemId, ['before' => $before, 'after' => ['name' => $name, 'description' => $description, 'isActive' => $isActive]]);
+    if ($imageUrl !== null && $imageUrl !== '' && !preg_match('#^https?://\S+$#i', $imageUrl)) {
+        fail('The photo must be a web address that starts with http:// or https://');
+    }
+    $imageUrl = $imageUrl === null ? $before['image_url'] : ($imageUrl === '' ? null : mb_substr($imageUrl, 0, 255));
+    exec_sql('UPDATE items SET name = ?, description = ?, is_active = ?, image_url = ?, updated_at = NOW() WHERE item_id = ?', [$name, $description, $isActive ? 1 : 0, $imageUrl, $itemId]);
+    audit('catalog.item_updated', 'items', $itemId, ['before' => $before, 'after' => ['name' => $name, 'description' => $description, 'isActive' => $isActive, 'image_url' => $imageUrl]]);
 }

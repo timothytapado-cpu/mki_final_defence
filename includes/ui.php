@@ -250,12 +250,18 @@ function product_card(array $p, string $href, string $channel, string $addForm =
 {
     $img = product_image($p['image_url']);
     echo '<div class="product-card"><a href="' . e($href) . '" class="product-img">';
-    echo $img ? '<img src="' . e($img) . '" alt="' . e($p['name']) . '" loading="lazy">' : '<span class="product-placeholder">' . e(initials($p['name'])) . '</span>';
+    // If the photo cannot load (no internet and no local copy), show the initials placeholder instead.
+    $fallback = e('<span class="product-placeholder">' . e(initials($p['name'])) . '</span>');
+    echo $img ? '<img src="' . e($img) . '" alt="' . e($p['name']) . '" loading="lazy" onerror="this.outerHTML=\'' . $fallback . '\'">' : '<span class="product-placeholder">' . e(initials($p['name'])) . '</span>';
     echo '</a><div class="product-body"><p class="product-cat">' . e($p['category']) . '</p><a href="' . e($href) . '" class="product-name">' . e($p['name']) . '</a>'
         . '<p class="product-unit">' . e($p['unit_name']) . ' • ' . e($p['sku']) . '</p>'
         . '<p class="product-price">' . money($p['unit_price']) . ($channel === 'B2B' ? ' <span class="muted small">ex-VAT</span>' : '') . '</p>';
     $avail = (float) ($p['available_units'] ?? 0);
     echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . num($avail) . ' available') . '</p>';
+    if (!empty($p['expiration_date'])) {
+        $days = days_to_expiry($p['expiration_date']);
+        echo '<p class="small ' . ($days !== null && $days <= 60 ? 'text-warn' : 'muted') . '">Best before ' . e(fmt_date($p['expiration_date'])) . '</p>';
+    }
     echo $addForm . '</div></div>';
 }
 

@@ -50,6 +50,17 @@ Open **phpMyAdmin** (<http://localhost/phpmyadmin>), select the database **`metr
 **Drop the database (DROP)**. Then reload the site: it rebuilds the database with fresh demo data.
 The demo dates move forward automatically, so the dashboards always show recent activity.
 
+### Product catalog and photos
+
+The catalog is the Top Tokyo Grocers product list (52 products) with each product's photo, description and an
+**expiration date** (Purchasing can change it on the item page; items expiring within 60 days are listed under Low Stock Alerts).
+Photos load from the store's image server, so they need internet. To keep copies on your PC so they also show offline, run once
+from the project folder (use the `php.exe` inside your XAMPP folder):
+
+```
+C:\xampp\php\php.exe tools\download_product_images.php
+```
+
 ### If something goes wrong
 
 | What you see | What to do |
