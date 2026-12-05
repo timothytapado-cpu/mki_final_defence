@@ -27,7 +27,7 @@ You only need **XAMPP**. There is nothing else to install and no database to imp
 
    (On a normal XAMPP install with the folder at `C:\xampp\htdocs\mki`, the address is <http://localhost/mki/>.)
 
-The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself.
+The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself: the demo accounts below, the product catalog and stock. It starts with no orders.
 This takes a few seconds. After that it opens instantly.
 
 ### Demo accounts
@@ -46,9 +46,12 @@ Every demo account uses the password **`Mki@2026!`**. The login page lists them,
 
 ### Start over with fresh demo data
 
-Open **phpMyAdmin** (<http://localhost/phpmyadmin>), select the database **`metro_kitchen_db`**, open the **Operations** tab and click
-**Drop the database (DROP)**. Then reload the site: it rebuilds the database with fresh demo data.
-The demo dates move forward automatically, so the dashboards always show recent activity.
+Delete the database, then reload the site: it rebuilds `metro_kitchen_db` with the demo accounts, catalog and stock, and no orders.
+If phpMyAdmin won't drop databases, run this in a terminal (use the `mysql.exe` inside your XAMPP folder):
+
+```
+C:\xampp\mysql\bin\mysql.exe -u root -e "DROP DATABASE metro_kitchen_db;"
+```
 
 ### Product catalog and photos
 
