@@ -14,6 +14,7 @@ import { adminController } from "./controllers/adminController.js";
 import { marketingController } from "./controllers/marketingController.js";
 import { gatewayController } from "./controllers/gatewayController.js";
 import { healthCheck } from "./data/db.js";
+import { ensureDatabase } from "./db/demoData.js";
 
 export const app = express();
 app.set("trust proxy", true);
@@ -55,5 +56,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 
 const port = Number(process.env.PORT ?? 4000);
 if (process.env.NODE_ENV !== "test") {
+  // First run on a new computer: load the demo data if the database is still empty.
+  await ensureDatabase();
   app.listen(port, () => console.log(`MKI API listening on http://localhost:${port}`));
 }

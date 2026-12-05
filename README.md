@@ -44,26 +44,29 @@ server/src/
 
 ## Running locally
 
-Requirements: Node.js 20 or newer and PostgreSQL 16.
+Requirements: Node.js 20 or newer and PostgreSQL 16 or newer.
 
 ```bash
-# 1. Create the database
+# 1. Create the database (once). On Windows, run these in "SQL Shell (psql)" as postgres:
+#      CREATE ROLE mki LOGIN PASSWORD 'mki';
+#      CREATE DATABASE mki OWNER mki;
 createuser -P mki        # password: mki
 createdb -O mki mki
 
 # 2. Install and configure
 npm run install:all
-cp server/.env.example server/.env
+cp server/.env.example server/.env     # Windows: copy server\.env.example server\.env
 
-# 3. Build the schema and load demo data
-npm run db:reset
-
-# 4. Start the API (port 4000) and the web app (port 5173) in two terminals
+# 3. Build the website and start the app
+npm run build
 npm run dev:api
-npm run dev:web
 ```
 
-Open http://localhost:5173. The Vite dev server proxies `/api` to the API.
+Open http://localhost:4000. **On the first start the API loads the demo data by itself** when the database has no tables, so the demo accounts (password `Mki@2026!`) work straight away. It never touches a database that already has data. If the database can't be reached, the terminal says why (PostgreSQL not running, wrong password in `DATABASE_URL`, or the database doesn't exist).
+
+To start over with fresh demo data at any time: `npm run db:load` (replaces everything in the app's schema). `npm run db:reset` regenerates the demo data from scratch instead.
+
+For front-end work with live reload, also run `npm run dev:web` and open http://localhost:5173 (it proxies `/api` to port 4000).
 
 ### With Supabase
 
