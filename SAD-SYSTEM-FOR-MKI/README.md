@@ -1,0 +1,101 @@
+# Metro Kitchen Innovations Inc. (Top Tokyo Grocers) System
+
+Web-based dual-channel ordering and distribution platform for Metro Kitchen Innovations Inc. (MKI).
+Retail customers shop on **Top Tokyo Grocers** (B2C), approved **business partners** order wholesale (B2B),
+and the **Super Admin, Purchasing, Finance and Marketing** departments each have their own workspace.
+
+**Stack:** native PHP 8 (no framework), MySQL / MariaDB through PDO, HTML, CSS and JavaScript, served by Apache in XAMPP.
+No Composer, no Node.js, no internet connection needed. Charts are drawn by the server, so everything works offline.
+
+---
+
+## Run it on Windows with XAMPP (about 5 minutes)
+
+You only need **XAMPP**. There is nothing else to install and no database to import by hand.
+
+1. **Install XAMPP** (PHP 8.1 or newer) from <https://www.apachefriends.org>. Keep the default options.
+2. **Put the project folder in `htdocs`.**
+   The folder must contain `index.php` directly inside it (not inside another folder). For example:
+
+   `C:\xamppwebdev\htdocs\WebDev\SAD SYSTEM FOR MKI\index.php`
+
+   Any folder name works, spaces included. On a normal XAMPP install the path is `C:\xampp\htdocs\...`.
+3. **Open the XAMPP Control Panel** and click **Start** next to **Apache** and next to **MySQL**. Both should turn green.
+4. **Open the site in your browser**, using the same folders you used under `htdocs`:
+
+   <http://localhost/WebDev/SAD%20SYSTEM%20FOR%20MKI/>
+
+   (On a normal XAMPP install with the folder at `C:\xampp\htdocs\mki`, the address is <http://localhost/mki/>.)
+
+The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself.
+This takes a few seconds. After that it opens instantly.
+
+### Demo accounts
+
+Every demo account uses the password **`Mki@2026!`**. The login page lists them, and clicking one fills in the form.
+
+| Role | Email | Lands on |
+|---|---|---|
+| Super Admin | `superadmin@mki.ph` | Super Admin workspace |
+| Purchasing | `purchasing@mki.ph` | Purchasing workspace |
+| Finance | `finance@mki.ph` | Finance workspace |
+| Marketing | `marketing@mki.ph` | Marketing workspace |
+| Retail customer (B2C) | `customer@demo.mki.ph` | Top Tokyo Grocers store |
+| Business partner (B2B) | `partner@demo.mki.ph` | Business partner workspace |
+| Pending business application | `hello@umamiexpress.ph` | Application status page |
+
+### Start over with fresh demo data
+
+Open **phpMyAdmin** (<http://localhost/phpmyadmin>), select the database **`metro_kitchen_db`**, open the **Operations** tab and click
+**Drop the database (DROP)**. Then reload the site: it rebuilds the database with fresh demo data.
+The demo dates move forward automatically, so the dashboards always show recent activity.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "Start MySQL in XAMPP" page | MySQL is not running. Click **Start** next to MySQL in the XAMPP Control Panel and reload. If it will not start, another MySQL may be using port 3306: stop it, or change the port in XAMPP. |
+| "Not Found" in the browser | The address does not match the folder. The part after `localhost/` must be the folder path under `htdocs`, with `%20` for each space. |
+| A list of files instead of the site | `index.php` is one folder deeper than you think. Move the files up so `index.php` sits directly in the folder you open. |
+| Your MySQL has a password | Copy `config/local.example.php` to `config/local.php` and set `DB_PASS`. |
+| Apache will not start | Port 80 is busy (often Skype or IIS). In XAMPP, click **Config → httpd.conf** and change `Listen 80` to `Listen 8080`, then open `http://localhost:8080/...`. |
+
+---
+
+## What is inside
+
+- **One login** for every role. Each account lands on its own portal, and every page checks the role and permission on the server.
+- **Public site:** landing page, product browsing with search, categories, sorting and pages, product pages, **Register your business**, customer sign-up.
+- **B2C store (Top Tokyo Grocers):** catalog, cart, checkout with GCash, Maya, bank transfer or cash on delivery (reference number and proof of payment upload), saved addresses, order tracking, cancellation requests, reorder, official receipts, payment history, notifications.
+- **B2B workspace:** dashboard with spend chart, bulk catalog with minimum order quantities, Quick Order, wholesale prices before VAT, payment terms, outstanding balances, purchase orders and receipts, account and documents. New partners wait on an application status page and can resubmit after a rejection.
+- **Super Admin:** dashboard with charts, user management (activate / deactivate), admin accounts, B2B application review with documents, roles, permission matrix, per-user overrides, audit trail, system / VAT / security settings, read-only portal oversight.
+- **Purchasing:** incoming, B2C, B2B and fulfillment order queues, order processing (confirm → prepare → dispatch → delivered, failed delivery and retry), cancellation approvals, finished products and raw materials inventories (separate ledgers), stock adjustments, catalog prices, low stock alerts, inventory history.
+- **Finance:** verification queue, verify / reject payments, void a verified payment with a logged reason, official receipts, COD collections, outstanding balances, voided and refunded payments, simulated gateway sync, payment methods, printable financial report.
+- **Marketing:** sales overview, B2C and B2B analytics, revenue comparison, product performance, trends, customer and order statistics, printable analytical report. Aggregated data only.
+
+### Role rules
+
+- The **Super Admin** approves B2B partners and manages accounts, but cannot process orders, payments or stock.
+- **Purchasing** confirms orders and approves cancellations. Payment information is read-only for them.
+- **Finance** verifies every payment and may void a verified payment only with a logged reason. Orders are read-only for them.
+- **Marketing** is read-only and only ever sees aggregated figures, never customer names or contact details.
+- **GCash, Maya and bank transfers are simulated.** A provider confirmation (signed webhook) never verifies a payment by itself; Finance always verifies.
+- Prepaid orders cannot be dispatched until Finance verifies the payment.
+- These separation rules are enforced in code (`includes/permissions.php`): even the Super Admin cannot grant a forbidden permission, and every blocked attempt is written to the audit trail.
+
+## Folder layout
+
+```
+index.php, login.php, register-*.php, product.php   Public pages and sign-in
+modules/b2c, modules/b2b                             Customer portals
+modules/admin, purchasing, finance, marketing        Department portals
+api/gateway-webhook.php                              Signed payment-provider webhook (simulated)
+includes/services/                                   Business rules (one file per area)
+includes/ui.php, layout.php, charts.php              Presentation helpers
+config/                                              Settings, database connection, auto-install
+database/                                            metro_kitchen_db.sql (42 tables), demo_data.sql, triggers.sql
+storage/                                             Uploaded documents and proofs (never served directly)
+documentation/                                       Architecture and database notes
+```
+
+See [documentation/README.md](documentation/README.md) for the architecture and database notes.

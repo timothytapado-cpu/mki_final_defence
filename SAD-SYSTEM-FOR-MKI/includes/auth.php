@@ -1,0 +1,156 @@
+<?php
+/** Authentication: one login for every role, registration, sessions and the signed-in user. */
+
+require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/functions.php';
+
+/** The signed-in user (with effective permissions), loaded fresh from the database on every request. */
+function current_user(bool $refresh = false): ?array
+{
+    static $loaded = false;
+    static $user = null;
+    if ($loaded && !$refresh) {
+        return $user;
+    }
+    $user = null;
+    start_secure_session();
+    $id = (int) ($_SESSION['user_id'] ?? 0);
+    if ($id > 0) {
+        $u = one("SELECT u.user_id, u.email, u.status, u.role_id, r.code AS role,
+                         COALESCE(cp.full_name, bp.contact_name, SUBSTRING_INDEX(u.email, '@', 1)) AS display_name, bp.business_name
+                    FROM users u JOIN roles r ON r.role_id = u.role_id
+                    LEFT JOIN customer_profiles cp ON cp.user_id = u.user_id
+                    LEFT JOIN business_profiles bp ON bp.user_id = u.user_id
+                   WHERE u.user_id = ?", [$id]);
+        if ($u && $u['status'] !== 'deactivated') {
+            $user = [
+                'id' => (int) $u['user_id'], 'email' => $u['email'], 'status' => $u['status'], 'role' => $u['role'],
+                'role_id' => (int) $u['role_id'], 'display_name' => $u['display_name'], 'business_name' => $u['business_name'],
+            ];
+            $user['permissions'] = load_permissions($user['id'], $user['role_id'], $user['role']);
+        } else {
+            unset($_SESSION['user_id']);
+        }
+    }
+    $loaded = true;
+    return $user;
+}
+
+function is_authenticated(): bool
+{
+    return current_user() !== null;
+}
+
+function verify_password(string $password, string $passwordHash): bool
+{
+    return password_verify($password, $passwordHash);
+}
+
+function require_login(): array
+{
+    $user = current_user();
+    if ($user === null) {
+        redirect_to('login.php', ['next' => $_SERVER['REQUEST_URI'] ?? '']);
+    }
+    return $user;
+}
+
+/** Only the listed roles may open the page; everyone else sees the 403 screen. */
+function require_role(string ...$roles): array
+{
+    $user = require_login();
+    if (!in_array($user['role'], $roles, true)) {
+        audit('access.denied', 'route', current_path(), ['role' => $user['role']], 'denied');
+        redirect_to('unauthorized.php');
+    }
+    return $user;
+}
+
+/** Where each role lands after signing in. */
+function home_for(array $user): string
+{
+    switch ($user['role']) {
+        case ROLE_SUPER_ADMIN: return 'modules/admin/index.php';
+        case ROLE_PURCHASING: return 'modules/purchasing/index.php';
+        case ROLE_FINANCE: return 'modules/finance/index.php';
+        case ROLE_MARKETING: return 'modules/marketing/index.php';
+        case ROLE_B2B: return $user['status'] === 'active' ? 'modules/b2b/index.php' : 'modules/b2b/status.php';
+        default: return 'modules/b2c/index.php';
+    }
+}
+
+function sign_in_user(int $userId): void
+{
+    start_secure_session();
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+    current_user(true);
+}
+
+/** One sign-in for every role. */
+function authenticate(string $email, string $password): int
+{
+    $u = one('SELECT u.*, r.code AS role FROM users u JOIN roles r ON r.role_id = u.role_id WHERE LOWER(u.email) = LOWER(?)', [$email]);
+    if (!$u || !verify_password($password, $u['password_hash'])) {
+        audit('auth.login_failed', 'users', $email, ['portal' => 'single'], 'failure');
+        fail('Incorrect email or password.');
+    }
+    if ($u['status'] === 'deactivated') {
+        fail('This account has been deactivated. Contact the system administrator.');
+    }
+    return (int) $u['user_id'];
+}
+
+function sign_out(): void
+{
+    start_secure_session();
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+    }
+    session_destroy();
+}
+
+function password_min_length(): int
+{
+    return (int) (get_setting('security')['password_min_length'] ?? 8);
+}
+
+function hash_password(string $password): string
+{
+    return password_hash($password, PASSWORD_BCRYPT);
+}
+
+function email_exists(string $email): bool
+{
+    return (bool) one('SELECT 1 FROM users WHERE LOWER(email) = LOWER(?)', [$email]);
+}
+
+function create_user(string $roleCode, string $email, string $password, string $status = 'active'): int
+{
+    exec_sql('INSERT INTO users (role_id, email, password_hash, status) VALUES ((SELECT role_id FROM roles WHERE code = ?), ?, ?, ?)',
+        [$roleCode, $email, hash_password($password), $status]);
+    return last_id();
+}
+
+function upsert_customer_profile(int $userId, string $fullName, ?string $phone): void
+{
+    exec_sql('INSERT INTO customer_profiles (user_id, full_name, phone) VALUES (?, ?, ?)
+              ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), phone = COALESCE(VALUES(phone), phone), updated_at = NOW()',
+        [$userId, $fullName, $phone]);
+}
+
+function change_password(string $current, string $next): void
+{
+    $user = current_user();
+    $hash = scalar('SELECT password_hash FROM users WHERE user_id = ?', [$user['id']]);
+    if (!$hash || !verify_password($current, $hash)) {
+        fail('Your current password is incorrect.');
+    }
+    if (mb_strlen($next) < password_min_length()) {
+        fail('Use at least ' . password_min_length() . ' characters for your new password.');
+    }
+    exec_sql('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE user_id = ?', [hash_password($next), $user['id']]);
+    audit('auth.password_changed', 'users', $user['id']);
+}
