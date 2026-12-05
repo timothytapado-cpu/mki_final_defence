@@ -18,6 +18,12 @@ handle_post(function () use ($kind, $id) {
         adjust_stock($kind, $id, $delta, (string) input('movement_type'), trim((string) input('reason')), $threshold);
         return 'Stock updated.';
     }
+    if ($action === 'expiry') {
+        require_permission('inventory.manage');
+        $date = trim((string) input('expiration_date'));
+        set_expiration_date($kind, $id, $date === '' ? null : $date);
+        return 'Expiration date saved.';
+    }
     if ($action === 'offer') {
         require_permission('catalog.manage');
         $min = input('min_order_qty') === '' ? null : (float) input_float('min_order_qty');
@@ -26,7 +32,7 @@ handle_post(function () use ($kind, $id) {
     }
     if ($action === 'item') {
         require_permission('catalog.manage');
-        update_item(input_int('item_id'), require_text('name', 2, 'Name', 200), trim((string) input('description')) ?: null, !empty($_POST['is_active']));
+        update_item(input_int('item_id'), require_text('name', 2, 'Name', 200), trim((string) input('description')) ?: null, !empty($_POST['is_active']), trim((string) input('image_url')));
         return 'Product record saved.';
     }
     return null;
@@ -44,10 +50,12 @@ $offers = $kind === 'finished' ? offers_for_variant($id) : [];
 $isLow = (float) $item['stock_quantity'] <= (float) $item['low_stock_threshold'];
 page_header($item['name'], e($item['sku']) . ' · ' . e($item['category'] ?: 'Uncategorized') . ' ' . ($isLow ? badge('Low stock', 'red') : badge('In stock', 'green')),
     [$kind === 'raw' ? 'Raw Materials' : 'Finished Products', $item['sku']],
-    ($canManage ? modal_button('adjust-modal', 'Adjust stock', 'primary') : '') . ($canCatalog ? modal_button('item-modal', 'Edit product record') : ''));
-grid_open(3);
+    ($canManage ? modal_button('adjust-modal', 'Adjust stock', 'primary') . modal_button('expiry-modal', 'Set expiration date') : '') . ($canCatalog ? modal_button('item-modal', 'Edit product record') : ''));
+$expDays = days_to_expiry($item['expiration_date']);
+grid_open(4);
 metric('On hand', qty($item['stock_quantity']) . ' ' . $item['base_unit'], 'Updated ' . fmt_short($item['stock_updated_at']), $isLow ? 'brand' : 'default');
 metric('Reorder level', qty($item['low_stock_threshold']) . ' ' . $item['base_unit'], 'Alert when at or below');
+metric('Expiration date', fmt_date($item['expiration_date']), $expDays === null ? 'Not set' : ($expDays < 0 ? 'Expired ' . abs($expDays) . ' days ago' : $expDays . ' days left'), $expDays !== null && $expDays <= 60 ? 'brand' : 'default');
 metric('Product record', $item['item_active'] ? 'Active' : 'Inactive', $kind === 'raw' ? 'Raw material' : 'Finished product');
 grid_close();
 echo '<div class="two-col mt"><div class="stack">';
@@ -78,7 +86,11 @@ if ($kind === 'finished') {
     card_close();
 }
 card_open('Product record');
-detail_list([['Name', e($item['name'])], ['Description', e($item['description'])], ['Variant', e($item['variant_key'])], ['Base unit', e($item['base_unit'])]]);
+$photo = product_image($item['image_url']);
+if ($photo) {
+    echo '<img src="' . e($photo) . '" alt="' . e($item['name']) . '" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#f8fafc;margin-bottom:12px">';
+}
+detail_list([['Name', e($item['name'])], ['Description', description_html($item['description'])], ['Variant', e($item['variant_key'])], ['Base unit', e($item['base_unit'])], ['Expiration date', expiry_badge($item['expiration_date'])]]);
 card_close();
 echo '</div></div>';
 modal_open('adjust-modal', 'Adjust stock');
@@ -89,9 +101,15 @@ echo '<input type="hidden" name="action" value="adjust"><div class="form-grid">'
     . field('threshold', 'Reorder level (optional)', '', 'number', 'step="0.001" min="0" placeholder="' . e(qty($item['low_stock_threshold'])) . '"')
     . '<div class="full">' . textarea_field('reason', 'Reason', '', 'required minlength="3"') . '</div></div>';
 modal_close('Save adjustment');
+modal_open('expiry-modal', 'Set expiration date');
+echo '<input type="hidden" name="action" value="expiry">'
+    . field('expiration_date', 'Expiration date of the stock on hand', $item['expiration_date'] ? substr($item['expiration_date'], 0, 10) : '', 'date')
+    . '<p class="small muted">Leave empty if this item does not expire.</p>';
+modal_close('Save date');
 modal_open('item-modal', 'Edit product record');
 echo '<input type="hidden" name="action" value="item"><input type="hidden" name="item_id" value="' . (int) $item['item_id'] . '">'
     . field('name', 'Name', $item['name'], 'text', 'required') . textarea_field('description', 'Description', $item['description'])
+    . field('image_url', 'Photo address (URL)', $item['image_url'] ?? '', 'url', 'placeholder="https://..."')
     . checkbox_field('is_active', 'Active (shown in catalogs)', (bool) $item['item_active']);
 modal_close('Save');
 layout_workspace_end();

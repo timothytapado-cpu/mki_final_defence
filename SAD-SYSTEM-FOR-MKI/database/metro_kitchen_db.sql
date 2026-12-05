@@ -247,6 +247,7 @@ CREATE TABLE finished_product_inventory (
   variant_id          BIGINT NOT NULL PRIMARY KEY,
   stock_quantity      DECIMAL(18,6) NOT NULL DEFAULT 0,
   low_stock_threshold DECIMAL(18,6) NOT NULL DEFAULT 0,
+  expiration_date     DATE NULL,
   updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT finished_stock_chk CHECK (stock_quantity >= 0),
   FOREIGN KEY (variant_id) REFERENCES item_variants(variant_id) ON DELETE CASCADE
@@ -256,6 +257,7 @@ CREATE TABLE raw_material_inventory (
   variant_id          BIGINT NOT NULL PRIMARY KEY,
   stock_quantity      DECIMAL(18,6) NOT NULL DEFAULT 0,
   low_stock_threshold DECIMAL(18,6) NOT NULL DEFAULT 0,
+  expiration_date     DATE NULL,
   updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT raw_stock_chk CHECK (stock_quantity >= 0),
   FOREIGN KEY (variant_id) REFERENCES item_variants(variant_id) ON DELETE CASCADE
