@@ -215,6 +215,14 @@ function handle_post(callable $action): void
         if (is_string($result) && $result !== '') {
             flash($result);
         }
+        if (is_array($result) && isset($result['location'])) {
+            // Same-site path to go back to (e.g. the page the shopper added an item from).
+            if (!empty($result['message'])) {
+                flash($result['message']);
+            }
+            header('Location: ' . $result['location'], true, 303);
+            exit;
+        }
         if (is_array($result) && isset($result['redirect'])) {
             if (!empty($result['message'])) {
                 flash($result['message']);

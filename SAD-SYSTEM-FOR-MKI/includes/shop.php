@@ -156,9 +156,8 @@ function shop_cart_page(string $channel): void
             cart_add($user['id'], $channel, input_int('offer_id'), (float) input_float('quantity', 1));
             $back = (string) input('back');
             if ($back !== '' && str_starts_with($back, '/') && !str_contains($back, '//')) {
-                flash('Added to your cart.');
-                header('Location: ' . $back, true, 303);
-                exit;
+                // Redirect after the transaction commits (handle_post does it), never exit here.
+                return ['location' => $back, 'message' => 'Added to your cart.'];
             }
             return 'Added to your cart.';
         }
