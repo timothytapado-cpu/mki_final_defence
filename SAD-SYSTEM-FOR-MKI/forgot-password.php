@@ -15,7 +15,7 @@ layout_public_start('Forgot password');
     <div><h1 style="font-size:24px">Forgot your password?</h1><p class="muted">Enter your email. For this demo, the Super Admin resets passwords from User Management.</p></div>
     <?php flash_messages(); ?>
     <?= field('email', 'Email address', old('email'), 'email', 'required') ?>
-    <div class="form-actions"><?= button_link(app_url('login.php'), 'Back to log in') ?><button class="btn btn-primary" type="submit">Send request</button></div>
+    <div class="form-actions"><?= button_link(app_url('login.php'), 'Back to log in') ?><button class="btn btn-primary" type="submit"><?= btn_text('Send request') ?></button></div>
   </form>
 </div>
 <?php

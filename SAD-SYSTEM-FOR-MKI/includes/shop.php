@@ -54,14 +54,17 @@ function shop_end(string $channel): void
 function add_to_cart_form(string $channel, array $p, bool $large = false): string
 {
     if ((float) $p['available_units'] <= 0) {
-        return '<button class="btn btn-default' . ($large ? '' : ' btn-sm') . '" disabled>Out of stock</button>';
+        return '<button class="btn btn-default' . ($large ? '' : ' btn-sm') . '" disabled>' . btn_text('Out of stock') . '</button>';
     }
     $min = $channel === 'B2B' ? (float) $p['min_order_qty'] : 1;
-    return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px">' . csrf_field()
+    $anchor = 'add-' . (int) $p['offer_id'];
+    $back = preg_replace('/#.*$/', '', (string) ($_SERVER['REQUEST_URI'] ?? '')) . '#' . $anchor;
+    // With JavaScript the item is added in place (no reload); without it the page returns to this same product.
+    return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px;scroll-margin-top:120px" id="' . $anchor . '" data-ajax-cart>' . csrf_field()
         . '<input type="hidden" name="action" value="add"><input type="hidden" name="offer_id" value="' . (int) $p['offer_id'] . '">'
-        . '<input type="hidden" name="back" value="' . e($_SERVER['REQUEST_URI'] ?? '') . '">'
+        . '<input type="hidden" name="back" value="' . e($back) . '">'
         . '<input class="qty-input" type="number" name="quantity" min="' . e(qty($min)) . '" step="1" value="' . e(qty($min)) . '" aria-label="Quantity">'
-        . '<button class="btn btn-primary' . ($large ? '' : ' btn-sm') . '" type="submit">Add to cart</button></form>';
+        . '<button class="btn btn-primary' . ($large ? '' : ' btn-sm') . '" type="submit">' . btn_text('Add to cart') . '</button></form>';
 }
 
 // ---------------------------------------------------------------------
@@ -80,7 +83,7 @@ function shop_products_page(string $channel): void
     echo '<form method="get" class="filter-bar card">' . field('search', 'Search', $f['search'], 'search', 'placeholder="Product name or SKU"')
         . '<input type="hidden" name="category" value="' . e($f['category'] ?: '') . '">'
         . select_field('sort', 'Sort by', ['featured' => 'Featured', 'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low', 'name' => 'Name'], $f['sort'])
-        . '<button class="btn btn-primary" type="submit">Search</button></form>';
+        . '<button class="btn btn-primary" type="submit">' . btn_text('Search') . '</button></form>';
     echo '<div class="chips mt"><a class="chip ' . (!$f['category'] ? 'active' : '') . '" href="' . e(shop_url($channel, 'products.php', ['search' => $f['search'], 'sort' => $f['sort']])) . '">All</a>';
     foreach (catalog_categories($channel) as $c) {
         echo '<a class="chip ' . ($f['category'] === (int) $c['category_id'] ? 'active' : '') . '" href="'
@@ -157,6 +160,22 @@ function cart_totals_html(array $cart): string
 function shop_cart_page(string $channel): void
 {
     $user = shop_user($channel);
+    // Add to cart from a product card without reloading the page (assets/js/main.js sends this).
+    if (is_post() && input('action') === 'add' && (input('ajax') === '1' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch')) {
+        header('Content-Type: application/json');
+        try {
+            verify_csrf();
+            tx(fn () => cart_add($user['id'], $channel, input_int('offer_id'), (float) input_float('quantity', 1)));
+            $name = (string) scalar('SELECT i.name FROM catalog_offers o JOIN item_selling_units su ON su.selling_unit_id = o.selling_unit_id
+                                       JOIN item_variants v ON v.variant_id = su.variant_id JOIN items i ON i.item_id = v.item_id WHERE o.offer_id = ?', [input_int('offer_id')]);
+            echo json_encode(['ok' => true, 'message' => ($name ?: 'Item') . ' added to your cart.', 'count' => cart_count($user['id']),
+                'cart_url' => shop_url($channel, 'cart.php')]);
+        } catch (AppError $e) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'message' => $e->getMessage()]);
+        }
+        exit;
+    }
     handle_post(function () use ($user, $channel) {
         $action = (string) input('action');
         if ($action === 'add') {
@@ -198,7 +217,7 @@ function shop_cart_page(string $channel): void
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
         '' => fn ($i) => post_button('Remove', ['action' => 'remove', 'cart_item_id' => $i['cart_item_id']], 'ghost-danger'),
     ], shop_product_href($channel));
-    echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit">Update quantities</button></div></section>';
+    echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit">' . btn_text('Update quantities') . '</button></div></section>';
     echo '<section class="card"><h2 style="font-size:16px">Order summary</h2>' . cart_totals_html($cart)
         . '<div class="mt">' . button_link(shop_url($channel, 'checkout.php'), 'Proceed to checkout', 'primary', 'style="width:100%"') . '</div>'
         . '<p class="small muted mt">' . ($channel === 'B2B' ? 'VAT is added to wholesale prices.' : (prices_include_vat('B2C') ? 'All prices include VAT.' : 'VAT is added to the prices at checkout.')) . '</p></section></div>';
@@ -274,7 +293,7 @@ function shop_checkout_page(string $channel): void
     foreach ($cart['items'] as $i) {
         echo '<li><span>' . e($i['name']) . ' <span class="muted">× ' . qty($i['quantity']) . '</span></span><span>' . money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])) . '</span></li>';
     }
-    echo '</ul>' . cart_totals_html($cart) . '<button class="btn btn-success mt" style="width:100%" type="submit">Place order</button>'
+    echo '</ul>' . cart_totals_html($cart) . '<button class="btn btn-success mt" style="width:100%" type="submit">' . btn_text('Place order') . '</button>'
         . '<p class="small muted mt">By placing this order you agree to our <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '">terms</a>.</p></section></form>';
     shop_end($channel);
 }
@@ -293,7 +312,7 @@ function shop_orders_page(string $channel): void
     page_header($title, $scope === 'history' ? 'Completed and cancelled orders.' : 'Orders that are still being processed.', [],
         button_link(shop_url($channel, 'orders.php', $scope === 'history' ? [] : ['scope' => 'history']), $scope === 'history' ? 'Active orders' : 'Order history'));
     echo '<form method="get" class="filter-bar card">' . ($scope === 'history' ? '<input type="hidden" name="scope" value="history">' : '')
-        . field('search', 'Order number', $search, 'search', 'placeholder="' . ($channel === 'B2B' ? 'PO-2026-…' : 'RT-2026-…') . '"') . '<button class="btn btn-primary" type="submit">Search</button></form>';
+        . field('search', 'Order number', $search, 'search', 'placeholder="' . ($channel === 'B2B' ? 'PO-2026-…' : 'RT-2026-…') . '"') . '<button class="btn btn-primary" type="submit">' . btn_text('Search') . '</button></form>';
     card_open();
     data_table($orders, [
         'Order' => fn ($o) => e($o['order_number']),
@@ -395,7 +414,7 @@ function shop_order_page(string $channel): void
         echo '<form method="post" enctype="multipart/form-data" class="stack mt">' . csrf_field() . '<input type="hidden" name="action" value="resubmit_payment">'
             . field('external_reference', 'New reference number', '', 'text', 'required maxlength="100"')
             . '<label class="field"><span>Proof of payment (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
-            . '<button class="btn btn-primary" type="submit">Resubmit payment</button></form>';
+            . '<button class="btn btn-primary" type="submit">' . btn_text('Resubmit payment') . '</button></form>';
     }
     card_close();
     card_open('Status history');
@@ -425,7 +444,7 @@ function render_receipt(array $o): void
     $general = get_setting('general');
     $verified = array_values(array_filter($o['payments'], fn ($p) => $p['status'] === 'verified'));
     $title = $o['receipt'] ? 'Official Receipt' : 'Delivery Receipt';
-    echo '<div class="row between mb no-print">' . '<button class="btn btn-info" data-print>Print</button></div><article class="receipt"><div class="receipt-head"><div>'
+    echo '<div class="row between mb no-print">' . '<button class="btn btn-info" data-print>' . btn_text('Print') . '</button></div><article class="receipt"><div class="receipt-head"><div>'
         . '<img src="' . e(app_url('assets/images/logos/mkilogo.jpg')) . '" alt="" style="height:44px"><p class="strong mt">' . e($general['company_name'] ?? 'Metro Kitchen Innovations Inc.') . '</p>'
         . '<p class="small muted">VAT Reg. TIN ' . e($vat['tin'] ?? '') . '</p><p class="small muted">' . e($general['support_email'] ?? '') . ' · ' . e($general['support_phone'] ?? '') . '</p></div>'
         . '<div style="text-align:right"><p class="eyebrow">' . e(strtoupper($title)) . '</p><p class="strong" style="font-size:18px">' . e($o['receipt']['receipt_number'] ?? ($o['invoice']['invoice_number'] ?? 'DR-' . $o['order_number'])) . '</p>'
@@ -516,7 +535,7 @@ function password_card(): void
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="password">'
         . field('current_password', 'Current password', '', 'password', 'required autocomplete="current-password"')
         . field('new_password', 'New password', '', 'password', 'required autocomplete="new-password" minlength="' . password_min_length() . '"')
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">Update password</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Update password') . '</button></div></form>';
     card_close();
 }
 

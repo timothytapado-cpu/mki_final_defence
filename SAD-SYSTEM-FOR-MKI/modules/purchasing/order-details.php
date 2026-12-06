@@ -35,7 +35,7 @@ foreach ($next as $to) {
     }
     $blocked = $to === 'dispatched' && $o['payment_policy'] === 'prepaid' && $o['payment_status'] !== 'verified';
     $label = ['confirmed' => 'Confirm order', 'preparing' => 'Start preparing', 'dispatched' => $o['status'] === 'failed_delivery' ? 'Retry delivery' : 'Dispatch', 'delivered' => 'Mark delivered'][$to] ?? order_status_label($to);
-    $actions .= $blocked ? '<button class="btn btn-default" disabled title="Waiting for Finance">' . e($label) . '</button>' : post_button($label, ['to' => $to], 'success');
+    $actions .= $blocked ? '<button class="btn btn-default" disabled title="Waiting for Finance">' . btn_text($label) . '</button>' : post_button($label, ['to' => $to], 'success');
 }
 page_header('Order ' . $o['order_number'], channel_badge($o['channel']) . ' ' . order_badge($o['status']) . ' <span class="muted">' . e(fmt_datetime($o['submitted_at'])) . '</span>',
     ['Orders', $o['order_number']], button_link(app_url('modules/purchasing/order-receipts.php', ['id' => $o['order_id']]), 'Print receipt', 'info') . $actions);

@@ -42,7 +42,7 @@ layout_public_start('Welcome');
           <option value="<?= e($k) ?>" <?= $f['sort'] === $k ? 'selected' : '' ?>><?= e($v) ?></option>
         <?php endforeach; ?>
       </select>
-      <button class="btn btn-primary" type="submit">Search</button>
+      <button class="btn btn-primary" type="submit"><?= btn_text('Search') ?></button>
     </form>
   </div>
   <div class="chips">

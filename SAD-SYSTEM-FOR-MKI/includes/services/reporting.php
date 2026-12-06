@@ -243,3 +243,54 @@ function order_status_funnel(int $days = 90): array
     }
     return array_sum(array_column($out, 1)) ? $out : [];
 }
+
+/**
+ * One value per day for the last $days days (missing days = 0), for the small charts on stat cards.
+ * $sql must select `d` (a DATE) and `v`, and take the start date as its first parameter.
+ */
+function daily_series(string $sql, int $days = 14, array $params = []): array
+{
+    $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
+    $by = array_column(q($sql, array_merge([$from], $params)), 'v', 'd');
+    $out = [];
+    for ($i = $days - 1; $i >= 0; $i--) {
+        $out[] = (float) ($by[date('Y-m-d', strtotime("-{$i} days"))] ?? 0);
+    }
+    return $out;
+}
+
+function spark_orders(?string $channel = null, int $days = 14): array
+{
+    return daily_series('SELECT DATE(submitted_at) AS d, COUNT(*) AS v FROM sales_orders WHERE submitted_at >= ?' . ($channel ? ' AND channel = ?' : '') . ' GROUP BY d', $days, $channel ? [$channel] : []);
+}
+
+function spark_status(string $status, int $days = 14): array
+{
+    return daily_series('SELECT DATE(created_at) AS d, COUNT(*) AS v FROM order_status_history WHERE created_at >= ? AND to_status = ? GROUP BY d', $days, [$status]);
+}
+
+function spark_revenue(int $days = 30): array
+{
+    return daily_series("SELECT DATE(o.submitted_at) AS d, SUM(t.total) AS v FROM sales_orders o JOIN order_totals t ON t.order_id = o.order_id
+                          WHERE o.submitted_at >= ? AND o.status <> 'cancelled' GROUP BY d", $days);
+}
+
+function spark_payments_submitted(int $days = 14): array
+{
+    return daily_series("SELECT DATE(created_at) AS d, COUNT(*) AS v FROM payments WHERE created_at >= ? AND external_reference IS NOT NULL GROUP BY d", $days);
+}
+
+function spark_verified(int $days = 14): array
+{
+    return daily_series("SELECT DATE(confirmed_at) AS d, SUM(amount) AS v FROM payments WHERE confirmed_at >= ? AND status = 'verified' GROUP BY d", $days);
+}
+
+function spark_audit(?string $outcome = null, int $days = 14): array
+{
+    return daily_series('SELECT DATE(created_at) AS d, COUNT(*) AS v FROM audit_logs WHERE created_at >= ?' . ($outcome ? " AND outcome <> 'success'" : '') . ' GROUP BY d', $days);
+}
+
+function spark_signups(int $days = 30): array
+{
+    return daily_series('SELECT DATE(created_at) AS d, COUNT(*) AS v FROM users WHERE created_at >= ? GROUP BY d', $days);
+}
