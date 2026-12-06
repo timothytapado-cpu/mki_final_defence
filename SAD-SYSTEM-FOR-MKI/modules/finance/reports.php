@@ -9,7 +9,7 @@ $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : dat
 $r = financial_report($from, $to);
 $s = $r['summary'];
 layout_workspace_start('Financial Reports', 'finance');
-page_header('Financial Report', e(fmt_date($from)) . ' to ' . e(fmt_date($to)), [], '<button class="btn btn-info" data-print>Print / Save as PDF</button>');
+page_header('Financial Report', e(fmt_date($from)) . ' to ' . e(fmt_date($to)), [], '<button class="btn btn-info" data-print>' . btn_text('Print / Save as PDF') . '</button>');
 filter_bar(field('from', 'From', $from, 'date') . field('to', 'To', $to, 'date'), 'Run report');
 grid_open(4, 'mt');
 metric('Collected (verified)', money($s['collected'] ?? 0), num($s['verified_count'] ?? 0) . ' payments', 'ok');

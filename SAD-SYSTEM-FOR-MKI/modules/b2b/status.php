@@ -30,7 +30,7 @@ if ($user['status'] === 'rejected') {
     foreach (BUSINESS_DOC_TYPES as $i => $type) {
         echo '<label class="field"><span>' . e($type) . '</span><input type="file" name="doc_file_' . $i . '" accept=".pdf,.png,.jpg,.jpeg"><input type="hidden" name="doc_type_' . $i . '" value="' . e($type) . '"></label>';
     }
-    echo '<div class="full form-actions"><button class="btn btn-primary" type="submit">Resubmit application</button></div></form>';
+    echo '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Resubmit application') . '</button></div></form>';
     card_close();
 }
 render_applications($account['applications']);

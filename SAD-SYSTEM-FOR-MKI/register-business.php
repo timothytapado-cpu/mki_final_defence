@@ -39,7 +39,7 @@ layout_public_start('Register your business');
       </div>
     </div>
     <?= checkbox_field('agree', 'I agree to the <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '" target="_blank">terms</a> and <a class="link" href="' . e(app_url('pages/privacy-policy.php')) . '" target="_blank">privacy policy</a>.', (bool) old('agree'), 'required') ?>
-    <div class="form-actions"><?= button_link(app_url('login.php'), 'I already have an account') ?><button class="btn btn-primary" type="submit">Submit</button></div>
+    <div class="form-actions"><?= button_link(app_url('login.php'), 'I already have an account') ?><button class="btn btn-primary" type="submit"><?= btn_text('Submit') ?></button></div>
   </form>
 </div>
 <?php

@@ -78,7 +78,7 @@ if ($kind === 'finished') {
             . field('unit_price', 'Price (' . (prices_include_vat($o['channel']) ? 'VAT incl.' : 'before VAT') . ')', $o['unit_price'], 'number', 'step="0.01" min="0"' . ($canCatalog ? '' : ' disabled'))
             . field('min_order_qty', 'Minimum order', qty($o['min_order_qty']), 'number', 'step="1" min="1"' . ($canCatalog ? '' : ' disabled')) . '</div>'
             . checkbox_field('is_active', 'Offered on the ' . e($o['channel']) . ' catalog', (bool) $o['is_active'], $canCatalog ? '' : 'disabled')
-            . ($canCatalog ? '<div><button class="btn btn-default btn-sm" type="submit">Save offer</button></div>' : '') . '</form>';
+            . ($canCatalog ? '<div><button class="btn btn-default btn-sm" type="submit">' . btn_text('Save offer') . '</button></div>' : '') . '</form>';
     }
     if (!$offers) {
         echo '<p class="empty">Not offered on any catalog.</p>';

@@ -72,7 +72,7 @@ function staff_profile_page(string $portal, string $role): void
     $p = one('SELECT * FROM customer_profiles WHERE user_id = ?', [$user['id']]) ?? [];
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="profile">'
         . field('full_name', 'Full name', old('full_name', $p['full_name'] ?? $user['display_name']), 'text', 'required') . field('phone', 'Phone', old('phone', $p['phone'] ?? ''), 'tel')
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Save') . '</button></div></form>';
     card_close();
     password_card();
     echo '</div><div>';
@@ -247,7 +247,7 @@ function staff_order_receipts_page(string $portal, string $role, string $permiss
             empty_state('Order not found', '', button_link(app_url("modules/{$portal}/order-receipts.php"), 'Back', 'default'));
         } else {
             echo '<div class="row between mb no-print"><a class="link" href="' . e(app_url("modules/{$portal}/order-receipts.php")) . '">← All order receipts</a>'
-                . '<button class="btn btn-info" data-print>Print receipt</button></div>';
+                . '<button class="btn btn-info" data-print>' . btn_text('Print receipt') . '</button></div>';
             render_order_receipt($o);
         }
         layout_workspace_end();
@@ -268,9 +268,9 @@ function staff_order_receipts_page(string $portal, string $role, string $permiss
         . select_field('channel', 'Channel', ['' => 'All', 'B2C' => 'B2C', 'B2B' => 'B2B'], $f['channel'])
         . select_field('status', 'Status', ['all' => 'All', 'open' => 'Open', 'completed' => 'Completed', 'cancelled' => 'Cancelled'], $f['status'])
         . field('from', 'From', $f['from'], 'date') . field('to', 'To', $f['to'], 'date')
-        . '<button class="btn btn-default" type="submit">Filter</button></form>';
+        . '<button class="btn btn-default" type="submit">' . btn_text('Filter') . '</button></form>';
     if ($printAll) {
-        echo '<div class="no-print notice notice-blue mt">Showing ' . count($rows) . ' receipt(s). <button class="btn btn-info btn-sm" data-print>Print now</button></div>';
+        echo '<div class="no-print notice notice-blue mt">Showing ' . count($rows) . ' receipt(s). <button class="btn btn-info btn-sm" data-print>' . btn_text('Print now') . '</button></div>';
         foreach ($rows as $r) {
             $o = order_detail((int) $r['order_id']);
             if ($o) {
