@@ -283,9 +283,9 @@ function shop_checkout_page(string $channel): void
             . e($prepaid ? 'Pay now, then Finance verifies your payment' : ($m['code'] === 'COD' ? 'Pay when your order arrives' : 'Pay after delivery within your terms')) . '</span></span></label>';
     }
     echo '</div><p class="notice notice-blue mt" data-pay-hint>' . e(PAY_HINTS[$chosen] ?? '') . '</p>'
-        . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'placeholder="e.g. 1234 567 890" maxlength="100"')
-        . '<label class="field"><span>Screenshot of your receipt (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label>'
-        . '<p class="small muted full">No reference number? Attach a screenshot or photo of your receipt instead and the system creates a reference (AUTO-…) for you.</p></div>';
+        . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890" maxlength="100"')
+        . '<label class="field"><span>Screenshot of your receipt (optional, JPG, PNG or PDF)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label>'
+        . '<p class="small muted full">Type the reference number exactly as shown in your GCash, Maya or bank app. The screenshot is optional and helps Finance check it faster.</p></div>';
     if ($channel === 'B2B') {
         echo '<p class="small muted mt">' . ($term ? 'Your payment terms: ' . (int) $term['due_days'] . ' days after delivery.' : 'No payment terms on file. Prepaid methods recommended.') . '</p>';
     }
@@ -416,9 +416,9 @@ function shop_order_page(string $channel): void
         notice(($o['payment_status'] === 'rejected' ? 'Finance could not verify this payment' . ($why ? ': ' . e($why) : '') . '. ' : 'This order has no payment yet. ')
             . 'Send a corrected reference and proof of payment by <b>' . e($deadline) . '</b>, or the order is cancelled automatically.', 'red');
         echo '<form method="post" enctype="multipart/form-data" class="stack mt">' . csrf_field() . '<input type="hidden" name="action" value="resubmit_payment">'
-            . field('external_reference', 'New reference number', '', 'text', 'maxlength="100"')
-            . '<label class="field"><span>Screenshot of your receipt (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
-            . '<p class="small muted full">No reference number? Attach a screenshot or photo of your receipt instead and the system creates a reference (AUTO-…) for you.</p>'
+            . field('external_reference', 'New reference number', '', 'text', 'required maxlength="100"')
+            . '<label class="field"><span>Screenshot of your receipt (optional, JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+            . '<p class="small muted full">Type the reference number exactly as shown in your GCash, Maya or bank app. The screenshot is optional and helps Finance check it faster.</p>'
             . '<button class="btn btn-primary" type="submit"' . confirm_attr('Resubmit payment') . '>' . btn_text('Resubmit payment') . '</button></form>';
     }
     card_close();
@@ -526,12 +526,24 @@ function shop_notifications_page(string $channel): void
 {
     $user = shop_user($channel);
     handle_post(function () use ($user) {
+        $action = (string) input('action');
+        if ($action === 'delete') {
+            return delete_notification($user['id'], input_int('notification_id')) ? 'Notification deleted.' : 'That notification was already deleted.';
+        }
+        if ($action === 'delete_read' || $action === 'delete_all') {
+            $n = delete_notifications($user['id'], $action === 'delete_read' ? 'read' : 'all');
+            return $n ? num($n) . ' notification(s) deleted.' : 'Nothing to delete.';
+        }
         mark_notifications_read($user['id']);
         return 'All notifications marked as read.';
     });
     $rows = list_notifications($user['id']);
+    $readCount = count(array_filter($rows, fn ($n) => (int) $n['is_read'] === 1));
     shop_start($channel, 'Notifications');
-    page_header('Notifications', null, [], $rows ? post_button('Mark all as read', ['action' => 'read']) : '');
+    page_header('Notifications', $rows ? num(count($rows)) . ' notification(s) · ' . num(count($rows) - $readCount) . ' unread' : null, [],
+        ($rows && $readCount < count($rows) ? post_button('Mark all as read', ['action' => 'read']) : '')
+        . ($readCount ? post_button('Delete read', ['action' => 'delete_read'], 'ghost-danger', 'Delete the ' . $readCount . ' notification(s) you have already read? This cannot be undone.') : '')
+        . ($rows ? post_button('Delete all', ['action' => 'delete_all'], 'danger', 'Delete all ' . count($rows) . ' notification(s)? This cannot be undone.') : ''));
     card_open();
     if (!$rows) {
         echo '<p class="empty">No notifications yet.</p>';
@@ -540,7 +552,8 @@ function shop_notifications_page(string $channel): void
     foreach ($rows as $n) {
         $url = notification_url($n['link'], portal_of($channel));
         echo '<li><span>' . (!$n['is_read'] ? '<span class="badge badge-brand">New</span> ' : '') . '<span class="strong">' . e($n['title']) . '</span><br><span class="muted">' . e($n['body']) . '</span>'
-            . ($url ? '<br><a class="link small" href="' . e($url) . '">Open</a>' : '') . '</span><span class="muted small">' . e(fmt_datetime($n['created_at'])) . '</span></li>';
+            . ($url ? '<br><a class="link small" href="' . e($url) . '">Open</a>' : '') . '</span><span class="notif-side"><span class="muted small">' . e(fmt_datetime($n['created_at'])) . '</span>'
+            . post_button('Delete', ['action' => 'delete', 'notification_id' => $n['notification_id']], 'ghost-danger', 'Delete "' . $n['title'] . '"? This cannot be undone.') . '</span></li>';
     }
     echo '</ul>';
     card_close();
