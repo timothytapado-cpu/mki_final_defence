@@ -20,9 +20,9 @@ B2B Partner"];
   D9 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D9</B></TD><TD SIDES="TB" ALIGN="LEFT">Audit Log</TD></TR></TABLE>>];
   D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
   p3 -> p41 [label="new order total, method", constraint=false];
-  cust -> p41 [label="reference no., proof
-(new or resubmitted;
-must not be reused)"];
+  cust -> p41 [label="reference no., proof (new,
+resubmitted, or B2B balance
+payment; must not be reused)"];
   p41 -> D8 [label="payment: pending / awaiting,
 gateway transaction"];
   gw -> p42 [label="signed webhook event"];

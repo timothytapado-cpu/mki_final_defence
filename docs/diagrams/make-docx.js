@@ -199,7 +199,7 @@ const uml = [
   grid(['From', 'To', 'Done by', 'Condition / effect'], [1700, 1500, 1900, 4260], transitions),
   new Paragraph({ children: [new PageBreak()] }),
   h2('7.2 Payment status'),
-  p('A payment row is never edited back to an earlier state. When a payment is rejected or voided the row is kept for the audit trail and a new payment row is created.'),
+  p('A payment row is never edited back to an earlier state. When a payment is rejected or voided the row is kept for the audit trail and a new payment row is created. A B2B partner pays an outstanding balance (bank transfer or cheque) from Outstanding Balances: an awaiting payment moves to pending verification, and a rejected one gets a new pending row.'),
   ...figure('10-payment-state.png', 'State diagram of a payment (payments.status)', 560, 600),
   new Paragraph({ children: [new PageBreak()] }),
   h1('8. Checkout Sequence Diagram'),
