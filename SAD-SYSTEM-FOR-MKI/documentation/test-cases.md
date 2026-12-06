@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 33 of 33 passed** (re-run after the review fixes on 2026-12-06).
+**Result: 35 of 35 passed** (re-run after the review fixes and the balance payment feature on 2026-12-06).
 
 ## How to run the tests yourself
 
@@ -43,6 +43,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-21 | Failed deliveries | Dispatch and fail delivery 3 times | "Nobody home" | Attempts 1–2: Failed delivery; attempt 3: Cancelled, stock restored (`failed_delivery_restore`) | As expected | Pass |
 | TC-22 | Purchasing cancel | Cancel from Failed delivery | "Customer moved away" | Cancelled | As expected | Pass |
 | TC-22b | Demo data | Partner tries to order with the seeded overdue PO-2026-0001 | partner@demo.mki.ph, limit PHP 50,000 | Refused: "Your account has 1 overdue order(s)…" | As expected | Pass |
+| TC-32 | Pay balance | Partner pays the overdue PO-2026-0001 by bank transfer, then tries to pay again and to order | BDO-778899 | Payment Pending (waiting for Finance); second payment refused; ordering still blocked | As expected | Pass |
+| TC-33 | Pay balance | Finance verifies that payment | amount = balance | Order Completed, receipt issued, overdue cleared, partner can order again | As expected | Pass |
 | TC-23 | B2B credit limit | Order within the limit | limit PHP 100,000 | Order accepted | As expected | Pass |
 | TC-24 | B2B credit limit | Order that would exceed the limit | limit = outstanding + PHP 100 | Refused, shows limit, outstanding and available credit | As expected | Pass |
 | TC-25 | B2B overdue | Order while an unpaid order is past its due date | — | Refused: "… overdue order(s) …" | As expected | Pass |
@@ -71,7 +73,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "33 of 33 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "35 of 35 passed").
 
 ## Manual checks in the browser
 
@@ -88,6 +90,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-09 | Super Admin > System Settings | Change free-delivery threshold, payment window, delivery attempts | Saved and used at checkout / by the rules | Pass |
 | M-11 | Super Admin > User Management > a locked user | Open the user | Red "Sign-in is locked" notice and an Unlock sign-in button; after unlocking, the user signs in | Pass |
 | M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 39,703.99 of PHP 50,000 | Pass |
+| M-13 | B2B > Outstanding Balances | Click Pay, choose Bank transfer, enter a reference, attach a slip, Send payment | Row shows Pending verification / Waiting for Finance; Finance sees it in Payment Verification | Pass |
 | M-10 | Cart | Add items worth less than PHP 1,500 | "Add PHP X more for free delivery" hint | Pass |
 
 ## Raw output of the last run
@@ -117,6 +120,8 @@ TC-20  PASS Cancelling after Finance verified the payment records a pending refu
 TC-21  PASS Third failed delivery cancels the order and restores stock (failed_delivery_restore)
 TC-22  PASS Purchasing can cancel from Failed delivery
 TC-22b PASS Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overdue order, so ordering is blocked
+TC-32  PASS Partner pays the overdue balance by bank transfer: payment goes to Finance as Pending, order still blocked until verified
+TC-33  PASS Finance verifies the balance payment: order Completed, overdue cleared, partner can order again
 TC-23  PASS B2B order within the credit limit is accepted
 TC-24  PASS B2B order that would exceed the credit limit is refused
 TC-25  PASS B2B partner with an overdue order cannot order
@@ -127,5 +132,5 @@ TC-29  PASS Auto-cancel also covers Preparing orders and is recorded as System, 
 TC-30  PASS B2B due date is set at delivery: delivery date + payment-term days
 TC-31  PASS Super Admin can unlock a locked account; the user can sign in right away
 
-33 of 33 passed (database: metro_kitchen_test, 2026-12-06 18:14)
+35 of 35 passed (database: metro_kitchen_test, 2026-12-06 18:21)
 ```

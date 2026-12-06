@@ -178,7 +178,7 @@ function btn_icon_name(string $label): ?string
         ['/\b(resubmit|upload)\b/', 'upload'], ['/^(save|save )/', 'save'], ['/\b(new|add|create)\b/', 'plus'],
         ['/^back\b/', 'arrow-left'], ['/\b(search)\b/', 'search'], ['/\b(filter)\b/', 'filter'], ['/\b(send|submit)\b/', 'send'],
         ['/\b(log in|go to my workspace)\b/', 'login'], ['/\b(register|account)\b/', 'user-plus'], ['/\bpassword\b/', 'lock'],
-        ['/\b(payment|outstanding)\b/', 'cash'], ['/\b(audit trail|all|incoming)\b/', 'log'], ['/\bsimulate\b/', 'bolt'],
+        ['/\b(pay|payment|outstanding)\b/', 'cash'], ['/\b(audit trail|all|incoming)\b/', 'log'], ['/\bsimulate\b/', 'bolt'],
         ['/\bpermission\b/', 'shield'], ['/\b(products|catalog)\b/', 'store'], ['/\borders\b/', 'doc'],
     ];
     foreach ($map as [$re, $icon]) {

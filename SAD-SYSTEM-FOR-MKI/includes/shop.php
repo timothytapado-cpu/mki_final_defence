@@ -404,6 +404,9 @@ function shop_order_page(string $channel): void
     if ($o['credit_due_on']) {
         echo '<p class="small mt">Payment due on <span class="strong">' . e(fmt_date($o['credit_due_on'])) . '</span></p>';
     }
+    if ($channel === 'B2B' && in_array($o['payment_status'], ['rejected', 'awaiting'], true) && $o['payment_policy'] !== 'prepaid' && $o['status'] !== 'cancelled') {
+        echo '<div class="mt">' . button_link(app_url('modules/b2b/balances.php'), 'Pay this balance', 'success') . '</div>';
+    }
     if (in_array($o['payment_status'], ['rejected', 'awaiting'], true) && $o['payment_policy'] === 'prepaid' && $o['status'] !== 'cancelled') {
         $last = end($o['payments']);
         $why = $o['payment_status'] === 'rejected' ? scalar("SELECT reason FROM payment_status_history WHERE payment_id = ? AND to_status = 'rejected' ORDER BY history_id DESC LIMIT 1", [$last['payment_id']]) : null;
