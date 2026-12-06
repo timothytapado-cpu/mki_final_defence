@@ -1,0 +1,3032 @@
+[
+ {
+  "table": "roles",
+  "module": "Access",
+  "description": "The six system roles (Super Admin, Purchasing, Finance, Marketing, B2C Customer, B2B Partner).",
+  "columns": [
+   {
+    "name": "role_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the role record.",
+    "revision": false
+   },
+   {
+    "name": "code",
+    "type": "VARCHAR(40)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Unique code used by the program.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "permissions",
+  "module": "Access",
+  "description": "Every permission code the system checks (e.g. orders.process, payments.verify).",
+  "columns": [
+   {
+    "name": "permission_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the permission record.",
+    "revision": false
+   },
+   {
+    "name": "code",
+    "type": "VARCHAR(100)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Unique code used by the program.",
+    "revision": false
+   },
+   {
+    "name": "description",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Free-text description.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "users",
+  "module": "Access",
+  "description": "One sign-in account per person, for every role.",
+  "columns": [
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the user record.",
+    "revision": false
+   },
+   {
+    "name": "role_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References roles.role_id.",
+    "revision": false
+   },
+   {
+    "name": "email",
+    "type": "VARCHAR(254)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Sign-in email address (unique).",
+    "revision": false
+   },
+   {
+    "name": "password_hash",
+    "type": "VARCHAR(255)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "bcrypt hash of the password.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "active",
+    "description": "Account state: active, pending (B2B awaiting approval), rejected or deactivated.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "role_permissions",
+  "module": "Access",
+  "description": "Permissions granted to each role.",
+  "columns": [
+   {
+    "name": "role_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References roles.role_id.",
+    "revision": false
+   },
+   {
+    "name": "permission_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References permissions.permission_id.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "user_permissions",
+  "module": "Access",
+  "description": "Per-user allow/deny overrides on top of the role grants.",
+  "columns": [
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "permission_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References permissions.permission_id.",
+    "revision": false
+   },
+   {
+    "name": "effect",
+    "type": "VARCHAR(8)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "allow adds the permission, deny removes it. Allowed: allow,deny.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "customer_profiles",
+  "module": "Business",
+  "description": "Name and phone of a B2C customer.",
+  "columns": [
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "full_name",
+    "type": "VARCHAR(160)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Full name.",
+    "revision": false
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(32)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Contact phone number.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "customer_addresses",
+  "module": "Business",
+  "description": "Saved delivery addresses of a customer or partner.",
+  "columns": [
+   {
+    "name": "address_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the customer addresse record.",
+    "revision": false
+   },
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "label",
+    "type": "VARCHAR(80)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Short label (e.g. Home, Office).",
+    "revision": false
+   },
+   {
+    "name": "recipient_name",
+    "type": "VARCHAR(160)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Recipient name.",
+    "revision": false
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(32)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact phone number.",
+    "revision": false
+   },
+   {
+    "name": "address_text",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "business_profiles",
+  "module": "Business",
+  "description": "Company details of a B2B partner.",
+  "columns": [
+   {
+    "name": "business_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the business profile record.",
+    "revision": false
+   },
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "business_name",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Business name.",
+    "revision": false
+   },
+   {
+    "name": "contact_name",
+    "type": "VARCHAR(160)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact name.",
+    "revision": false
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(32)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact phone number.",
+    "revision": false
+   },
+   {
+    "name": "business_address",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   },
+   {
+    "name": "tin",
+    "type": "VARCHAR(20)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Tax Identification Number.",
+    "revision": false
+   },
+   {
+    "name": "shipping_address",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "credit_limit",
+    "type": "DECIMAL(15,2)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Maximum outstanding B2B balance; NULL means no limit. place_order() blocks an order that would exceed it, or any order while an invoice is overdue.",
+    "revision": true
+   }
+  ]
+ },
+ {
+  "table": "business_applications",
+  "module": "Business",
+  "description": "B2B registration applications reviewed by the Super Admin (resubmissions get a new application_no).",
+  "columns": [
+   {
+    "name": "application_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the business application record.",
+    "revision": false
+   },
+   {
+    "name": "business_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References business_profiles.business_id.",
+    "revision": false
+   },
+   {
+    "name": "application_no",
+    "type": "INT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Human-readable unique number.",
+    "revision": false
+   },
+   {
+    "name": "business_name",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Business name.",
+    "revision": false
+   },
+   {
+    "name": "contact_name",
+    "type": "VARCHAR(160)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact name.",
+    "revision": false
+   },
+   {
+    "name": "contact_email",
+    "type": "VARCHAR(254)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact email.",
+    "revision": false
+   },
+   {
+    "name": "phone",
+    "type": "VARCHAR(32)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Contact phone number.",
+    "revision": false
+   },
+   {
+    "name": "business_address",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "pending, approved or rejected.",
+    "revision": false
+   },
+   {
+    "name": "submitted_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When it was submitted.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was reviewed.",
+    "revision": false
+   },
+   {
+    "name": "review_reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reason given by the reviewer.",
+    "revision": false
+   },
+   {
+    "name": "tin",
+    "type": "VARCHAR(20)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Tax Identification Number.",
+    "revision": false
+   },
+   {
+    "name": "shipping_address",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "business_documents",
+  "module": "Business",
+  "description": "Files uploaded with a B2B application (permit, BIR, DTI/SEC, ID).",
+  "columns": [
+   {
+    "name": "document_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the business document record.",
+    "revision": false
+   },
+   {
+    "name": "application_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References business_applications.application_id.",
+    "revision": false
+   },
+   {
+    "name": "document_type",
+    "type": "VARCHAR(50)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Document type.",
+    "revision": false
+   },
+   {
+    "name": "object_key",
+    "type": "VARCHAR(255)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Stored file name in storage/ (never served directly).",
+    "revision": false
+   },
+   {
+    "name": "original_filename",
+    "type": "VARCHAR(255)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Original filename.",
+    "revision": false
+   },
+   {
+    "name": "mime_type",
+    "type": "VARCHAR(100)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Mime type.",
+    "revision": false
+   },
+   {
+    "name": "uploaded_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When the record was uploaded.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "business_payment_terms",
+  "module": "Business",
+  "description": "Credit terms (days after delivery) granted to a B2B partner.",
+  "columns": [
+   {
+    "name": "term_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the business payment term record.",
+    "revision": false
+   },
+   {
+    "name": "business_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References business_profiles.business_id.",
+    "revision": false
+   },
+   {
+    "name": "due_days",
+    "type": "INT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Days after delivery the partner has to pay. Rule: due_days >= 0.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "proposed",
+    "description": "proposed, active, rejected or superseded.",
+    "revision": false
+   },
+   {
+    "name": "proposed_by",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "proposed_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When the record was proposed.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was reviewed.",
+    "revision": false
+   },
+   {
+    "name": "review_reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reason given by the reviewer.",
+    "revision": false
+   },
+   {
+    "name": "effective_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was effective.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "item_categories",
+  "module": "Catalog",
+  "description": "Product categories shown in the shop.",
+  "columns": [
+   {
+    "name": "category_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the item categorie record.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(100)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "units_of_measure",
+  "module": "Catalog",
+  "description": "Units used for stock and selling (piece, pack, kg, box).",
+  "columns": [
+   {
+    "name": "unit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the units of measure record.",
+    "revision": false
+   },
+   {
+    "name": "code",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Unique code used by the program.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "items",
+  "module": "Catalog",
+  "description": "Products; item_type separates finished products from raw materials.",
+  "columns": [
+   {
+    "name": "item_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the item record.",
+    "revision": false
+   },
+   {
+    "name": "category_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References item_categories.category_id.",
+    "revision": false
+   },
+   {
+    "name": "item_type",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "finished_product or raw_material.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   },
+   {
+    "name": "base_unit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References units_of_measure.unit_id.",
+    "revision": false
+   },
+   {
+    "name": "description",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Free-text description.",
+    "revision": false
+   },
+   {
+    "name": "is_fractional",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "1 if the item can be sold in fractions.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   },
+   {
+    "name": "image_url",
+    "type": "VARCHAR(255)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Path of the product photo.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "item_variants",
+  "module": "Catalog",
+  "description": "Sellable variants (SKU) of an item.",
+  "columns": [
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the item variant record.",
+    "revision": false
+   },
+   {
+    "name": "item_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References items.item_id.",
+    "revision": false
+   },
+   {
+    "name": "sku",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Sku.",
+    "revision": false
+   },
+   {
+    "name": "variant_key",
+    "type": "VARCHAR(255)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Readable variant description (e.g. Size: 500 g).",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "variant_attributes",
+  "module": "Catalog",
+  "description": "Attribute names that distinguish variants (e.g. Size, Flavor).",
+  "columns": [
+   {
+    "name": "attribute_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the variant attribute record.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "variant_attribute_values",
+  "module": "Catalog",
+  "description": "Allowed values of each variant attribute.",
+  "columns": [
+   {
+    "name": "value_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the variant attribute value record.",
+    "revision": false
+   },
+   {
+    "name": "attribute_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References variant_attributes.attribute_id.",
+    "revision": false
+   },
+   {
+    "name": "value_label",
+    "type": "VARCHAR(120)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Value label.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "item_variant_attribute_values",
+  "module": "Catalog",
+  "description": "Attribute values assigned to each variant.",
+  "columns": [
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References item_variants.variant_id.",
+    "revision": false
+   },
+   {
+    "name": "attribute_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References variant_attributes.attribute_id.",
+    "revision": false
+   },
+   {
+    "name": "value_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References variant_attribute_values.value_id.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "item_selling_units",
+  "module": "Catalog",
+  "description": "Units a variant is sold in and how many base units each contains.",
+  "columns": [
+   {
+    "name": "selling_unit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the item selling unit record.",
+    "revision": false
+   },
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References item_variants.variant_id.",
+    "revision": false
+   },
+   {
+    "name": "unit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References units_of_measure.unit_id.",
+    "revision": false
+   },
+   {
+    "name": "base_quantity",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Base units contained in one selling unit. Rule: base_quantity > 0.",
+    "revision": false
+   },
+   {
+    "name": "allows_fraction",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Allows fraction.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "catalog_offers",
+  "module": "Catalog",
+  "description": "Price of a selling unit per channel. B2B and B2C never share an offer.",
+  "columns": [
+   {
+    "name": "offer_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the catalog offer record.",
+    "revision": false
+   },
+   {
+    "name": "selling_unit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References item_selling_units.selling_unit_id.",
+    "revision": false
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR(3)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "B2B or B2C.",
+    "revision": false
+   },
+   {
+    "name": "unit_price",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Price per selling unit. Rule: unit_price >= 0 AND unit_discount >= 0.",
+    "revision": false
+   },
+   {
+    "name": "unit_discount",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Discount per selling unit. Rule: unit_price >= 0 AND unit_discount >= 0.",
+    "revision": false
+   },
+   {
+    "name": "min_order_qty",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "Smallest quantity that may be ordered.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   },
+   {
+    "name": "updated_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "finished_product_inventory",
+  "module": "Inventory",
+  "description": "Stock ledger of finished products (the only stock customers can order).",
+  "columns": [
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References item_variants.variant_id.",
+    "revision": false
+   },
+   {
+    "name": "stock_quantity",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Stock quantity. Rule: stock_quantity >= 0.",
+    "revision": false
+   },
+   {
+    "name": "low_stock_threshold",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Stock level at or below which the item is flagged low.",
+    "revision": false
+   },
+   {
+    "name": "expiration_date",
+    "type": "DATE",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Expiry date; expired items are hidden and blocked at checkout.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "raw_material_inventory",
+  "module": "Inventory",
+  "description": "Stock ledger of raw materials, kept separate from finished products.",
+  "columns": [
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK, FK",
+    "default": "",
+    "description": "References item_variants.variant_id.",
+    "revision": false
+   },
+   {
+    "name": "stock_quantity",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Stock quantity. Rule: stock_quantity >= 0.",
+    "revision": false
+   },
+   {
+    "name": "low_stock_threshold",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Stock level at or below which the item is flagged low.",
+    "revision": false
+   },
+   {
+    "name": "expiration_date",
+    "type": "DATE",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Expiration date.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "carts",
+  "module": "Orders",
+  "description": "One shopping cart per customer or partner.",
+  "columns": [
+   {
+    "name": "cart_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the cart record.",
+    "revision": false
+   },
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "cart_items",
+  "module": "Orders",
+  "description": "Offers and quantities in a cart.",
+  "columns": [
+   {
+    "name": "cart_item_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the cart item record.",
+    "revision": false
+   },
+   {
+    "name": "cart_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References carts.cart_id.",
+    "revision": false
+   },
+   {
+    "name": "offer_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References catalog_offers.offer_id.",
+    "revision": false
+   },
+   {
+    "name": "quantity",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Quantity in selling units. Rule: quantity > 0.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "sales_orders",
+  "module": "Orders",
+  "description": "Customer and partner orders (header).",
+  "columns": [
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the sales order record.",
+    "revision": false
+   },
+   {
+    "name": "order_number",
+    "type": "VARCHAR(40)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Human-readable number (RT-... retail, PO-... business).",
+    "revision": false
+   },
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR(3)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "B2B or B2C, taken from the signed-in account.",
+    "revision": false
+   },
+   {
+    "name": "term_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References business_payment_terms.term_id.",
+    "revision": false
+   },
+   {
+    "name": "payment_policy",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "prepaid (GCash, Maya, bank), cod, or post_delivery (cash/cheque after delivery).",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(30)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "pending, confirmed, preparing, dispatched, delivered, completed, failed_delivery or cancelled.",
+    "revision": false
+   },
+   {
+    "name": "billing_name",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Billing name.",
+    "revision": false
+   },
+   {
+    "name": "billing_address",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "delivery_fee",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Delivery fee charged (from settings; waived above the free-delivery threshold).",
+    "revision": false
+   },
+   {
+    "name": "vat_rate",
+    "type": "DECIMAL(6,4)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "VAT rate snapshot at checkout (e.g. 0.12).",
+    "revision": false
+   },
+   {
+    "name": "submitted_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When it was submitted.",
+    "revision": false
+   },
+   {
+    "name": "confirmed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When it was confirmed.",
+    "revision": false
+   },
+   {
+    "name": "payment_deadline_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Time by which a prepaid payment must be verified before auto-cancel.",
+    "revision": false
+   },
+   {
+    "name": "credit_due_on",
+    "type": "DATE",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "B2B due date: set when the order is delivered, delivery date + payment term days (empty until then).",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   },
+   {
+    "name": "prices_include_vat",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "1 if VAT is inside the prices, 0 if added on top.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "sales_order_items",
+  "module": "Orders",
+  "description": "Order lines with price and name snapshots taken at checkout.",
+  "columns": [
+   {
+    "name": "order_item_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the sales order item record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "offer_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References catalog_offers.offer_id.",
+    "revision": false
+   },
+   {
+    "name": "sku_snapshot",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Copy of the sku at checkout.",
+    "revision": false
+   },
+   {
+    "name": "item_name_snapshot",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Copy of the item name at checkout.",
+    "revision": false
+   },
+   {
+    "name": "variant_snapshot",
+    "type": "VARCHAR(255)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Copy of the variant at checkout.",
+    "revision": false
+   },
+   {
+    "name": "unit_snapshot",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Copy of the unit at checkout.",
+    "revision": false
+   },
+   {
+    "name": "quantity",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Quantity in selling units. Rule: quantity > 0.",
+    "revision": false
+   },
+   {
+    "name": "base_quantity_per_unit",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Base units per selling unit at the time of order.",
+    "revision": false
+   },
+   {
+    "name": "unit_price",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Price per selling unit.",
+    "revision": false
+   },
+   {
+    "name": "unit_discount",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Discount per selling unit.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "stock_movements",
+  "module": "Orders",
+  "description": "Every stock change: order deductions, restores, adjustments, receiving.",
+  "columns": [
+   {
+    "name": "movement_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the stock movement record.",
+    "revision": false
+   },
+   {
+    "name": "variant_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References item_variants.variant_id.",
+    "revision": false
+   },
+   {
+    "name": "order_item_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References sales_order_items.order_item_id.",
+    "revision": false
+   },
+   {
+    "name": "movement_type",
+    "type": "VARCHAR(30)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "order_deduction, cancellation_restore, failed_delivery_restore, manual_adjustment or receiving.",
+    "revision": false
+   },
+   {
+    "name": "quantity_delta",
+    "type": "DECIMAL(18,6)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Positive adds stock, negative removes it.",
+    "revision": false
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Reason given for the action.",
+    "revision": false
+   },
+   {
+    "name": "performed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "order_status_history",
+  "module": "Orders",
+  "description": "Every status change of an order, who made it and why.",
+  "columns": [
+   {
+    "name": "history_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the order status history record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "from_status",
+    "type": "VARCHAR(30)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Status before the change.",
+    "revision": false
+   },
+   {
+    "name": "to_status",
+    "type": "VARCHAR(30)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Status after the change.",
+    "revision": false
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reason given for the action.",
+    "revision": false
+   },
+   {
+    "name": "changed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "cancellation_requests",
+  "module": "Orders",
+  "description": "Customer requests to cancel an order, reviewed by Purchasing.",
+  "columns": [
+   {
+    "name": "cancellation_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the cancellation request record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "requested_by",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "request_type",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "full",
+    "description": "full or partial.",
+    "revision": false
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Reason given for the action.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "Current status. Allowed: pending,approved,rejected.",
+    "revision": false
+   },
+   {
+    "name": "requested_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When the record was requested.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "reviewed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was reviewed.",
+    "revision": false
+   },
+   {
+    "name": "review_reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reason given by the reviewer.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "order_fulfillments",
+  "module": "Orders",
+  "description": "Delivery details of an order.",
+  "columns": [
+   {
+    "name": "fulfillment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the order fulfillment record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "method",
+    "type": "VARCHAR(12)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "delivery or pickup.",
+    "revision": false
+   },
+   {
+    "name": "source_address_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References customer_addresses.address_id.",
+    "revision": false
+   },
+   {
+    "name": "recipient_name",
+    "type": "VARCHAR(160)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Recipient name.",
+    "revision": false
+   },
+   {
+    "name": "recipient_phone",
+    "type": "VARCHAR(32)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Recipient phone.",
+    "revision": false
+   },
+   {
+    "name": "delivery_address",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "scheduled_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was scheduled.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "pending, preparing, dispatched, failed_delivery, delivered or cancelled.",
+    "revision": false
+   },
+   {
+    "name": "fulfilled_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was fulfilled.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "fulfillment_attempts",
+  "module": "Orders",
+  "description": "Each delivery attempt and its outcome (at most 3).",
+  "columns": [
+   {
+    "name": "attempt_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the fulfillment attempt record.",
+    "revision": false
+   },
+   {
+    "name": "fulfillment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References order_fulfillments.fulfillment_id.",
+    "revision": false
+   },
+   {
+    "name": "attempt_no",
+    "type": "INT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Human-readable unique number.",
+    "revision": false
+   },
+   {
+    "name": "scheduled_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was scheduled.",
+    "revision": false
+   },
+   {
+    "name": "started_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was started.",
+    "revision": false
+   },
+   {
+    "name": "ended_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was ended.",
+    "revision": false
+   },
+   {
+    "name": "outcome",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "scheduled",
+    "description": "scheduled, in_transit, delivered or failed.",
+    "revision": false
+   },
+   {
+    "name": "failure_reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Failure reason.",
+    "revision": false
+   },
+   {
+    "name": "stock_returned_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When stock was returned after a failed attempt.",
+    "revision": false
+   },
+   {
+    "name": "recorded_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "payment_methods",
+  "module": "Finance",
+  "description": "Payment options and the channel that may use each.",
+  "columns": [
+   {
+    "name": "method_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the payment method record.",
+    "revision": false
+   },
+   {
+    "name": "code",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Unique code used by the program.",
+    "revision": false
+   },
+   {
+    "name": "name",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Display name.",
+    "revision": false
+   },
+   {
+    "name": "channel",
+    "type": "VARCHAR(4)",
+    "null": "No",
+    "key": "",
+    "default": "BOTH",
+    "description": "B2B, B2C or BOTH.",
+    "revision": false
+   },
+   {
+    "name": "is_active",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "1",
+    "description": "1 if active and selectable, 0 if switched off.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "payments",
+  "module": "Finance",
+  "description": "Payment records of an order; a rejected or voided payment is kept and a new one is opened.",
+  "columns": [
+   {
+    "name": "payment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the payment record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "method_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References payment_methods.method_id.",
+    "revision": false
+   },
+   {
+    "name": "payment_number",
+    "type": "VARCHAR(40)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Human-readable unique number.",
+    "revision": false
+   },
+   {
+    "name": "amount",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Amount in pesos. Rule: amount >= 0.",
+    "revision": false
+   },
+   {
+    "name": "external_reference",
+    "type": "VARCHAR(200)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment.",
+    "revision": false
+   },
+   {
+    "name": "proof_object_key",
+    "type": "VARCHAR(255)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Stored file name of the uploaded proof of payment.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "awaiting (collect on/after delivery), pending (to verify), verified, rejected or voided.",
+    "revision": false
+   },
+   {
+    "name": "processed_externally_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was processed externally.",
+    "revision": false
+   },
+   {
+    "name": "recorded_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "confirmed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "received_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was received.",
+    "revision": false
+   },
+   {
+    "name": "confirmed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When it was confirmed.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "gateway_transactions",
+  "module": "Finance",
+  "description": "Simulated e-wallet / bank transaction opened for a prepaid payment.",
+  "columns": [
+   {
+    "name": "gateway_transaction_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the gateway transaction record.",
+    "revision": false
+   },
+   {
+    "name": "payment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References payments.payment_id.",
+    "revision": false
+   },
+   {
+    "name": "provider",
+    "type": "VARCHAR(60)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Provider.",
+    "revision": false
+   },
+   {
+    "name": "external_reference",
+    "type": "VARCHAR(200)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "External reference.",
+    "revision": false
+   },
+   {
+    "name": "idempotency_key",
+    "type": "VARCHAR(120)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Unique key that stops a transaction being opened twice.",
+    "revision": false
+   },
+   {
+    "name": "provider_status",
+    "type": "VARCHAR(50)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Provider status.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "gateway_events",
+  "module": "Finance",
+  "description": "Signed webhook events received from a payment provider (stored once).",
+  "columns": [
+   {
+    "name": "gateway_event_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the gateway event record.",
+    "revision": false
+   },
+   {
+    "name": "gateway_transaction_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References gateway_transactions.gateway_transaction_id.",
+    "revision": false
+   },
+   {
+    "name": "provider",
+    "type": "VARCHAR(60)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Provider.",
+    "revision": false
+   },
+   {
+    "name": "external_event_id",
+    "type": "VARCHAR(200)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Provider's event id; with provider, prevents duplicate processing.",
+    "revision": false
+   },
+   {
+    "name": "event_type",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Event type.",
+    "revision": false
+   },
+   {
+    "name": "processing_status",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Processing status.",
+    "revision": false
+   },
+   {
+    "name": "received_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When the record was received.",
+    "revision": false
+   },
+   {
+    "name": "processed_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was processed.",
+    "revision": false
+   },
+   {
+    "name": "error_note",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Error note.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "payment_status_history",
+  "module": "Finance",
+  "description": "Every status change of a payment, who made it and why.",
+  "columns": [
+   {
+    "name": "history_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the payment status history record.",
+    "revision": false
+   },
+   {
+    "name": "payment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References payments.payment_id.",
+    "revision": false
+   },
+   {
+    "name": "from_status",
+    "type": "VARCHAR(24)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Status before the change.",
+    "revision": false
+   },
+   {
+    "name": "to_status",
+    "type": "VARCHAR(24)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Status after the change.",
+    "revision": false
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Reason given for the action.",
+    "revision": false
+   },
+   {
+    "name": "changed_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "gateway_event_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References gateway_events.gateway_event_id.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "receipts",
+  "module": "Finance",
+  "description": "Official receipts issued when Finance verifies a payment.",
+  "columns": [
+   {
+    "name": "receipt_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the receipt record.",
+    "revision": false
+   },
+   {
+    "name": "payment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References payments.payment_id.",
+    "revision": false
+   },
+   {
+    "name": "receipt_number",
+    "type": "VARCHAR(40)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Human-readable unique number.",
+    "revision": false
+   },
+   {
+    "name": "issued_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When it was issued.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(12)",
+    "null": "No",
+    "key": "",
+    "default": "issued",
+    "description": "issued or voided.",
+    "revision": false
+   },
+   {
+    "name": "voided_at",
+    "type": "DATETIME",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "When the record was voided.",
+    "revision": false
+   },
+   {
+    "name": "void_reason",
+    "type": "TEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Void reason.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "invoices",
+  "module": "Finance",
+  "description": "Delivery receipts / invoices issued when an order is delivered.",
+  "columns": [
+   {
+    "name": "invoice_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the invoice record.",
+    "revision": false
+   },
+   {
+    "name": "order_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK, UQ",
+    "default": "",
+    "description": "References sales_orders.order_id.",
+    "revision": false
+   },
+   {
+    "name": "invoice_number",
+    "type": "VARCHAR(40)",
+    "null": "No",
+    "key": "UQ",
+    "default": "",
+    "description": "Human-readable unique number.",
+    "revision": false
+   },
+   {
+    "name": "issued_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "When it was issued.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "refunds",
+  "module": "Finance",
+  "description": "Refunds owed after a paid order is cancelled; completed by Finance.",
+  "columns": [
+   {
+    "name": "refund_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the refund record.",
+    "revision": false
+   },
+   {
+    "name": "payment_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References payments.payment_id.",
+    "revision": false
+   },
+   {
+    "name": "cancellation_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References cancellation_requests.cancellation_id.",
+    "revision": false
+   },
+   {
+    "name": "amount",
+    "type": "DECIMAL(15,2)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Amount in pesos. Rule: amount >= 0.",
+    "revision": false
+   },
+   {
+    "name": "status",
+    "type": "VARCHAR(20)",
+    "null": "No",
+    "key": "",
+    "default": "pending",
+    "description": "pending or completed.",
+    "revision": false
+   },
+   {
+    "name": "reason",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Reason given for the action.",
+    "revision": false
+   },
+   {
+    "name": "recorded_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "audit_logs",
+  "module": "Governance",
+  "description": "Append-only audit trail of user and system actions (triggers block UPDATE/DELETE).",
+  "columns": [
+   {
+    "name": "audit_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the audit log record.",
+    "revision": false
+   },
+   {
+    "name": "actor_user_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "acting_role_id",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References roles.role_id.",
+    "revision": false
+   },
+   {
+    "name": "actor_type",
+    "type": "VARCHAR(16)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "user or system.",
+    "revision": false
+   },
+   {
+    "name": "action",
+    "type": "VARCHAR(80)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Action code, e.g. order.submitted, auth.login_failed.",
+    "revision": false
+   },
+   {
+    "name": "entity_name",
+    "type": "VARCHAR(100)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Entity name.",
+    "revision": false
+   },
+   {
+    "name": "entity_key",
+    "type": "VARCHAR(255)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Entity key.",
+    "revision": false
+   },
+   {
+    "name": "outcome",
+    "type": "VARCHAR(16)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "success, denied or failure.",
+    "revision": false
+   },
+   {
+    "name": "changes",
+    "type": "LONGTEXT",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "JSON details of what changed.",
+    "revision": false
+   },
+   {
+    "name": "request_id",
+    "type": "VARCHAR(100)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Request id.",
+    "revision": false
+   },
+   {
+    "name": "ip_address",
+    "type": "VARCHAR(45)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Full address.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "system_settings",
+  "module": "Governance",
+  "description": "JSON settings: VAT, delivery fee, security, order rules.",
+  "columns": [
+   {
+    "name": "setting_key",
+    "type": "VARCHAR(100)",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Setting key.",
+    "revision": false
+   },
+   {
+    "name": "setting_value",
+    "type": "LONGTEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "JSON value of the setting.",
+    "revision": false
+   },
+   {
+    "name": "updated_by",
+    "type": "BIGINT",
+    "null": "Yes",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "updated_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was last changed.",
+    "revision": false
+   }
+  ]
+ },
+ {
+  "table": "notifications",
+  "module": "Governance",
+  "description": "In-app notifications shown to customers and partners.",
+  "columns": [
+   {
+    "name": "notification_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "PK",
+    "default": "",
+    "description": "Unique identifier of the notification record.",
+    "revision": false
+   },
+   {
+    "name": "user_id",
+    "type": "BIGINT",
+    "null": "No",
+    "key": "FK",
+    "default": "",
+    "description": "References users.user_id.",
+    "revision": false
+   },
+   {
+    "name": "title",
+    "type": "VARCHAR(160)",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Title.",
+    "revision": false
+   },
+   {
+    "name": "body",
+    "type": "TEXT",
+    "null": "No",
+    "key": "",
+    "default": "",
+    "description": "Body.",
+    "revision": false
+   },
+   {
+    "name": "link",
+    "type": "VARCHAR(255)",
+    "null": "Yes",
+    "key": "",
+    "default": "",
+    "description": "Where the notification opens (e.g. order:15).",
+    "revision": false
+   },
+   {
+    "name": "is_read",
+    "type": "TINYINT(1)",
+    "null": "No",
+    "key": "",
+    "default": "0",
+    "description": "Is read.",
+    "revision": false
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "null": "No",
+    "key": "",
+    "default": "CURRENT_TIMESTAMP",
+    "description": "Date and time the record was created.",
+    "revision": false
+   }
+  ]
+ }
+]

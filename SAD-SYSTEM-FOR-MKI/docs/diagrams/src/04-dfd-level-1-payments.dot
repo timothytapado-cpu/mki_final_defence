@@ -1,0 +1,53 @@
+digraph dfd1_payments {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=1.3, nodesep=0.4];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  p41 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.1</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Record Payment<BR/>Submission</TD></TR></TABLE>>];
+  p42 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Receive Gateway<BR/>Confirmation</TD></TR></TABLE>>];
+  p43 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.3</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Verify or Reject<BR/>Payment</TD></TR></TABLE>>];
+  p44 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.4</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Void Payment and<BR/>Complete Refund</TD></TR></TABLE>>];
+  p45 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.5</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Track Receivables<BR/>and B2B Credit</TD></TR></TABLE>>];
+  { rank=same; p41 -> p42 -> p43 -> p44 -> p45 [style=invis]; }
+  cust [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2C Customer /
+B2B Partner"];
+  gw [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Payment Provider
+(GCash / Maya / InstaPay)"];
+  fin [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Finance"];
+  p3 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Process Orders<BR/>and Fulfillment</TD></TR></TABLE>>];
+  D2 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D2</B></TD><TD SIDES="TB" ALIGN="LEFT">Customer &amp; Business Profiles</TD></TR></TABLE>>];
+  D6 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D6</B></TD><TD SIDES="TB" ALIGN="LEFT">Sales Orders</TD></TR></TABLE>>];
+  D8 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D8</B></TD><TD SIDES="TB" ALIGN="LEFT">Payments</TD></TR></TABLE>>];
+  D9 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D9</B></TD><TD SIDES="TB" ALIGN="LEFT">Audit Log</TD></TR></TABLE>>];
+  D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
+  p3 -> p41 [label="new order total, method", constraint=false];
+  cust -> p41 [label="reference no., proof
+(new or resubmitted;
+must not be reused)"];
+  p41 -> D8 [label="payment: pending / awaiting,
+gateway transaction"];
+  gw -> p42 [label="signed webhook event"];
+  p42 -> D8 [label="gateway event,
+provider status"];
+  fin -> p43 [label="amount received,
+reference, decision"];
+  p43 -> D8 [label="pending payment, proof", style=dashed, dir=back];
+  p43 -> D6 [label="order status", style=dashed, dir=back];
+  p43 -> D8 [label="verified + receipt /
+rejected + reason"];
+  p43 -> p3 [label="payment verified", constraint=false];
+  p43 -> D10 [label="receipt ready /
+resubmit request"];
+  fin -> p44 [label="void reason (10+ chars),
+refund completion"];
+  p44 -> D8 [label="voided payment, voided receipt,
+reopened balance, refund"];
+  p44 -> D9 [label="reversal audit entry"];
+  p45 -> D6 [label="delivered B2B orders,
+due dates (delivery + terms)", style=dashed, dir=back];
+  p45 -> D8 [label="open balances", style=dashed, dir=back];
+  p45 -> D2 [label="credit limit, terms", style=dashed, dir=back];
+  fin -> p45 [label="receivables aging
+(current, 1-30, 31-60, 60+)", dir=back];
+  p45 -> p3 [label="credit check result", constraint=false];
+  cust -> D10 [label="payment notifications", dir=back];
+}
