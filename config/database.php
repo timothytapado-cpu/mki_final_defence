@@ -55,13 +55,27 @@ function get_pdo_connection(): PDO
     $server->exec("CREATE DATABASE IF NOT EXISTS `{$c['name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $server->exec("USE `{$c['name']}`");
 
-    $hasTables = (int) $server->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'audit_logs'")->fetchColumn();
-    if ($hasTables === 0) {
-        install_database($server);
+    // First run: build the database. A lock makes other tabs wait instead of building it at the same time
+    // (two builds at once used to clash and leave pages loading forever).
+    if (!is_installed($server)) {
+        $server->query("SELECT GET_LOCK('mki_install', 300)")->fetchColumn();
+        try {
+            if (!is_installed($server)) {
+                install_database($server);
+            }
+        } finally {
+            $server->query("SELECT RELEASE_LOCK('mki_install')")->fetchColumn();
+        }
     }
 
     $connection = $server;
     return $connection;
+}
+
+/** The database is ready once setup has finished: the triggers are the last thing it adds. */
+function is_installed(PDO $pdo): bool
+{
+    return (int) $pdo->query('SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema = DATABASE()')->fetchColumn() > 0;
 }
 
 /** First run: create the tables, load the demo data, move the demo dates up to today, add the triggers. */
