@@ -15,7 +15,7 @@ Every request goes through the same layers:
 | Business rules (services) | `includes/services/*.php` | Orders, payments, gateway, inventory, catalog, cart, partners, accounts, admin, reporting, storage |
 | Access control | `includes/auth.php`, `includes/permissions.php`, `includes/audit.php` | Sign-in, permissions with separation-of-duty rules, append-only audit trail |
 | Data access | `config/database.php` | One PDO connection, query helpers (`q`, `one`, `scalar`, `exec_sql`), transactions (`tx`) |
-| Database | MySQL `metro_kitchen_db` | 42 tables, the `order_totals` view, integrity triggers |
+| Database | MySQL `metro_kitchen_db` | 41 tables, the `order_totals` view, integrity triggers |
 
 Pages never contain SQL; they call service functions. `includes/bootstrap.php` loads everything and starts the session.
 
@@ -82,7 +82,7 @@ A confirmation marks the transaction as confirmed by the provider, but **never v
 
 ## Inventory separation
 
-Finished products (`finished_product_inventory`) and raw materials (`raw_material_inventory`) are separate ledgers, and triggers stop an item from being stored in the wrong one.
+Stock is kept for finished products only (`finished_product_inventory`); a trigger stops any other item type from being stored there. MKI does not track raw materials in this system.
 Only finished products have catalog offers and can be ordered. `stock_movements` records every change.
 
 ## Images

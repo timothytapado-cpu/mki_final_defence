@@ -4,7 +4,7 @@
 
 | File | Purpose |
 |---|---|
-| `database/metro_kitchen_db.sql` | Schema: 42 tables in 7 modules plus the `order_totals` view (InnoDB, utf8mb4) |
+| `database/metro_kitchen_db.sql` | Schema: 41 tables in 7 modules plus the `order_totals` view (InnoDB, utf8mb4) |
 | `database/demo_data.sql` | Demo data: the 7 demo accounts, the 52 Top Tokyo Grocers products with stock and expiration dates, settings, and one overdue B2B order (PO-2026-0001, Sakura Kitchen) to demonstrate the credit rule. |
 | `database/triggers.sql` | Append-only audit log, and inventory ledger checks |
 | `tools/convert_demo_data.php` | Regenerates `demo_data.sql` from the original PostgreSQL snapshot (command line only) |
@@ -31,7 +31,7 @@ The connection uses the Philippine time zone (+08:00).
 | Access | `roles`, `permissions`, `role_permissions`, `users`, `user_permissions`, `customer_profiles`, `customer_addresses` |
 | Business | `business_profiles`, `business_applications`, `business_documents`, `business_payment_terms` |
 | Catalog | `item_categories`, `units_of_measure`, `items`, `item_variants`, `variant_attributes`, `variant_attribute_values`, `item_variant_attribute_values`, `item_selling_units`, `catalog_offers` |
-| Inventory | `finished_product_inventory`, `raw_material_inventory`, `stock_movements` |
+| Inventory | `finished_product_inventory`, `stock_movements` |
 | Orders | `carts`, `cart_items`, `sales_orders`, `sales_order_items`, `order_status_history`, `order_fulfillments`, `fulfillment_attempts`, `cancellation_requests` |
 | Finance | `payment_methods`, `payments`, `payment_status_history`, `receipts`, `invoices`, `refunds`, `gateway_transactions`, `gateway_events` |
 | Governance | `audit_logs`, `system_settings`, `notifications` |
@@ -46,7 +46,7 @@ The connection uses the Philippine time zone (+08:00).
   The B2C choice comes from the `vat` setting `retail_prices_include_vat` (currently `false`). The VAT rate is the `vat.rate` setting (12%).
 - Delivery fee: flat per channel (`delivery_fee` setting: B2C PHP 80, B2B free). B2C orders whose subtotal reaches `orders.free_delivery_threshold` (PHP 1,500) ship free.
 - Order lines keep snapshots of the SKU, name, unit and price, so later price changes never alter past orders.
-- Triggers keep `audit_logs` append-only and keep raw materials and finished products in their own ledgers.
+- Triggers keep `audit_logs` append-only and keep only finished products in `finished_product_inventory`. (Raw materials were removed from the scope on 2026-12-07; older databases drop `raw_material_inventory` automatically.)
 
 ## Business-rule settings (`system_settings`)
 

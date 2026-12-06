@@ -66,9 +66,6 @@ function place_order(int $userId, string $channel, array $input): array
         if (!$l['offer_active']) {
             fail("{$l['name']} is no longer available.");
         }
-        if ($l['item_type'] !== 'finished_product') {
-            fail('Raw materials cannot be ordered.');
-        }
         if (!empty($l['expiration_date']) && $l['expiration_date'] < date('Y-m-d')) {
             fail("{$l['name']} has expired (best before " . date('M j, Y', strtotime($l['expiration_date'])) . ') and cannot be ordered. Please remove it from your cart.');
         }
@@ -195,7 +192,7 @@ function restore_stock(int $orderId, string $type, string $reason, ?int $by): vo
                   JOIN items i ON i.item_id = v.item_id
                  WHERE soi.order_id = ?", [$orderId]);
     foreach ($lines as $it) {
-        change_stock($it['item_type'] === 'raw_material' ? 'raw' : 'finished', (int) $it['variant_id'], (float) $it['qty']);
+        change_stock('finished', (int) $it['variant_id'], (float) $it['qty']);
         insert_movement((int) $it['variant_id'], (int) $it['order_item_id'], $type, (float) $it['qty'], $reason, $by);
     }
 }
@@ -637,8 +634,7 @@ function oversight_counts(): array
 {
     return one("SELECT (SELECT COUNT(*) FROM sales_orders WHERE status NOT IN ('completed','cancelled')) AS open_orders,
                        (SELECT COUNT(*) FROM payments WHERE status = 'pending') AS payments_pending,
-                       (SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= low_stock_threshold) +
-                       (SELECT COUNT(*) FROM raw_material_inventory WHERE stock_quantity <= low_stock_threshold) AS low_stock,
+                       (SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= low_stock_threshold) AS low_stock,
                        (SELECT COUNT(*) FROM cancellation_requests WHERE status = 'pending') AS cancellations_pending") ?? [];
 }
 

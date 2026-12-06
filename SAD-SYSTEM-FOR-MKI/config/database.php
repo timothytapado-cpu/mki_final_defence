@@ -82,6 +82,10 @@ function upgrade_database(PDO $pdo): void
     if (!(int) $has) {
         $pdo->exec('ALTER TABLE business_profiles ADD COLUMN credit_limit DECIMAL(15,2) NULL');
     }
+    // Raw materials were removed from the system (Tim, 2026-12-07): drop their ledger from older databases.
+    $pdo->exec('DROP TRIGGER IF EXISTS raw_inventory_ledger');
+    $pdo->exec('DROP TABLE IF EXISTS raw_material_inventory');
+    $pdo->exec("UPDATE permissions SET description = 'View finished-product inventory' WHERE code = 'inventory.view'");
     $pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
         ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 1500}')");
 }

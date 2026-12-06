@@ -16,7 +16,7 @@ INSERT INTO permissions VALUES
 (3, 'orders.view_all', 'View all B2C and B2B orders and order details'),
 (4, 'orders.process', 'Confirm orders and update fulfillment status'),
 (5, 'cancellations.review', 'Approve or reject cancellation requests'),
-(6, 'inventory.view', 'View finished-product and raw-material inventory'),
+(6, 'inventory.view', 'View finished-product inventory'),
 (7, 'inventory.manage', 'Adjust stock, restore stock and set low-stock thresholds'),
 (8, 'catalog.manage', 'Update channel prices and product availability'),
 (9, 'payments.view', 'View payment records and payment-relevant order details'),

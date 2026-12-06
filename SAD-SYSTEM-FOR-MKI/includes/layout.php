@@ -28,7 +28,7 @@ const PORTALS = [
         'nav' => [
             ['index.php', 'Purchasing Dashboard', 'chart'], ['orders.php?mode=incoming', 'Incoming Orders', 'doc'], ['orders.php?mode=B2C', 'B2C Orders', 'doc'],
             ['orders.php?mode=B2B', 'B2B Orders', 'doc'], ['orders.php?mode=fulfillment', 'Order Fulfillment', 'truck'], ['cancellations.php', 'Cancellation Requests', 'undo'],
-            ['inventory.php?kind=finished', 'Finished Products Inventory', 'box'], ['inventory.php?kind=raw', 'Raw Materials Inventory', 'box'],
+            ['inventory.php?kind=finished', 'Finished Products Inventory', 'box'],
             ['low-stock.php', 'Low Stock Alerts', 'alert'], ['movements.php', 'Inventory History', 'log'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
         ],
     ],

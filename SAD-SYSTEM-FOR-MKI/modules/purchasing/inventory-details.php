@@ -4,7 +4,7 @@ require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 
 $user = require_role(ROLE_PURCHASING);
 require_permission('inventory.view');
-$kind = ($_GET['kind'] ?? 'finished') === 'raw' ? 'raw' : 'finished';
+$kind = 'finished';
 $id = (int) ($_GET['id'] ?? 0);
 handle_post(function () use ($kind, $id) {
     $action = (string) input('action');
@@ -53,7 +53,7 @@ $canCatalog = can('catalog.manage');
 $offers = $kind === 'finished' ? offers_for_variant($id) : [];
 $isLow = (float) $item['stock_quantity'] <= (float) $item['low_stock_threshold'];
 page_header($item['name'], e($item['sku']) . ' · ' . e($item['category'] ?: 'Uncategorized') . ' ' . ($isLow ? badge('Low stock', 'red') : badge('In stock', 'green')),
-    [$kind === 'raw' ? 'Raw Materials' : 'Finished Products', $item['sku']],
+    ['Finished Products', $item['sku']],
     button_link(app_url('modules/purchasing/inventory.php', ['kind' => $kind]), 'Back to list', 'ghost')
     . ($canManage ? modal_button('adjust-modal', 'Adjust stock', 'primary') . modal_button('expiry-modal', 'Set expiration date', 'warning') : '')
     . ($canCatalog ? modal_button('item-modal', 'Edit product record', 'default') : ''));
@@ -72,7 +72,7 @@ grid_open(4);
 metric('On hand', qty($item['stock_quantity']) . ' ' . $item['base_unit'], 'Updated ' . fmt_short($item['stock_updated_at']), $isLow ? 'brand' : 'default');
 metric('Reorder level', qty($item['low_stock_threshold']) . ' ' . $item['base_unit'], 'Alert when at or below');
 metric('Expiration date', fmt_date($item['expiration_date']), $expDays === null ? 'Not set' : ($expDays < 0 ? 'Expired ' . abs($expDays) . ' days ago' : $expDays . ' days left'), $expDays !== null && $expDays <= 60 ? 'brand' : 'default');
-metric('Product record', $item['item_active'] ? 'Active' : 'Inactive', $kind === 'raw' ? 'Raw material' : 'Finished product');
+metric('Product record', $item['item_active'] ? 'Active' : 'Inactive', 'Finished product');
 grid_close();
 echo '<div class="two-col mt"><div class="stack">';
 card_open('Stock movements');
@@ -119,7 +119,7 @@ echo '<input type="hidden" name="action" value="adjust">'
     . '<div class="notice notice-blue" data-stock-preview data-on-hand="' . e((string) (float) $item['stock_quantity']) . '" data-unit="' . $unit . '">On hand now: ' . qty($item['stock_quantity']) . ' ' . $unit . '</div>'
     . segmented_field('direction', 'What are you doing?', ['in' => ['Add stock', 'plus'], 'out' => ['Remove stock', 'minus']], (string) old('direction', 'in'))
     . '<div class="form-grid">'
-    . field('delta', 'Quantity (' . $unit . ')', old('delta'), 'number', 'step="' . ($kind === 'raw' ? '0.001' : '1') . '" min="0" placeholder="0"')
+    . field('delta', 'Quantity (' . $unit . ')', old('delta'), 'number', 'step="1" min="0" placeholder="0"')
     . select_field('movement_type', 'Type', ['receiving' => 'Receiving / production', 'manual_adjustment' => 'Manual adjustment (count, spoilage, expired)'], old('movement_type', 'receiving'))
     . '<div class="full">' . textarea_field('reason', 'Reason', old('reason'), 'required minlength="3" placeholder="e.g. Delivery from supplier, DR #1234 / 6 pcs damaged in storage"') . '</div>'
     . '<div class="full">' . field_help('The reason is kept in the stock movements history and the audit trail. Stock cannot go below zero.') . '</div>'

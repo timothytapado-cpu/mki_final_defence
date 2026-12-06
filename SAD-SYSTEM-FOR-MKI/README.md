@@ -83,7 +83,7 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **B2C store (Top Tokyo Grocers):** catalog, cart, checkout with GCash, Maya, bank transfer or cash on delivery (reference number and proof of payment upload), saved addresses, order tracking, cancellation requests, reorder, official receipts, payment history, notifications.
 - **B2B workspace:** dashboard with spend chart, bulk catalog with minimum order quantities, Quick Order, wholesale prices before VAT, payment terms, outstanding balances, purchase orders and receipts, account and documents. New partners wait on an application status page and can resubmit after a rejection.
 - **Super Admin:** dashboard with charts, user management (activate / deactivate), admin accounts, B2B application review with documents, roles, permission matrix, per-user overrides, audit trail, system / VAT settings, Account & Security (own email and password, sign-in rules), permission matrix for staff roles only, read-only portal oversight.
-- **Purchasing:** incoming, B2C, B2B and fulfillment order queues, order processing (confirm → prepare → dispatch → delivered, failed delivery and retry), cancellation approvals, finished products and raw materials inventories (separate ledgers), stock adjustments, catalog prices, low stock alerts, inventory history.
+- **Purchasing:** incoming, B2C, B2B and fulfillment order queues, order processing (confirm → prepare → dispatch → delivered, failed delivery and retry), cancellation approvals, Finished Products Inventory (create products, adjust stock, expiration dates), stock adjustments, catalog prices, low stock alerts, inventory history.
 - **Finance:** verification queue, verify / reject payments, void a verified payment with a logged reason, official receipts, COD collections, outstanding balances, voided and refunded payments, simulated gateway sync, payment methods, printable financial report.
 - **Marketing:** sales overview, B2C and B2B analytics, revenue comparison, product performance, trends, customer and order statistics, printable analytical report. Aggregated data only.
 
@@ -120,7 +120,7 @@ api/gateway-webhook.php                              Signed payment-provider web
 includes/services/                                   Business rules (one file per area)
 includes/ui.php, layout.php, charts.php              Presentation helpers
 config/                                              Settings, database connection, auto-install
-database/                                            metro_kitchen_db.sql (42 tables), demo_data.sql, triggers.sql
+database/                                            metro_kitchen_db.sql (41 tables), demo_data.sql, triggers.sql
 storage/                                             Uploaded documents and proofs (never served directly)
 documentation/                                       Architecture and database notes
 ```
