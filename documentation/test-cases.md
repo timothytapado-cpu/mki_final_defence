@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 27 of 27 passed.**
+**Result: 33 of 33 passed** (re-run after the review fixes on 2026-12-06).
 
 ## How to run the tests yourself
 
@@ -38,14 +38,40 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-16 | Auto-cancel | Payment Rejected and not fixed for 25 h | Maya order | Order Cancelled, stock restored (`cancellation_restore`), payment Voided | As expected | Pass |
 | TC-17 | Purchasing cancel | Reject a pending order with no reason | — | Refused: reason required | As expected | Pass |
 | TC-18 | Purchasing cancel | Reject a pending order with a reason | "Customer unreachable…" | Cancelled, stock restored, COD payment Voided, customer notified | As expected | Pass |
-| TC-19 | Purchasing cancel | Cancel an order that is Preparing | — | Refused (only Pending, Confirmed, Failed delivery) | As expected | Pass |
+| TC-19 | Purchasing cancel | Cancel a Preparing order, then try a Dispatched one | — | Preparing: cancelled. Dispatched: refused | As expected | Pass |
 | TC-20 | Purchasing cancel | Cancel a Confirmed order whose GCash payment was verified | — | Cancelled, pending refund recorded for Finance | As expected | Pass |
 | TC-21 | Failed deliveries | Dispatch and fail delivery 3 times | "Nobody home" | Attempts 1–2: Failed delivery; attempt 3: Cancelled, stock restored (`failed_delivery_restore`) | As expected | Pass |
 | TC-22 | Purchasing cancel | Cancel from Failed delivery | "Customer moved away" | Cancelled | As expected | Pass |
+| TC-22b | Demo data | Partner tries to order with the seeded overdue PO-2026-0001 | partner@demo.mki.ph, limit PHP 50,000 | Refused: "Your account has 1 overdue order(s)…" | As expected | Pass |
 | TC-23 | B2B credit limit | Order within the limit | limit PHP 100,000 | Order accepted | As expected | Pass |
 | TC-24 | B2B credit limit | Order that would exceed the limit | limit = outstanding + PHP 100 | Refused, shows limit, outstanding and available credit | As expected | Pass |
 | TC-25 | B2B overdue | Order while an unpaid order is past its due date | — | Refused: "… overdue order(s) …" | As expected | Pass |
 | TC-26 | VAT (B2B) | Check a B2B order's totals | — | Total = subtotal + 12% VAT, no delivery fee | As expected | Pass |
+| TC-27 | Payment reference | Check out with a GCash reference already used on another order | GC-REF-9 (typed in lower case) | Refused: "This payment reference was already used for another order." | As expected | Pass |
+| TC-28 | Payment reference | Resubmit a rejected payment with another order's reference | GC-2222 | Refused: "already used" | As expected | Pass |
+| TC-29 | Auto-cancel | Prepaid order in Preparing, payment rejected 25 h ago, rule runs while a customer is signed in | — | Order cancelled; history shows System (changed_by empty), not the customer | As expected | Pass |
+| TC-30 | B2B due date | Place a B2B order on 30-day terms, then deliver it | — | No due date before delivery; due date = delivery date + 30 days | As expected | Pass |
+| TC-31 | Login lockout | Lock marketing@mki.ph, Super Admin clicks Unlock sign-in | — | Unlocked (audited as auth.unlocked); correct password works right away | As expected | Pass |
+
+## Evidence to capture for the defence
+
+Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the database.
+
+1. **Login lockout**
+   - Log out. On the login page, type `finance@mki.ph` with a wrong password 6 times.
+   - Screenshot the red message "Too many failed sign-in attempts. This account is locked for 15 more minutes."
+   - Log in as `superadmin@mki.ph`, open User Management, then finance@mki.ph. Screenshot the red lock notice and the **Unlock sign-in** button.
+   - Click it, then show that Finance can log in again. Also screenshot Audit Trail with the `auth.login_failed`, `auth.login_locked` and `auth.unlocked` rows.
+2. **Credit limit / overdue block**
+   - Log in as `partner@demo.mki.ph`. Screenshot Outstanding Balances: PO-2026-0001 overdue, available credit ₱39,703.99.
+   - Add any product to the cart and check out. Screenshot the refusal "Your account has 1 overdue order(s)…".
+3. **Auto-cancel**
+   - As `customer@demo.mki.ph`, place a GCash order with any reference. As Finance, open Payment Verification and reject it.
+   - The window is 24 hours. For the demo, go to Super Admin > System Settings > Order rules, set "Hours to fix a rejected or missing payment" to **1**, and save. Then run this in Command Prompt (it ages the rejected payment by 2 hours):
+     `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
+   - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
+4. **Test run**
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "33 of 33 passed").
 
 ## Manual checks in the browser
 
@@ -60,6 +86,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | M-07 | Super Admin dashboard | Open the dashboard | Order status funnel and delivery success rate | Pass |
 | M-08 | Super Admin > B2B application (approved) | Change the credit limit | Saved and audited; partner's Outstanding Balances page shows available credit | Pass |
 | M-09 | Super Admin > System Settings | Change free-delivery threshold, payment window, delivery attempts | Saved and used at checkout / by the rules | Pass |
+| M-11 | Super Admin > User Management > a locked user | Open the user | Red "Sign-in is locked" notice and an Unlock sign-in button; after unlocking, the user signs in | Pass |
+| M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 39,703.99 of PHP 50,000 | Pass |
 | M-10 | Cart | Add items worth less than PHP 1,500 | "Add PHP X more for free delivery" hint | Pass |
 
 ## Raw output of the last run
@@ -84,14 +112,20 @@ TC-15  PASS Pending payment older than 24 h is NOT auto-cancelled (waiting for F
 TC-16  PASS Rejected payment not fixed within 24 h: order auto-cancelled, stock restored, payment voided
 TC-17  PASS Purchasing cannot cancel without a reason
 TC-18  PASS Purchasing rejects a pending order: cancelled, stock restored, COD payment voided
-TC-19  PASS Purchasing cannot cancel an order that is being prepared
+TC-19  PASS Purchasing can cancel an order that is being prepared, but not one already dispatched
 TC-20  PASS Cancelling after Finance verified the payment records a pending refund
 TC-21  PASS Third failed delivery cancels the order and restores stock (failed_delivery_restore)
 TC-22  PASS Purchasing can cancel from Failed delivery
+TC-22b PASS Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overdue order, so ordering is blocked
 TC-23  PASS B2B order within the credit limit is accepted
 TC-24  PASS B2B order that would exceed the credit limit is refused
 TC-25  PASS B2B partner with an overdue order cannot order
 TC-26  PASS B2B prices never include VAT: VAT 12% is added, no delivery fee
+TC-27  PASS A GCash reference already used on another order is refused at checkout
+TC-28  PASS A reference already used on another order is refused on resubmit
+TC-29  PASS Auto-cancel also covers Preparing orders and is recorded as System, not the signed-in customer
+TC-30  PASS B2B due date is set at delivery: delivery date + payment-term days
+TC-31  PASS Super Admin can unlock a locked account; the user can sign in right away
 
-27 of 27 passed (database: metro_kitchen_test, 2026-12-06 17:44)
+33 of 33 passed (database: metro_kitchen_test, 2026-12-06 18:14)
 ```

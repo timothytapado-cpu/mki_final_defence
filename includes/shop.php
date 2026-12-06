@@ -286,7 +286,7 @@ function shop_checkout_page(string $channel): void
         . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890"')
         . '<label class="field"><span>Proof of payment (optional)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label></div>';
     if ($channel === 'B2B') {
-        echo '<p class="small muted mt">' . ($term ? 'Your payment terms: ' . (int) $term['due_days'] . ' days after the order.' : 'No payment terms on file. Prepaid methods recommended.') . '</p>';
+        echo '<p class="small muted mt">' . ($term ? 'Your payment terms: ' . (int) $term['due_days'] . ' days after delivery.' : 'No payment terms on file. Prepaid methods recommended.') . '</p>';
     }
     card_close();
     echo '</div><section class="card"><h2 style="font-size:16px">Order summary</h2><ul class="list-plain mt">';

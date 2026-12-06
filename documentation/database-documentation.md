@@ -5,7 +5,7 @@
 | File | Purpose |
 |---|---|
 | `database/metro_kitchen_db.sql` | Schema: 42 tables in 7 modules plus the `order_totals` view (InnoDB, utf8mb4) |
-| `database/demo_data.sql` | Demo data: the 7 demo accounts, the 52 Top Tokyo Grocers products with stock and expiration dates, settings. No orders. |
+| `database/demo_data.sql` | Demo data: the 7 demo accounts, the 52 Top Tokyo Grocers products with stock and expiration dates, settings, and one overdue B2B order (PO-2026-0001, Sakura Kitchen) to demonstrate the credit rule. |
 | `database/triggers.sql` | Append-only audit log, and inventory ledger checks |
 | `tools/convert_demo_data.php` | Regenerates `demo_data.sql` from the original PostgreSQL snapshot (command line only) |
 
@@ -63,8 +63,11 @@ The connection uses the Philippine time zone (+08:00).
 - Expired products (`finished_product_inventory.expiration_date` before today) are hidden from the shop and refused by `place_order()`.
 - B2B credit: `business_profiles.credit_limit` (NULL = no limit). `place_order()` refuses an order when the partner has an unpaid order past `credit_due_on`, or when the unpaid balance of open orders plus the new order exceeds the limit.
 - Rejected payment: the customer sends a new reference and proof; a new `payments` row starts as `pending` and the rejected one stays as history.
-- Prepaid orders whose latest payment is `rejected` or `awaiting` for more than `payment_window_hours` are cancelled automatically, stock is restored (`cancellation_restore`) and the payment voided. Payments still `pending` (waiting for Finance) are never auto-cancelled.
-- Purchasing may cancel (reject) an order that is `pending`, `confirmed` or `failed_delivery`, with a required reason. Stock is restored, an unpaid payment is voided, and a verified payment gets a pending refund for Finance.
+- Prepaid orders (pending, confirmed or preparing) whose latest payment is `rejected` or `awaiting` for more than `payment_window_hours` are cancelled automatically, stock is restored (`cancellation_restore`) and the payment voided. Payments still `pending` (waiting for Finance) are never auto-cancelled.
+- Purchasing may cancel (reject) an order that is `pending`, `confirmed`, `preparing` or `failed_delivery`, with a required reason. Stock is restored, an unpaid payment is voided, and a verified payment gets a pending refund for Finance.
+- A payment reference (GCash, Maya, bank) can pay for one order only: `place_order()` and `resubmit_payment()` refuse a reference already on another order's non-voided payment.
+- B2B payment terms run from delivery: `credit_due_on` is empty until the order is delivered, then set to delivery date + `business_payment_terms.due_days`.
+- Sign-in lockout counts failures since the later of the last successful sign-in and the last Super Admin unlock (`auth.unlocked`). Status changes made by the automatic rules are recorded with no user (System).
 - After `max_delivery_attempts` failed deliveries the order is cancelled automatically and stock restored (`failed_delivery_restore`).
 
 ## Compatibility

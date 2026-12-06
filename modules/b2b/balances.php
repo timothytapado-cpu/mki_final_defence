@@ -19,7 +19,7 @@ $today = date('Y-m-d');
 data_table($bal['rows'], [
     'PO number' => fn ($o) => e($o['order_number']),
     'Placed' => fn ($o) => e(fmt_date($o['submitted_at'])),
-    'Due on' => fn ($o) => $o['credit_due_on'] ? e(fmt_date($o['credit_due_on'])) . ($o['credit_due_on'] < $today ? ' ' . badge('Overdue', 'red') : '') : '<span class="muted">On delivery</span>',
+    'Due on' => fn ($o) => $o['credit_due_on'] ? e(fmt_date($o['credit_due_on'])) . ($o['credit_due_on'] < $today ? ' ' . badge('Overdue', 'red') : '') : '<span class="muted">Set on delivery</span>',
     'Method' => fn ($o) => e($o['payment_method']),
     'Amount' => fn ($o) => money($o['total']),
     'Payment' => fn ($o) => payment_badge($o['payment_status']),

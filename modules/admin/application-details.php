@@ -63,7 +63,7 @@ if ($d['previous']) {
 }
 echo '</div></div>';
 modal_open('approve-modal', 'Approve business');
-echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after the order)', '30', 'number', 'min="0" max="120" required')
+echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after delivery)', '30', 'number', 'min="0" max="120" required')
     . field('credit_limit', 'Credit limit (PHP, blank = no limit)', '50000', 'number', 'min="0" step="0.01"')
     . textarea_field('reason', 'Note (optional)', 'Documents verified');
 modal_close('Approve and activate', 'success');

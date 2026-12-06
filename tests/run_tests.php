@@ -216,14 +216,20 @@ t('TC-18', 'Purchasing rejects a pending order: cancelled, stock restored, COD p
     $o = order_row($state['p']);
     return $e === null && $o['status'] === 'cancelled' && $o['payment_status'] === 'voided' && stock_of((int) $cheap['variant_id']) > $before ?: "got: {$e} / {$o['status']}";
 });
-t('TC-19', 'Purchasing cannot cancel an order that is being prepared', function () use ($b2c, $cheap) {
+t('TC-19', 'Purchasing can cancel an order that is being prepared, but not one already dispatched', function () use ($b2c, $cheap) {
     $u = login_as($b2c);
-    $id = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
+    $a = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
+    $b = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
     login_as('purchasing@mki.ph');
-    attempt(fn () => advance_order($id, 'confirmed'));
-    attempt(fn () => advance_order($id, 'preparing'));
-    $e = attempt(fn () => advance_order($id, 'cancelled', 'Changed mind'));
-    return $e !== null ?: 'cancelled while preparing';
+    foreach (['confirmed', 'preparing'] as $to) {
+        attempt(fn () => advance_order($a, $to));
+    }
+    foreach (['confirmed', 'preparing', 'dispatched'] as $to) {
+        attempt(fn () => advance_order($b, $to));
+    }
+    $ea = attempt(fn () => advance_order($a, 'cancelled', 'Payment problem, customer unreachable'));
+    $eb = attempt(fn () => advance_order($b, 'cancelled', 'Changed mind'));
+    return $ea === null && $eb !== null && order_row($a)['status'] === 'cancelled' ? true : "preparing: {$ea}; dispatched: " . var_export($eb, true);
 });
 t('TC-20', 'Cancelling after Finance verified the payment records a pending refund', function () use ($b2c, $cheap) {
     $u = login_as($b2c);
@@ -271,8 +277,20 @@ t('TC-22', 'Purchasing can cancel from Failed delivery', function () use ($b2c, 
 
 // ---------- B2B credit ----------
 $b2bOffer = offer_for('B2B', 0);
+t('TC-22b', 'Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overdue order, so ordering is blocked', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    $c = b2b_credit_status($u['id']);
+    $e = null;
+    try {
+        place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $e = $ex->getMessage();
+    }
+    return $c['limit'] === 50000.0 && $c['overdue_count'] === 1 && $e !== null && strpos($e, 'overdue') !== false ? true : json_encode($c) . ' / ' . var_export($e, true);
+});
 t('TC-23', 'B2B order within the credit limit is accepted', function () use ($b2b, $b2bOffer) {
     $u = login_as($b2b);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ?', [$u['id']]); // settle the overdue state for this test
     exec_sql('UPDATE business_profiles SET credit_limit = 100000 WHERE user_id = ?', [$u['id']]);
     $r = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
     return $r['order_id'] > 0 ?: 'refused';
@@ -306,6 +324,69 @@ t('TC-26', 'B2B prices never include VAT: VAT 12% is added, no delivery fee', fu
     $o = one("SELECT o.order_id FROM sales_orders o WHERE o.user_id = ? AND o.channel = 'B2B' ORDER BY order_id LIMIT 1", [$u['id']]);
     $r = order_row((int) $o['order_id']);
     return abs((float) $r['total'] - round((float) $r['subtotal'] * 1.12, 2)) < 0.02 && (float) $r['delivery_fee'] === 0.0 ?: "subtotal {$r['subtotal']} total {$r['total']}";
+});
+
+// ---------- Review fixes ----------
+t('TC-27', 'A GCash reference already used on another order is refused at checkout', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $e = null;
+    try {
+        place($u, 'B2C', (int) $cheap['offer_id'], 1, 'GCASH', 'gc-ref-9'); // used in TC-20 (letter case does not matter)
+    } catch (AppError $ex) {
+        $e = $ex->getMessage();
+    }
+    return ($e !== null && strpos($e, 'already used') !== false) ?: 'got: ' . var_export($e, true);
+});
+t('TC-28', 'A reference already used on another order is refused on resubmit', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'GCASH', 'GC-NEW-1');
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$r['order_id']]);
+    attempt(fn () => reject_payment($pid, 'Not found'));
+    $u = login_as($b2c);
+    $e = attempt(fn () => resubmit_payment($u, $r['order_id'], 'GC-2222', null)); // GC-2222 belongs to the TC-13 order
+    return ($e !== null && strpos($e, 'already used') !== false) ?: 'got: ' . var_export($e, true);
+});
+t('TC-29', 'Auto-cancel also covers Preparing orders and is recorded as System, not the signed-in customer', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'GCASH', 'GC-PREP-1');
+    login_as('purchasing@mki.ph');
+    attempt(fn () => advance_order($r['order_id'], 'confirmed'));
+    attempt(fn () => advance_order($r['order_id'], 'preparing'));
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$r['order_id']]);
+    attempt(fn () => reject_payment($pid, 'Not found'));
+    exec_sql('UPDATE payments SET updated_at = NOW() - INTERVAL 25 HOUR WHERE payment_id = ?', [$pid]);
+    login_as($b2c); // a customer is signed in when the rule runs
+    tx(fn () => auto_cancel_unpaid_orders());
+    $h = one("SELECT changed_by FROM order_status_history WHERE order_id = ? AND to_status = 'cancelled'", [$r['order_id']]);
+    $st = order_row($r['order_id'])['status'];
+    return ($st === 'cancelled' && $h && $h['changed_by'] === null) ?: "status {$st}, changed_by " . var_export($h['changed_by'] ?? 'none', true);
+});
+t('TC-30', 'B2B due date is set at delivery: delivery date + payment-term days', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE business_profiles SET credit_limit = NULL WHERE user_id = ?', [$u['id']]);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ? AND credit_due_on IS NOT NULL', [$u['id']]);
+    $r = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    $before = order_row($r['order_id'])['credit_due_on'];
+    login_as('purchasing@mki.ph');
+    foreach (['confirmed', 'preparing', 'dispatched', 'delivered'] as $to) {
+        attempt(fn () => advance_order($r['order_id'], $to));
+    }
+    $days = (int) scalar("SELECT t.due_days FROM business_payment_terms t JOIN business_profiles b ON b.business_id = t.business_id WHERE b.user_id = ? AND t.status = 'active'", [$u['id']]);
+    $after = order_row($r['order_id'])['credit_due_on'];
+    return ($before === null && $after === date('Y-m-d', strtotime("+{$days} days"))) ?: "before {$before}, after {$after}, terms {$days}";
+});
+t('TC-31', 'Super Admin can unlock a locked account; the user can sign in right away', function () {
+    $email = 'marketing@mki.ph';
+    for ($i = 0; $i < 5; $i++) {
+        attempt(fn () => authenticate($email, 'bad-' . $i));
+    }
+    $locked = login_lock_status($email)['locked'];
+    login_as('superadmin@mki.ph');
+    $e = attempt(fn () => unlock_login($email));
+    $ok = attempt(fn () => authenticate($email, 'Mki@2026!'));
+    return ($locked && $e === null && $ok === null) ?: 'locked ' . var_export($locked, true) . ", unlock {$e}, sign-in {$ok}";
 });
 
 // ---------- Report ----------

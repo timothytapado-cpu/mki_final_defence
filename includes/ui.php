@@ -173,7 +173,7 @@ function btn_icon_name(string $label): ?string
         ['/\b(print|save as pdf)\b/', 'print'], ['/\b(view|review|open|track|see)\b/', 'eye'],
         ['/\b(reject|decline|cancel order|void)\b/', 'x'], ['/^(cancel|request cancellation)$/', 'x'],
         ['/\b(approve|verify|confirm|mark delivered|mark refunded|mark all as read|activate|reactivate)\b/', 'check'],
-        ['/\b(deactivate|revoke)\b/', 'ban'], ['/^grant\b/', 'plus'], ['/\b(dispatch|retry delivery|delivery failed)\b/', 'truck'], ['/\bstart preparing\b/', 'box'],
+        ['/\b(deactivate|revoke)\b/', 'ban'], ['/^grant\b/', 'plus'], ['/\bunlock\b/', 'key'], ['/\b(dispatch|retry delivery|delivery failed)\b/', 'truck'], ['/\bstart preparing\b/', 'box'],
         ['/\bcontinue shopping\b/', 'arrow-left'], ['/\b(add to cart|place order|checkout|shop|quick order|bulk catalog)\b/', 'cart'], ['/\b(order again)\b/', 'refresh'],
         ['/\b(resubmit|upload)\b/', 'upload'], ['/^(save|save )/', 'save'], ['/\b(new|add|create)\b/', 'plus'],
         ['/^back\b/', 'arrow-left'], ['/\b(search)\b/', 'search'], ['/\b(filter)\b/', 'filter'], ['/\b(send|submit)\b/', 'send'],
