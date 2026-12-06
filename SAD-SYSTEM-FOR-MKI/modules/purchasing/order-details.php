@@ -14,7 +14,7 @@ handle_post(function () use ($id) {
 $o = order_detail($id);
 layout_workspace_start($o ? 'Order ' . $o['order_number'] : 'Order not found', 'purchasing');
 if (!$o) {
-    empty_state('Order not found', 'It may have been removed.', button_link(app_url('modules/purchasing/orders.php'), 'Back to orders', 'primary'));
+    empty_state('Order not found', 'It may have been removed.', button_link(app_url('modules/purchasing/orders.php'), 'Back to orders', 'default'));
     layout_workspace_end();
     exit;
 }
@@ -22,12 +22,12 @@ $next = PURCHASING_TRANSITIONS[$o['status']] ?? [];
 $actions = '';
 foreach ($next as $to) {
     if ($to === 'failed_delivery') {
-        $actions .= modal_button('failed-modal', 'Delivery failed', 'danger');
+        $actions .= modal_button('failed-modal', 'Delivery failed', 'warning');
         continue;
     }
     $blocked = $to === 'dispatched' && $o['payment_policy'] === 'prepaid' && $o['payment_status'] !== 'verified';
     $label = ['confirmed' => 'Confirm order', 'preparing' => 'Start preparing', 'dispatched' => $o['status'] === 'failed_delivery' ? 'Retry delivery' : 'Dispatch', 'delivered' => 'Mark delivered'][$to] ?? order_status_label($to);
-    $actions .= $blocked ? '<button class="btn btn-default" disabled title="Waiting for Finance">' . e($label) . '</button>' : post_button($label, ['to' => $to], 'primary');
+    $actions .= $blocked ? '<button class="btn btn-default" disabled title="Waiting for Finance">' . e($label) . '</button>' : post_button($label, ['to' => $to], 'success');
 }
 page_header('Order ' . $o['order_number'], channel_badge($o['channel']) . ' ' . order_badge($o['status']) . ' <span class="muted">' . e(fmt_datetime($o['submitted_at'])) . '</span>',
     ['Orders', $o['order_number']], $actions);
@@ -42,5 +42,5 @@ if ($pending) {
 staff_order_view($o, 'purchasing');
 modal_open('failed-modal', 'Record a failed delivery');
 echo '<input type="hidden" name="to" value="failed_delivery">' . textarea_field('reason', 'What happened?', '', 'required minlength="3" placeholder="e.g. Customer not home, wrong address"');
-modal_close('Save', 'danger');
+modal_close('Record failed delivery', 'warning');
 layout_workspace_end();

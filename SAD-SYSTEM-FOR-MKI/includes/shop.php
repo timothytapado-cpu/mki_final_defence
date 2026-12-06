@@ -106,7 +106,7 @@ function shop_product_page(string $channel): void
     $p = catalog_offer($channel, (int) ($_GET['id'] ?? 0));
     shop_start($channel, $p['name'] ?? 'Product not found');
     if (!$p) {
-        empty_state('Product not found', 'This product is not in your catalog.', button_link(shop_url($channel, 'products.php'), 'Back to catalog', 'primary'));
+        empty_state('Product not found', 'This product is not in your catalog.', button_link(shop_url($channel, 'products.php'), 'Back to catalog', 'default'));
         shop_end($channel);
         return;
     }
@@ -188,7 +188,7 @@ function shop_cart_page(string $channel): void
         'Price' => fn ($i) => money($i['unit_price']),
         'Quantity' => fn ($i) => '<input form="cart-form" class="qty-input" type="number" min="0" step="1" name="qty[' . (int) $i['cart_item_id'] . ']" value="' . e(qty($i['quantity'])) . '">',
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
-        '' => fn ($i) => post_button('Remove', ['action' => 'remove', 'cart_item_id' => $i['cart_item_id']], 'ghost'),
+        '' => fn ($i) => post_button('Remove', ['action' => 'remove', 'cart_item_id' => $i['cart_item_id']], 'ghost-danger'),
     ], shop_product_href($channel));
     echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit">Update quantities</button></div></section>';
     echo '<section class="card"><h2 style="font-size:16px">Order summary</h2>' . cart_totals_html($cart)
@@ -266,7 +266,7 @@ function shop_checkout_page(string $channel): void
     foreach ($cart['items'] as $i) {
         echo '<li><span>' . e($i['name']) . ' <span class="muted">× ' . qty($i['quantity']) . '</span></span><span>' . money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])) . '</span></li>';
     }
-    echo '</ul>' . cart_totals_html($cart) . '<button class="btn btn-primary mt" style="width:100%" type="submit">Place order</button>'
+    echo '</ul>' . cart_totals_html($cart) . '<button class="btn btn-success mt" style="width:100%" type="submit">Place order</button>'
         . '<p class="small muted mt">By placing this order you agree to our <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '">terms</a>.</p></section></form>';
     shop_end($channel);
 }
@@ -402,7 +402,7 @@ function render_receipt(array $o): void
     $general = get_setting('general');
     $verified = array_values(array_filter($o['payments'], fn ($p) => $p['status'] === 'verified'));
     $title = $o['receipt'] ? 'Official Receipt' : 'Delivery Receipt';
-    echo '<div class="row between mb no-print">' . '<button class="btn btn-primary" data-print>Print</button></div><article class="receipt"><div class="receipt-head"><div>'
+    echo '<div class="row between mb no-print">' . '<button class="btn btn-info" data-print>Print</button></div><article class="receipt"><div class="receipt-head"><div>'
         . '<img src="' . e(app_url('assets/images/logos/mkilogo.jpg')) . '" alt="" style="height:44px"><p class="strong mt">' . e($general['company_name'] ?? 'Metro Kitchen Innovations Inc.') . '</p>'
         . '<p class="small muted">VAT Reg. TIN ' . e($vat['tin'] ?? '') . '</p><p class="small muted">' . e($general['support_email'] ?? '') . ' · ' . e($general['support_phone'] ?? '') . '</p></div>'
         . '<div style="text-align:right"><p class="eyebrow">' . e(strtoupper($title)) . '</p><p class="strong" style="font-size:18px">' . e($o['receipt']['receipt_number'] ?? ($o['invoice']['invoice_number'] ?? 'DR-' . $o['order_number'])) . '</p>'
@@ -431,7 +431,7 @@ function shop_receipt_page(string $channel): void
     if (!$o) {
         empty_state('Receipt not found', 'This order does not exist or is not yours.');
     } elseif (!$o['receipt'] && !in_array($o['status'], ['delivered', 'completed'], true)) {
-        empty_state('No receipt yet', 'A receipt is available once your payment is verified or your order is delivered.', button_link(shop_url($channel, 'order-details.php', ['id' => $o['order_id']]), 'Back to order', 'primary'));
+        empty_state('No receipt yet', 'A receipt is available once your payment is verified or your order is delivered.', button_link(shop_url($channel, 'order-details.php', ['id' => $o['order_id']]), 'Back to order', 'default'));
     } else {
         echo '<p class="crumbs no-print"><a href="' . e(shop_url($channel, 'order-details.php', ['id' => $o['order_id']])) . '">← Back to order ' . e($o['order_number']) . '</a></p>';
         render_receipt($o);

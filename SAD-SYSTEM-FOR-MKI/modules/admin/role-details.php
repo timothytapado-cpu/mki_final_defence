@@ -21,7 +21,7 @@ card_open('Permissions');
 data_table(role_permissions($id), [
     'Permission' => fn ($p) => '<code>' . e($p['code']) . '</code><br><span class="small muted">' . e($p['description']) . '</span>',
     'Granted' => fn ($p) => $p['granted'] ? badge('Granted', 'green') : (is_forbidden_combo($role['code'], $p['code']) ? badge('Blocked', 'slate') : '<span class="muted">—</span>'),
-    '' => fn ($p) => is_forbidden_combo($role['code'], $p['code']) ? '' : post_button($p['granted'] ? 'Revoke' : 'Grant', ['permission_id' => $p['permission_id'], 'granted' => $p['granted'] ? '0' : '1'], $p['granted'] ? 'ghost' : 'default'),
+    '' => fn ($p) => is_forbidden_combo($role['code'], $p['code']) ? '' : post_button($p['granted'] ? 'Revoke' : 'Grant', ['permission_id' => $p['permission_id'], 'granted' => $p['granted'] ? '0' : '1'], $p['granted'] ? 'warning' : 'success'),
 ]);
 card_close();
 card_open('Accounts with this role');

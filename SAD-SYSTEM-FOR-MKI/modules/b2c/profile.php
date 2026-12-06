@@ -37,7 +37,7 @@ data_table($addresses, [
     'Label' => fn ($a) => e($a['label'] ?: 'Address'),
     'Recipient' => fn ($a) => e($a['recipient_name']) . '<br><span class="small muted">' . e($a['phone']) . '</span>',
     'Address' => fn ($a) => e($a['address_text']),
-    '' => fn ($a) => '<div class="row">' . modal_button('address-' . $a['address_id'], 'Edit') . post_button('Remove', ['action' => 'remove_address', 'address_id' => $a['address_id']], 'ghost', 'Remove this address?') . '</div>',
+    '' => fn ($a) => '<div class="row">' . modal_button('address-' . $a['address_id'], 'Edit') . post_button('Remove', ['action' => 'remove_address', 'address_id' => $a['address_id']], 'ghost-danger', 'Remove this address?') . '</div>',
 ], null, 'No saved addresses yet. Add one for faster checkout.');
 card_close();
 echo '</div><div class="stack">';

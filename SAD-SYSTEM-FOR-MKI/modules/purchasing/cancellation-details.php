@@ -13,7 +13,7 @@ $cr = one('SELECT order_id, status, reason, requested_at, review_reason, reviewe
 $o = $cr ? order_detail((int) $cr['order_id']) : null;
 layout_workspace_start('Cancellation request', 'purchasing');
 if (!$o) {
-    empty_state('Request not found', '', button_link(app_url('modules/purchasing/cancellations.php'), 'Back', 'primary'));
+    empty_state('Request not found', '', button_link(app_url('modules/purchasing/cancellations.php'), 'Back', 'default'));
     layout_workspace_end();
     exit;
 }
@@ -31,7 +31,7 @@ if ($o['payment_status'] === 'verified') {
 card_close();
 echo '<div class="mt"></div>';
 staff_order_view($o, 'purchasing');
-foreach (['approve' => ['approved', 'Approve cancellation', 'danger', 'Stock goes back to inventory and the customer is notified.'], 'reject' => ['rejected', 'Decline request', 'primary', 'The customer is told why.']] as $k => [$dec, $label, $variant, $help]) {
+foreach (['approve' => ['approved', 'Approve cancellation', 'danger', 'Stock goes back to inventory and the customer is notified.'], 'reject' => ['rejected', 'Decline request', 'default', 'The customer is told why.']] as $k => [$dec, $label, $variant, $help]) {
     modal_open($k . '-modal', $label);
     echo '<input type="hidden" name="decision" value="' . $dec . '"><p class="small muted">' . e($help) . '</p>' . textarea_field('reason', 'Note to the customer', '', 'required minlength="3"');
     modal_close($label, $variant);

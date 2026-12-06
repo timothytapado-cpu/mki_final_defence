@@ -13,12 +13,12 @@ handle_post(function () use ($id) {
 $d = application_detail($id);
 layout_workspace_start('Application', 'admin');
 if (!$d) {
-    empty_state('Application not found', '', button_link(app_url('modules/admin/approvals.php'), 'Back', 'primary'));
+    empty_state('Application not found', '', button_link(app_url('modules/admin/approvals.php'), 'Back', 'default'));
     layout_workspace_end();
     exit;
 }
 $a = $d['application'];
-$actions = $a['status'] === 'pending' ? modal_button('approve-modal', 'Approve', 'primary') . modal_button('reject-modal', 'Reject', 'danger') : '';
+$actions = $a['status'] === 'pending' ? modal_button('approve-modal', 'Approve', 'success') . modal_button('reject-modal', 'Reject', 'danger') : '';
 page_header($a['business_name'], e($a['reference']) . ' ' . status_badge($a['status']), ['B2B Applications', $a['reference']], $actions);
 echo '<div class="two-col-wide"><div class="stack">';
 card_open('Business details');
@@ -48,7 +48,7 @@ echo '</div></div>';
 modal_open('approve-modal', 'Approve business');
 echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after the order)', '30', 'number', 'min="0" max="120" required')
     . textarea_field('reason', 'Note (optional)', 'Documents verified');
-modal_close('Approve and activate');
+modal_close('Approve and activate', 'success');
 modal_open('reject-modal', 'Reject application');
 echo '<input type="hidden" name="decision" value="rejected">' . textarea_field('reason', 'Reason (shown to the business)', '', 'required minlength="5" placeholder="e.g. Business permit is expired. Please upload a valid permit."');
 modal_close('Reject', 'danger');
