@@ -51,7 +51,7 @@ def use_case() -> None:
         "cancel": "Cancel order with reason\n(restore stock)",
         "revcan": "Review cancellation request",
         "inv": "Manage inventory\n(adjust stock, expiry dates)",
-        "prices": "Manage catalog prices",
+        "prices": "Create products, edit\nproduct records and prices",
         "verify": "Verify or reject payment",
         "void": "Void payment with reason",
         "refund": "Complete refund",
