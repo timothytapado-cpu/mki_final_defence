@@ -101,7 +101,7 @@ C:\xampp\php\php.exe tools\download_product_images.php
 
 - **Sign-in lockout:** 5 wrong passwords lock that account for 15 minutes. **Sessions** end after 12 hours.
 - **VAT:** 12%, added on top of the prices (as on the Top Tokyo Grocers store). B2B prices are always before VAT.
-- **Delivery:** flat PHP 80 for retail; free for retail orders of PHP 1,500 or more; B2B delivery is free.
+- **Delivery:** flat PHP 49 for retail; free for retail orders of PHP 999 or more; B2B delivery is free.
 - **Expired products** are hidden from the shop and refused at checkout.
 - **Rejected payment:** the customer can send a new reference and proof from the order page. If a prepaid order's payment stays rejected or missing for 24 hours, the order is cancelled automatically and its stock returns.
 - **Purchasing** can reject or cancel an order that is Pending, Confirmed, Preparing or Failed delivery (reason required; stock returns, unpaid payment voided, verified payment refunded by Finance).
@@ -121,7 +121,7 @@ api/gateway-webhook.php                              Signed payment-provider web
 includes/services/                                   Business rules (one file per area)
 includes/ui.php, layout.php, charts.php              Presentation helpers
 config/                                              Settings, database connection, auto-install
-database/                                            metro_kitchen_db.sql (41 tables), demo_data.sql, triggers.sql
+database/                                            metro_kitchen_db.sql (42 tables), demo_data.sql, triggers.sql
 storage/                                             Uploaded documents and proofs (never served directly)
 documentation/                                       Architecture and database notes
 ```

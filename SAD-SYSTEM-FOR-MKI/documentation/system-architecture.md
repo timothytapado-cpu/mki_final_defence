@@ -15,7 +15,7 @@ Every request goes through the same layers:
 | Business rules (services) | `includes/services/*.php` | Orders, payments, gateway, inventory, catalog, cart, partners, accounts, admin, reporting, storage |
 | Access control | `includes/auth.php`, `includes/permissions.php`, `includes/audit.php` | Sign-in, permissions with separation-of-duty rules, append-only audit trail |
 | Data access | `config/database.php` | One PDO connection, query helpers (`q`, `one`, `scalar`, `exec_sql`), transactions (`tx`) |
-| Database | MySQL `metro_kitchen_db` | 41 tables, the `order_totals` view, integrity triggers |
+| Database | MySQL `metro_kitchen_db` | 42 tables, the `order_totals` view, integrity triggers |
 
 Pages never contain SQL; they call service functions. `includes/bootstrap.php` loads everything and starts the session.
 

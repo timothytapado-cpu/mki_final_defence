@@ -139,17 +139,17 @@ foreach (catalog_all_offers('B2C') as $o) {
         break;
     }
 }
-t('TC-09', 'B2C order below PHP 1,500: VAT 12% added on top + PHP 80 delivery', function () use ($b2c, $cheap) {
+t('TC-09', 'B2C order below PHP 999: VAT 12% added on top + PHP 49 delivery', function () use ($b2c, $cheap) {
     $u = login_as($b2c);
     $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD');
     $o = order_row($r['order_id']);
     $sub = (float) $cheap['unit_price'] - (float) $cheap['unit_discount'];
-    $expect = round($sub + round($sub * 0.12, 2) + 80, 2);
-    return abs((float) $o['total'] - $expect) < 0.01 && (float) $o['delivery_fee'] === 80.0 ?: "total {$o['total']} expected {$expect}";
+    $expect = round($sub + round($sub * 0.12, 2) + 49, 2);
+    return abs((float) $o['total'] - $expect) < 0.01 && (float) $o['delivery_fee'] === 49.0 ?: "total {$o['total']} expected {$expect}";
 });
-t('TC-10', 'B2C order of PHP 1,500 or more ships free', function () use ($b2c, $cheap) {
+t('TC-10', 'B2C order of PHP 999 or more ships free', function () use ($b2c, $cheap) {
     $u = login_as($b2c);
-    $qty = (int) ceil(1500 / ((float) $cheap['unit_price'] - (float) $cheap['unit_discount']));
+    $qty = (int) ceil(999 / ((float) $cheap['unit_price'] - (float) $cheap['unit_discount']));
     $r = place($u, 'B2C', (int) $cheap['offer_id'], $qty, 'COD');
     return (float) order_row($r['order_id'])['delivery_fee'] === 0.0 ?: 'fee charged';
 });
@@ -565,6 +565,28 @@ t('TC-47', 'E-payment QR (QR Ph format) carries the receiving account, the exact
         && strpos($p, $acc['account_number']) !== false && substr($body, -4) === '6304' && substr($p, -4) === emv_crc16($body) && emv_crc16('123456789') === '29B1';
     $none = attempt(fn () => qr_payment_payload('COD', 100, 'X'));
     return ($ok && $none !== null) ?: $p;
+});
+
+t('TC-48', 'Simulated e-wallet: the QR link is signed (a changed amount is refused) and paying twice gives the same reference', function () {
+    $tok = wallet_token('GCASH', 512.50, 'CART-T-48');
+    $read = wallet_token_read($tok);
+    $forged = wallet_token_read(rtrim(strtr(base64_encode('GCASH|1.00|CART-T-48'), '+/', '-_'), '=') . substr($tok, strpos($tok, '.')));
+    $a = tx(fn () => wallet_pay($read));
+    $b = tx(fn () => wallet_pay($read));
+    $ok = $read && $read['amount'] === 512.5 && $forged === null && preg_match('/^\d{13}$/', $a['reference']) && $a['reference'] === $b['reference']
+        && strpos(wallet_link('GCASH', 512.50, 'CART-T-48', false), 'pay.php?t=') !== false;
+    return $ok ?: var_export([$read, $forged, $a['reference'] ?? null, $b['reference'] ?? null], true);
+});
+
+t('TC-49', 'Order paid on the simulated wallet: the provider confirms it automatically, but the payment still waits for Finance', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $sub = (float) $cheap['unit_price'] - (float) $cheap['unit_discount'];
+    $total = round($sub + round($sub * 0.12, 2) + 49, 2);
+    $sim = tx(fn () => wallet_pay(['method' => 'MAYA', 'amount' => $total, 'bill' => 'CART-T-49']));
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'MAYA', $sim['reference']);
+    $pay = one('SELECT p.payment_id, p.status, gt.provider_status FROM payments p JOIN gateway_transactions gt ON gt.payment_id = p.payment_id WHERE p.order_id = ?', [$r['order_id']]);
+    $linked = (int) scalar('SELECT payment_id FROM wallet_simulations WHERE sim_id = ?', [$sim['sim_id']]);
+    return ($pay['provider_status'] === 'succeeded' && $pay['status'] === 'pending' && $linked === (int) $pay['payment_id']) ?: var_export([$pay, $linked], true);
 });
 
 // ---------- Report ----------

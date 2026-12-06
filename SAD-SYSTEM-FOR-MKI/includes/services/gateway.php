@@ -15,6 +15,7 @@ function open_gateway_transaction(int $paymentId, string $methodCode, string $pa
     exec_sql("INSERT INTO gateway_transactions (payment_id, provider, external_reference, idempotency_key, provider_status)
               VALUES (?, ?, ?, ?, 'pending') ON DUPLICATE KEY UPDATE updated_at = updated_at",
         [$paymentId, $provider, $reference ?: null, $paymentNumber]);
+    wallet_link_payment($paymentId, $methodCode, $reference);
 }
 
 function gateway_sign(string $rawBody): string

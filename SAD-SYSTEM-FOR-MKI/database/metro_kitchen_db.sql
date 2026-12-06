@@ -470,6 +470,19 @@ CREATE TABLE gateway_events (
   FOREIGN KEY (gateway_transaction_id) REFERENCES gateway_transactions(gateway_transaction_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Demo only: payments made on the simulated e-wallet screen (pay.php), opened by scanning the payment QR code.
+CREATE TABLE wallet_simulations (
+  sim_id      BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  bill_ref    VARCHAR(40) NOT NULL,
+  method_code VARCHAR(40) NOT NULL,
+  amount      DECIMAL(15,2) NOT NULL,
+  reference   VARCHAR(30) NOT NULL UNIQUE,
+  payment_id  BIGINT NULL,
+  paid_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_wallet_bill (bill_ref, method_code, amount),
+  FOREIGN KEY (payment_id) REFERENCES payments(payment_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE payment_status_history (
   history_id       BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   payment_id       BIGINT NOT NULL,

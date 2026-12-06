@@ -4,7 +4,7 @@
 
 | File | Purpose |
 |---|---|
-| `database/metro_kitchen_db.sql` | Schema: 41 tables in 7 modules plus the `order_totals` view (InnoDB, utf8mb4) |
+| `database/metro_kitchen_db.sql` | Schema: 42 tables in 7 modules plus the `order_totals` view (InnoDB, utf8mb4) |
 | `database/demo_data.sql` | Demo data: the 7 demo accounts, the 52 Top Tokyo Grocers products with stock and expiration dates, settings, and one overdue B2B order (PO-2026-0001, Sakura Kitchen) to demonstrate the credit rule. |
 | `database/triggers.sql` | Append-only audit log, and inventory ledger checks |
 | `tools/convert_demo_data.php` | Regenerates `demo_data.sql` from the original PostgreSQL snapshot (command line only) |
@@ -44,7 +44,7 @@ The connection uses the Philippine time zone (+08:00).
   - `0` (the default, and what the demo uses): VAT is added on top of the subtotal. This follows the Top Tokyo Grocers store, whose prices are shown before VAT. B2B orders are always `0`.
   - `1`: VAT is already inside the B2C prices and is only shown as the included part.
   The B2C choice comes from the `vat` setting `retail_prices_include_vat` (currently `false`). The VAT rate is the `vat.rate` setting (12%).
-- Delivery fee: flat per channel (`delivery_fee` setting: B2C PHP 80, B2B free). B2C orders whose subtotal reaches `orders.free_delivery_threshold` (PHP 1,500) ship free.
+- Delivery fee: flat per channel (`delivery_fee` setting: B2C PHP 49, B2B free). B2C orders whose subtotal reaches `orders.free_delivery_threshold` (PHP 999) ship free. Lowered from PHP 80 / PHP 1,500 on 2026-12-07; older databases are updated once, automatically, if the Super Admin never changed the old values.
 - Order lines keep snapshots of the SKU, name, unit and price, so later price changes never alter past orders.
 - Triggers keep `audit_logs` append-only and keep only finished products in `finished_product_inventory`. (Raw materials were removed from the scope on 2026-12-07; older databases drop `raw_material_inventory` automatically.)
 
@@ -54,8 +54,8 @@ The connection uses the Philippine time zone (+08:00).
 |---|---|---|
 | `security` | `session_hours` 12, `max_login_attempts` 5, `password_min_length` 8 | Sign-in lockout (5 failed attempts in 15 minutes, counted from `audit_logs` `auth.login_failed`), session timeout |
 | `vat` | `rate` 0.12, `retail_prices_include_vat` false, company TIN | VAT on orders and receipts |
-| `delivery_fee` | B2C 80, B2B 0 | Flat delivery fee |
-| `orders` | `payment_window_hours` 24, `max_delivery_attempts` 3, `free_delivery_threshold` 1500 | Auto-cancel of unpaid or rejected prepaid orders, failed-delivery limit, free delivery |
+| `delivery_fee` | B2C 49, B2B 0 | Flat delivery fee |
+| `orders` | `payment_window_hours` 24, `max_delivery_attempts` 3, `free_delivery_threshold` 999 | Auto-cancel of unpaid or rejected prepaid orders, failed-delivery limit, free delivery |
 | `housekeeping` | `last_run` (Unix time) | When the time-based order rules last ran (at most once a minute, on page loads) |
 
 ## Order rules enforced in the service layer
@@ -73,3 +73,14 @@ The connection uses the Philippine time zone (+08:00).
 ## Compatibility
 
 Written for MariaDB 10.4+ (XAMPP) and MySQL 8. It avoids `RETURNING` and `LATERAL` joins, which older MariaDB versions do not support.
+
+## Simulated e-wallet (`wallet_simulations`, demo only)
+
+The payment QR code at checkout, on a rejected-payment page and in the B2B Pay dialog holds a signed link to `pay.php`. Scanning it with a phone camera (same Wi-Fi as the computer) opens a pretend GCash, Maya or bank screen. Tapping **Pay** adds a row here with a reference number in the app's format (GCash 13 digits, Maya and bank 12). The checkout page checks `api/wallet-status.php` every 3 seconds and fills in the reference. When the payment is saved with that reference, `payment_id` is filled in and the simulated provider confirms the gateway transaction (same path as the webhook). Finance still verifies the payment. No real money moves.
+
+| Column | Meaning |
+|---|---|
+| `bill_ref`, `method_code`, `amount` | The QR it was paid from (unique together, so paying twice returns the same receipt) |
+| `reference` | Reference number shown on the wallet receipt (unique) |
+| `payment_id` | The payment it was used for, once the order or payment is saved |
+| `paid_at` | When Pay was tapped |

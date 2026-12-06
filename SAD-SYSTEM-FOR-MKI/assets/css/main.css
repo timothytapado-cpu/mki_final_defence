@@ -519,3 +519,24 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
 .pay-qr-amount { font-size: 22px; font-weight: 800; }
 .pay-qr-steps { padding-left: 18px; margin: 0; }
 @media (max-width: 640px) { .pay-qr-box { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+
+/* Simulated e-wallet screen (pay.php), opened on a phone by scanning the payment QR code */
+.wallet-body { --wallet: #0b5fd8; background: #eef2f7; min-height: 100vh; margin: 0; }
+.wallet-body.wallet-maya { --wallet: #0f8a4f; }
+.wallet-body.wallet-bank { --wallet: #9f1239; }
+.wallet-screen { max-width: 440px; margin: 0 auto; min-height: 100vh; background: #f8fafc; }
+.wallet-top { background: var(--wallet); color: #fff; padding: 18px 20px 54px; display: flex; justify-content: space-between; align-items: center; }
+.wallet-name { font-size: 20px; font-weight: 800; letter-spacing: .3px; }
+.wallet-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; background: rgba(255,255,255,.2); padding: 4px 10px; border-radius: 999px; }
+.wallet-card { background: #fff; margin: -36px 16px 16px; border-radius: 16px; padding: 22px 20px; box-shadow: 0 6px 24px rgba(15,23,42,.08); display: grid; gap: 8px; text-align: center; }
+.wallet-card h1 { font-size: 18px; margin: 0; }
+.wallet-amount { font-size: 34px; font-weight: 800; margin: 10px 0 4px; color: var(--ink); }
+.wallet-rows { margin: 6px 0 10px; display: grid; gap: 6px; text-align: left; }
+.wallet-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.wallet-rows dt { color: var(--muted); }
+.wallet-rows dd { margin: 0; font-weight: 600; text-align: right; word-break: break-all; }
+.wallet-pay { width: 100%; padding: 14px; font-size: 16px; background: var(--wallet); border-color: var(--wallet); }
+.wallet-pay:hover { filter: brightness(.92); background: var(--wallet); }
+.wallet-check { width: 64px; height: 64px; border-radius: 50%; background: #dcfce7; color: #15803d; display: grid; place-items: center; margin: 0 auto; }
+.wallet-ref-label { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.wallet-ref { font-size: 24px; font-weight: 800; letter-spacing: 1px; margin: 0; font-variant-numeric: tabular-nums; }

@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 49 of 49 passed** (last run after the e-payment QR codes).
+**Result: 51 of 51 passed** (last run after the simulated e-wallet and the lower delivery fee).
 
 ## How to run the tests yourself
 
@@ -28,8 +28,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-06 | Session timeout | Use a session signed in 11 hours ago | customer | Still signed in | As expected | Pass |
 | TC-07 | Expired products | Set a product's expiration date to yesterday and open the shop | 4th product in the B2C catalog | Product hidden from list, category and detail pages | As expected | Pass |
 | TC-08 | Expired products | Check out a cart holding the expired product | customer, COD | Order refused: "… has expired … cannot be ordered" | As expected; cart shows an Expired badge | Pass |
-| TC-09 | VAT / delivery | B2C order below PHP 1,500 | 1 item, COD | Total = subtotal + 12% VAT + PHP 80 | As expected | Pass |
-| TC-10 | Free delivery | B2C order of PHP 1,500 or more | qty to reach PHP 1,500 | Delivery fee PHP 0 | As expected | Pass |
+| TC-09 | VAT / delivery | B2C order below PHP 999 | 1 item, COD | Total = subtotal + 12% VAT + PHP 49 | As expected | Pass |
+| TC-10 | Free delivery | B2C order of PHP 999 or more | qty to reach PHP 999 | Delivery fee PHP 0 | As expected | Pass |
 | TC-11 | Rejected payment | Finance rejects a GCash payment | ref GC-1111 | Payment Rejected, order stays Pending, customer notified | As expected | Pass |
 | TC-12 | Rejected payment | Customer resubmits the same reference | GC-1111 | Refused: "That reference was already rejected…" | As expected | Pass |
 | TC-13 | Rejected payment | Customer resubmits a new reference and proof | GC-2222 | New payment row with status Pending; old one kept as history | As expected | Pass |
@@ -68,6 +68,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-45 | Order Receipts | Group B2B unpaid, B2C cancelled, B2C paid orders | 3 orders | B2C group first (paid, then cancelled), then B2B | As expected | Pass |
 | TC-46 | Notifications | Delete one, delete read, delete all; try to delete another user's | 3 own + 1 other | Own ones deleted; the other user's stays | As expected | Pass |
 | TC-47 | E-payment QR | Build the GCash QR for ₱2,007.04 and order RT-2026-0009; ask for a COD QR | GCASH / COD | QR Ph text with account, amount 2007.04, PHP, order number and a valid CRC; COD refused | As expected | Pass |
+| TC-48 | Simulated e-wallet | Make a QR link for ₱512.50; change its amount; pay twice | GCASH | Changed link refused; one 13-digit reference, same on the second tap | As expected | Pass |
+| TC-49 | Simulated e-wallet | Pay the exact total on the Maya screen, then place the order with that reference | MAYA | Provider status Succeeded, payment still Pending for Finance, wallet row linked to the payment | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -87,7 +89,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "49 of 49 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "51 of 51 passed").
 
 ## Manual checks in the browser
 
@@ -105,7 +107,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-11 | Super Admin > User Management > a locked user | Open the user | Red "Sign-in is locked" notice and an Unlock sign-in button; after unlocking, the user signs in | Pass |
 | M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 39,703.99 of PHP 50,000 | Pass |
 | M-13 | B2B > Outstanding Balances | Click Pay, choose Bank transfer, enter a reference, attach a slip, Send payment | Row shows Pending verification / Waiting for Finance; Finance sees it in Payment Verification | Pass |
-| M-10 | Cart | Add items worth less than PHP 1,500 | "Add PHP X more for free delivery" hint | Pass |
+| M-10 | Cart | Add items worth less than PHP 999 | "Add PHP X more for free delivery" hint | Pass |
 | M-14 | Purchasing > Finished Products Inventory | Click the green Create product button, fill the form, Create product | Opens the new product page with "Product created with SKU FG-0NN"; a mistake (e.g. duplicate name) reopens the dialog with the error and the typed values | Pass |
 | M-15 | Purchasing > a finished product > Adjust stock | Choose Remove stock and type a quantity | Type switches to Manual adjustment; "On hand after saving" updates as you type; more than on hand is blocked | Pass |
 | M-16 | Purchasing > a finished product > Edit product record | Untick Active and save | Asks "Hide … from the B2C and B2B catalogs?"; after saving, an amber "inactive" notice shows | Pass |
@@ -125,6 +127,8 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-30 | Checkout | Choose GCash, then Maya, then Bank transfer, then Cash on delivery | A QR with the exact total appears for the chosen e-payment and changes with the method; none for COD. Scanning it (checked with a QR reader) gives the payment details | Pass |
 | M-31 | B2B > Outstanding Balances > Pay | Open the dialog; switch to Cheque | Bank-transfer QR for the balance and PO number; it hides for Cheque | Pass |
 | M-32 | Super Admin > System Settings > E-payment accounts | Change the bank to BDO and save | Saved and audited; the QR and account shown to customers use the new details | Pass |
+| M-33 | Checkout (phone) | Choose GCash, scan the QR with a phone camera, tap Pay | The GCash (simulation) screen shows the amount and a reference; within 3 seconds the checkout shows "Payment received" and fills in the reference | Pass |
+| M-34 | Checkout | Click "Can't scan? Open the payment screen on this computer" and pay there | Same result without a phone | Pass |
 
 ## Raw output of the last run
 
@@ -138,8 +142,8 @@ TC-05  PASS Session older than session_hours (12) is signed out
 TC-06  PASS Session within session_hours stays signed in
 TC-07  PASS Expired product is hidden from the shop
 TC-08  PASS Checkout refuses an expired product already in the cart
-TC-09  PASS B2C order below PHP 1,500: VAT 12% added on top + PHP 80 delivery
-TC-10  PASS B2C order of PHP 1,500 or more ships free
+TC-09  PASS B2C order below PHP 999: VAT 12% added on top + PHP 49 delivery
+TC-10  PASS B2C order of PHP 999 or more ships free
 TC-11  PASS Finance rejects a GCash payment; the order stays open with payment Rejected
 TC-12  PASS Customer cannot resubmit the same rejected reference
 TC-13  PASS Customer resubmits a new reference; a new payment goes back to Pending
@@ -178,6 +182,8 @@ TC-44  PASS GCash / Maya / bank transfer need the real reference: a screenshot a
 TC-45  PASS Order receipts are grouped by channel (B2C, then B2B) and by receipt type (official, not yet paid, cancelled)
 TC-46  PASS Notifications: delete one, delete read, delete all; nobody can delete another user's notification
 TC-47  PASS E-payment QR (QR Ph format) carries the receiving account, the exact amount and the order number, with a valid CRC
+TC-48  PASS Simulated e-wallet: the QR link is signed (a changed amount is refused) and paying twice gives the same reference
+TC-49  PASS Order paid on the simulated wallet: the provider confirms it automatically, but the payment still waits for Finance
 
-49 of 49 passed (database: metro_kitchen_test, 2026-12-07 01:26)
+51 of 51 passed (database: mki_t51, 2026-12-07 01:43)
 ```

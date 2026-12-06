@@ -298,3 +298,34 @@ document.addEventListener('change', (e) => {
   if (!e.target.matches || !e.target.matches('select[data-qr-select]')) return;
   e.target.closest('form').querySelectorAll('[data-qr-method]').forEach((box) => { box.hidden = box.dataset.qrMethod !== e.target.value; });
 });
+
+// Simulated e-wallet: while a payment QR is on screen, check every few seconds whether it was paid on the phone.
+// Once paid, show it and fill in the reference number (the customer can still change it).
+function pollWalletPayments() {
+  document.querySelectorAll('.pay-qr-box[data-wallet-status]:not([data-wallet-paid])').forEach((box) => {
+    if (box.hidden || box.offsetParent === null || box.dataset.walletBusy) return;
+    box.dataset.walletBusy = '1';
+    fetch(box.dataset.walletStatus, { credentials: 'same-origin', cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d || !d.paid) return;
+        box.dataset.walletPaid = '1';
+        const msg = box.querySelector('[data-wallet-msg]');
+        if (msg) {
+          msg.textContent = 'Payment received: ' + d.amount + ' via ' + d.method + ' (simulation). Reference No. ' + d.reference_display;
+          msg.hidden = false;
+        }
+        const input = box.closest('form') && box.closest('form').querySelector('[name=external_reference]');
+        if (input && input.value.trim() === '') {
+          input.value = d.reference;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => { delete box.dataset.walletBusy; });
+  });
+}
+if (document.querySelector('.pay-qr-box[data-wallet-status]')) {
+  pollWalletPayments();
+  setInterval(() => { if (!document.hidden) pollWalletPayments(); }, 3000);
+}
