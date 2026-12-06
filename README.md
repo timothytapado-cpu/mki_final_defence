@@ -95,6 +95,18 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **Marketing** is read-only and only ever sees aggregated figures, never customer names or contact details.
 - **GCash, Maya and bank transfers are simulated.** A provider confirmation (signed webhook) never verifies a payment by itself; Finance always verifies.
 - Prepaid orders cannot be dispatched until Finance verifies the payment.
+
+### Business rules (settings under Super Admin > System Settings)
+
+- **Sign-in lockout:** 5 wrong passwords lock that account for 15 minutes. **Sessions** end after 12 hours.
+- **VAT:** 12%, added on top of the prices (as on the Top Tokyo Grocers store). B2B prices are always before VAT.
+- **Delivery:** flat PHP 80 for retail; free for retail orders of PHP 1,500 or more; B2B delivery is free.
+- **Expired products** are hidden from the shop and refused at checkout.
+- **Rejected payment:** the customer can send a new reference and proof from the order page. If a prepaid order's payment stays rejected or missing for 24 hours, the order is cancelled automatically and its stock returns.
+- **Purchasing** can reject or cancel an order that is Pending, Confirmed or Failed delivery (reason required; stock returns, unpaid payment voided, verified payment refunded by Finance).
+- **3 failed deliveries** cancel the order automatically and return its stock.
+- **B2B credit limit:** set by the Super Admin per partner. A partner with an overdue order, or whose unpaid balance plus the new order would exceed the limit, cannot order.
+- Tests: `php tests/run_tests.php` (27 automated cases). Results are in `documentation/test-cases.md`.
 - These separation rules are enforced in code (`includes/permissions.php`): even the Super Admin cannot grant a forbidden permission, and every blocked attempt is written to the audit trail.
 
 ## Folder layout

@@ -93,6 +93,7 @@ CREATE TABLE business_profiles (
   updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   tin              VARCHAR(20) NULL,
   shipping_address TEXT NULL,
+  credit_limit     DECIMAL(15,2) NULL,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -186,3 +186,60 @@ function financial_report(string $from, string $to): array
         'monthly' => array_map(fn ($x) => ['label' => date('M Y', strtotime($x['m'] . '-01')), 'B2C' => (float) $x['b2c'], 'B2B' => (float) $x['b2b']], $monthly),
     ];
 }
+
+// ---------- Operations charts (Finance, Purchasing, Admin dashboards) ----------
+
+/** Unpaid balances by days past due. Due date = credit_due_on for B2B terms, otherwise the order date. */
+function receivables_aging(): array
+{
+    $rows = q("SELECT o.channel, t.total, DATEDIFF(CURDATE(), COALESCE(o.credit_due_on, DATE(o.submitted_at))) AS days_late
+                 FROM sales_orders o JOIN order_totals t ON t.order_id = o.order_id " . LATEST_PAYMENT_JOIN . "
+                WHERE o.status <> 'cancelled' AND (p.status IS NULL OR p.status <> 'verified')");
+    $buckets = ['Current' => [0, 0], '1–30 days' => [0, 0], '31–60 days' => [0, 0], '60+ days' => [0, 0]];
+    foreach ($rows as $r) {
+        $d = (int) $r['days_late'];
+        $k = $d <= 0 ? 'Current' : ($d <= 30 ? '1–30 days' : ($d <= 60 ? '31–60 days' : '60+ days'));
+        $buckets[$k][$r['channel'] === 'B2B' ? 1 : 0] += (float) $r['total'];
+    }
+    $out = [];
+    foreach ($buckets as $label => [$b2c, $b2b]) {
+        $out[] = ['label' => $label, 'B2C' => $b2c, 'B2B' => $b2b];
+    }
+    return $rows ? $out : [];
+}
+
+/** Delivery attempts that ended in the last $days days: delivered vs failed. */
+function delivery_outcomes(int $days = 90): array
+{
+    $r = one("SELECT COALESCE(SUM(outcome = 'delivered'), 0) AS delivered, COALESCE(SUM(outcome = 'failed'), 0) AS failed
+                FROM fulfillment_attempts WHERE outcome IN ('delivered','failed') AND ended_at >= NOW() - INTERVAL ? DAY", [$days]);
+    $total = (int) $r['delivered'] + (int) $r['failed'];
+    return ['delivered' => (int) $r['delivered'], 'failed' => (int) $r['failed'], 'total' => $total,
+        'success_rate' => $total ? round(100 * (int) $r['delivered'] / $total, 1) : null];
+}
+
+/** Products in stock grouped by how soon they expire. */
+function expiry_buckets(): array
+{
+    $r = one("SELECT COALESCE(SUM(expiration_date < CURDATE()), 0) AS expired,
+                     COALESCE(SUM(expiration_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY), 0) AS d30,
+                     COALESCE(SUM(expiration_date BETWEEN CURDATE() + INTERVAL 31 DAY AND CURDATE() + INTERVAL 60 DAY), 0) AS d60,
+                     COALESCE(SUM(expiration_date BETWEEN CURDATE() + INTERVAL 61 DAY AND CURDATE() + INTERVAL 90 DAY), 0) AS d90
+                FROM finished_product_inventory WHERE expiration_date IS NOT NULL AND stock_quantity > 0");
+    return [['label' => 'Expired', 'Products' => (int) $r['expired']], ['label' => 'Within 30 days', 'Products' => (int) $r['d30']],
+        ['label' => '31–60 days', 'Products' => (int) $r['d60']], ['label' => '61–90 days', 'Products' => (int) $r['d90']]];
+}
+
+/** How many orders reached each stage (from the status history), plus cancellations. */
+function order_status_funnel(int $days = 90): array
+{
+    $rows = q("SELECT h.to_status, COUNT(DISTINCT h.order_id) AS n FROM order_status_history h JOIN sales_orders o ON o.order_id = h.order_id
+                WHERE o.submitted_at >= NOW() - INTERVAL ? DAY GROUP BY h.to_status", [$days]);
+    $by = array_column($rows, 'n', 'to_status');
+    $out = [];
+    foreach (['pending' => 'Placed', 'confirmed' => 'Confirmed', 'preparing' => 'Preparing', 'dispatched' => 'Dispatched',
+                 'delivered' => 'Delivered', 'completed' => 'Completed (paid)', 'cancelled' => 'Cancelled'] as $status => $label) {
+        $out[] = [$label, (int) ($by[$status] ?? 0)];
+    }
+    return array_sum(array_column($out, 1)) ? $out : [];
+}

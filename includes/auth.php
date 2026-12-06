@@ -15,6 +15,11 @@ function current_user(bool $refresh = false): ?array
     $user = null;
     start_secure_session();
     $id = (int) ($_SESSION['user_id'] ?? 0);
+    if ($id > 0 && session_expired()) {
+        $_SESSION = ['flash' => [['message' => 'Your session expired. Please sign in again.', 'tone' => 'amber']]];
+        session_regenerate_id(true);
+        $id = 0;
+    }
     if ($id > 0) {
         $u = one("SELECT u.user_id, u.email, u.status, u.role_id, r.code AS role,
                          COALESCE(cp.full_name, bp.contact_name, SUBSTRING_INDEX(u.email, '@', 1)) AS display_name, bp.business_name
@@ -84,12 +89,39 @@ function sign_in_user(int $userId): void
     start_secure_session();
     session_regenerate_id(true);
     $_SESSION['user_id'] = $userId;
+    $_SESSION['login_at'] = time();
     current_user(true);
+}
+
+/** True once the signed-in session is older than security.session_hours. */
+function session_expired(): bool
+{
+    $hours = (float) (get_setting('security')['session_hours'] ?? 12);
+    $loginAt = (int) ($_SESSION['login_at'] ?? 0);
+    if ($loginAt === 0) {
+        $_SESSION['login_at'] = time();
+        return false;
+    }
+    return $hours > 0 && (time() - $loginAt) > $hours * 3600;
 }
 
 /** One sign-in for every role. */
 function authenticate(string $email, string $password): int
 {
+    $security = get_setting('security');
+    $maxAttempts = max(1, (int) ($security['max_login_attempts'] ?? 5));
+    $lockMinutes = max(1, (int) ($security['lockout_minutes'] ?? 15));
+    $recent = one("SELECT COUNT(*) AS n, MIN(created_at) AS first_at FROM audit_logs
+                    WHERE action = 'auth.login_failed' AND LOWER(entity_key) = LOWER(?)
+                      AND created_at > NOW() - INTERVAL ? MINUTE
+                      AND created_at > COALESCE((SELECT MAX(a.created_at) FROM audit_logs a JOIN users x ON x.user_id = a.actor_user_id
+                                                  WHERE a.action = 'auth.login' AND LOWER(x.email) = LOWER(?)), '1970-01-01')",
+        [$email, $lockMinutes, $email]);
+    if ((int) $recent['n'] >= $maxAttempts) {
+        $left = max(1, (int) ceil(($lockMinutes * 60 - (time() - strtotime($recent['first_at']))) / 60));
+        audit('auth.login_locked', 'users', $email, ['attempts' => (int) $recent['n']], 'denied');
+        fail(sprintf('Too many failed sign-in attempts. This account is locked for %d more minute%s.', $left, $left === 1 ? '' : 's'));
+    }
     $u = one('SELECT u.*, r.code AS role FROM users u JOIN roles r ON r.role_id = u.role_id WHERE LOWER(u.email) = LOWER(?)', [$email]);
     if (!$u || !verify_password($password, $u['password_hash'])) {
         audit('auth.login_failed', 'users', $email, ['portal' => 'single'], 'failure');

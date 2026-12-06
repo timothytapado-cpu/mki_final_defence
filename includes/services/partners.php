@@ -143,7 +143,7 @@ function application_detail(int $id): ?array
 }
 
 /** Super Admin approves or rejects a B2B registration. Approval activates the account and sets payment terms. */
-function review_application(int $id, string $decision, string $reason, int $dueDays): void
+function review_application(int $id, string $decision, string $reason, int $dueDays, ?float $creditLimit = null): void
 {
     $a = one(APPLICATIONS_SELECT . ' WHERE a.application_id = ? FOR UPDATE', [$id]);
     if (!$a) {
@@ -162,11 +162,23 @@ function review_application(int $id, string $decision, string $reason, int $dueD
         exec_sql("UPDATE business_payment_terms SET status = 'superseded' WHERE business_id = ? AND status = 'active'", [$a['business_id']]);
         exec_sql("INSERT INTO business_payment_terms (business_id, due_days, status, proposed_by, reviewed_by, reviewed_at, effective_at) VALUES (?, ?, 'active', ?, ?, NOW(), NOW())",
             [$a['business_id'], $dueDays, $by, $by]);
+        exec_sql('UPDATE business_profiles SET credit_limit = ? WHERE business_id = ?', [$creditLimit, $a['business_id']]);
         notify((int) $a['user_id'], 'Your business account is approved', "Welcome to the MKI partner network. Payment terms: {$dueDays} days after delivery.", 'b2b:index');
     } else {
         notify((int) $a['user_id'], 'Your business application was not approved', $reason, 'b2b:status');
     }
     audit("business.application_{$decision}", 'business_applications', $a['reference'], ['reason' => $reason, 'dueDays' => $dueDays]);
+}
+
+/** Super Admin sets (or clears, with null) a partner's credit limit. */
+function set_credit_limit(int $businessId, ?float $limit): void
+{
+    if ($limit !== null && ($limit < 0 || $limit > 100000000)) {
+        fail('Enter a credit limit between 0 and 100,000,000, or leave it blank for no limit.');
+    }
+    $old = scalar('SELECT credit_limit FROM business_profiles WHERE business_id = ? FOR UPDATE', [$businessId]);
+    exec_sql('UPDATE business_profiles SET credit_limit = ?, updated_at = NOW() WHERE business_id = ?', [$limit, $businessId]);
+    audit('business.credit_limit_changed', 'business_profiles', $businessId, ['from' => $old, 'to' => $limit]);
 }
 
 /** A partner's own account and application status (works while pending or rejected). */

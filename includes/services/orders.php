@@ -8,11 +8,11 @@ const ORDER_FLOW = ['pending', 'confirmed', 'preparing', 'dispatched', 'delivere
 
 /** Which status Purchasing may move an order to from its current status. */
 const PURCHASING_TRANSITIONS = [
-    'pending' => ['confirmed'],
-    'confirmed' => ['preparing'],
+    'pending' => ['confirmed', 'cancelled'],
+    'confirmed' => ['preparing', 'cancelled'],
     'preparing' => ['dispatched'],
     'dispatched' => ['delivered', 'failed_delivery'],
-    'failed_delivery' => ['dispatched'],
+    'failed_delivery' => ['dispatched', 'cancelled'],
 ];
 
 const CANCELLABLE = ['pending', 'confirmed', 'preparing'];
@@ -46,13 +46,15 @@ function place_order(int $userId, string $channel, array $input): array
 {
     $cartId = (int) scalar('SELECT cart_id FROM carts WHERE user_id = ?', [$userId]);
     $lines = $cartId ? q("SELECT ci.quantity, o.offer_id, o.channel, o.unit_price, o.unit_discount, o.min_order_qty, o.is_active AS offer_active,
-                                 su.base_quantity, uom.name AS unit_name, v.variant_id, v.sku, v.variant_key, i.name, i.item_type
+                                 su.base_quantity, uom.name AS unit_name, v.variant_id, v.sku, v.variant_key, i.name, i.item_type,
+                                 fpi.expiration_date
                             FROM cart_items ci
                             JOIN catalog_offers o ON o.offer_id = ci.offer_id
                             JOIN item_selling_units su ON su.selling_unit_id = o.selling_unit_id
                             JOIN units_of_measure uom ON uom.unit_id = su.unit_id
                             JOIN item_variants v ON v.variant_id = su.variant_id
                             JOIN items i ON i.item_id = v.item_id
+                            LEFT JOIN finished_product_inventory fpi ON fpi.variant_id = v.variant_id
                            WHERE ci.cart_id = ? ORDER BY ci.cart_item_id", [$cartId]) : [];
     if (!$lines) {
         fail('Your cart is empty.');
@@ -67,6 +69,9 @@ function place_order(int $userId, string $channel, array $input): array
         if ($l['item_type'] !== 'finished_product') {
             fail('Raw materials cannot be ordered.');
         }
+        if (!empty($l['expiration_date']) && $l['expiration_date'] < date('Y-m-d')) {
+            fail("{$l['name']} has expired (best before " . date('M j, Y', strtotime($l['expiration_date'])) . ') and cannot be ordered. Please remove it from your cart.');
+        }
         if ((float) $l['quantity'] < (float) $l['min_order_qty']) {
             fail("{$l['name']}: minimum order is " . qty($l['min_order_qty']) . " {$l['unit_name']}.");
         }
@@ -80,6 +85,17 @@ function place_order(int $userId, string $channel, array $input): array
     $reference = trim((string) ($input['external_reference'] ?? ''));
     if ($policy === 'prepaid' && $reference === '') {
         fail('Enter the reference number of your payment.');
+    }
+
+    $subtotal = 0.0;
+    foreach ($lines as $l) {
+        $subtotal += (float) $l['quantity'] * ((float) $l['unit_price'] - (float) $l['unit_discount']);
+    }
+    if ($channel === 'B2B') {
+        $credit = b2b_credit_status($userId);
+        if ($credit['overdue_count'] > 0) {
+            fail("Your account has {$credit['overdue_count']} overdue order(s). Please settle them before placing a new order.");
+        }
     }
 
     $orderNumber = next_number('sales_orders', 'order_number', $channel === 'B2B' ? 'PO' : 'RT');
@@ -98,7 +114,7 @@ function place_order(int $userId, string $channel, array $input): array
                                         delivery_fee, vat_rate, submitted_at, credit_due_on, updated_at, prices_include_vat)
               VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, NOW(), ?, NOW(), ?)",
         [$orderNumber, $userId, $channel, $termId, $policy, $input['billing_name'], $input['delivery_address'] ?? null,
-            delivery_fee($channel), vat_rate(), $creditDue, prices_include_vat($channel) ? 1 : 0]);
+            delivery_fee($channel, $subtotal), vat_rate(), $creditDue, prices_include_vat($channel) ? 1 : 0]);
     $orderId = last_id();
 
     foreach ($lines as $l) {
@@ -121,6 +137,10 @@ function place_order(int $userId, string $channel, array $input): array
         [$orderId, $input['address_id'] ?: null, $input['recipient_name'] ?: $input['billing_name'], $input['recipient_phone'] ?: null, $input['delivery_address'] ?? null]);
 
     $total = (float) scalar('SELECT total FROM order_totals WHERE order_id = ?', [$orderId]);
+    if ($channel === 'B2B' && $credit['limit'] !== null && $credit['outstanding'] + $total > $credit['limit'] + 0.005) {
+        fail('This order (' . money($total) . ') would exceed your credit limit of ' . money($credit['limit']) . '. Outstanding balance: '
+            . money($credit['outstanding']) . '; available credit: ' . money(max(0, $credit['limit'] - $credit['outstanding'])) . '.');
+    }
     $paymentNumber = next_number('payments', 'payment_number', 'TXN');
     $pStatus = $policy === 'prepaid' ? 'pending' : 'awaiting';
     exec_sql('INSERT INTO payments (order_id, method_id, payment_number, amount, external_reference, proof_object_key, status, recorded_by)
@@ -178,6 +198,113 @@ function restore_stock(int $orderId, string $type, string $reason, ?int $by): vo
     }
 }
 
+/**
+ * Cancels an order: status + history, stock back to inventory, open payment voided,
+ * or a pending refund recorded when the payment was already verified (Finance completes it).
+ */
+function cancel_order(int $orderId, string $reason, string $restoreType, ?int $cancellationId = null): void
+{
+    $o = set_order_status($orderId, 'cancelled', $reason);
+    $by = empty($GLOBALS['audit_as_system']) ? (current_user()['id'] ?? null) : null;
+    exec_sql("UPDATE order_fulfillments SET status = 'cancelled', updated_at = NOW() WHERE order_id = ?", [$orderId]);
+    restore_stock($orderId, $restoreType, "Cancelled {$o['order_number']}", $by);
+    $pay = one('SELECT payment_id, status, amount FROM payments WHERE order_id = ? ORDER BY payment_id DESC LIMIT 1', [$orderId]);
+    if ($pay && in_array($pay['status'], ['awaiting', 'pending', 'rejected'], true)) {
+        exec_sql("UPDATE payments SET status = 'voided', updated_at = NOW() WHERE payment_id = ?", [$pay['payment_id']]);
+        insert_payment_history((int) $pay['payment_id'], $pay['status'], 'voided', 'Order cancelled before payment', $by);
+    } elseif ($pay && $pay['status'] === 'verified') {
+        exec_sql("INSERT INTO refunds (payment_id, cancellation_id, amount, status, reason, recorded_by) VALUES (?, ?, ?, 'pending', 'Order cancelled after payment', ?)",
+            [$pay['payment_id'], $cancellationId, $pay['amount'], $by]);
+    }
+}
+
+/**
+ * Prepaid orders whose payment was rejected (or never submitted) and not fixed within
+ * orders.payment_window_hours are cancelled and their stock restored. Payments still
+ * waiting for Finance (pending) are never auto-cancelled.
+ */
+function auto_cancel_unpaid_orders(): int
+{
+    $hours = max(1, (int) order_settings()['payment_window_hours']);
+    $stale = q("SELECT o.order_id, o.order_number, p.status AS payment_status FROM sales_orders o " . LATEST_PAYMENT_JOIN . "
+                 WHERE o.status IN ('pending','confirmed') AND o.payment_policy = 'prepaid'
+                   AND p.status IN ('rejected','awaiting') AND p.updated_at < NOW() - INTERVAL ? HOUR", [$hours]);
+    $prev = $GLOBALS['audit_as_system'] ?? false;
+    $GLOBALS['audit_as_system'] = true;
+    try {
+        foreach ($stale as $o) {
+            $why = $o['payment_status'] === 'rejected' ? 'payment was rejected and not resubmitted' : 'no payment was received';
+            cancel_order((int) $o['order_id'], "Cancelled automatically: {$why} within {$hours} hours", 'cancellation_restore');
+        }
+    } finally {
+        $GLOBALS['audit_as_system'] = $prev;
+    }
+    return count($stale);
+}
+
+/** Runs the time-based order rules at most once a minute (on page loads; XAMPP has no cron). */
+function run_order_housekeeping(): void
+{
+    try {
+        if (!scalar("SELECT GET_LOCK('mki_housekeeping', 0)")) {
+            return;
+        }
+        $last = get_setting('housekeeping')['last_run'] ?? 0;
+        if (time() - (int) $last >= 60) {
+            tx(function () {
+                exec_sql("INSERT INTO system_settings (setting_key, setting_value) VALUES ('housekeeping', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()",
+                    [json_encode(['last_run' => time()])]);
+                auto_cancel_unpaid_orders();
+            });
+        }
+        scalar("SELECT RELEASE_LOCK('mki_housekeeping')");
+    } catch (Throwable $e) {
+        error_log('Order housekeeping failed: ' . $e->getMessage());
+    }
+}
+
+/** B2B credit: limit (NULL = none), unpaid balance of open orders, and orders past their due date. */
+function b2b_credit_status(int $userId): array
+{
+    $limit = scalar('SELECT credit_limit FROM business_profiles WHERE user_id = ?', [$userId]);
+    $row = one("SELECT COALESCE(SUM(t.total), 0) AS outstanding,
+                       COALESCE(SUM(o.credit_due_on IS NOT NULL AND o.credit_due_on < CURDATE()), 0) AS overdue_count
+                  FROM sales_orders o JOIN order_totals t ON t.order_id = o.order_id " . LATEST_PAYMENT_JOIN . "
+                 WHERE o.user_id = ? AND o.channel = 'B2B' AND o.status <> 'cancelled' AND (p.status IS NULL OR p.status <> 'verified')", [$userId]);
+    return ['limit' => $limit === null ? null : (float) $limit, 'outstanding' => (float) $row['outstanding'], 'overdue_count' => (int) $row['overdue_count']];
+}
+
+/** Customer sends a new reference (and proof) after Finance rejected the payment. */
+function resubmit_payment(array $user, int $orderId, string $reference, ?string $proofKey): void
+{
+    $o = lock_order($orderId);
+    if (!$o || (int) $o['user_id'] !== (int) $user['id']) {
+        fail('Order not found.');
+    }
+    if ($o['status'] === 'cancelled') {
+        fail('This order was cancelled.');
+    }
+    $pay = one('SELECT * FROM payments WHERE order_id = ? ORDER BY payment_id DESC LIMIT 1 FOR UPDATE', [$orderId]);
+    if (!$pay || !in_array($pay['status'], ['rejected', 'awaiting'], true) || $o['payment_policy'] !== 'prepaid') {
+        fail('This order has no payment waiting for a new reference.');
+    }
+    if ($reference === '' || mb_strlen($reference) > 100) {
+        fail('Enter the reference number of your payment.');
+    }
+    if ($pay['external_reference'] !== null && strcasecmp($pay['external_reference'], $reference) === 0) {
+        fail('That reference was already rejected. Enter the reference of a new or corrected payment.');
+    }
+    $method = one('SELECT code FROM payment_methods WHERE method_id = ?', [$pay['method_id']]);
+    $n = next_number('payments', 'payment_number', 'TXN');
+    exec_sql("INSERT INTO payments (order_id, method_id, payment_number, amount, external_reference, proof_object_key, status, recorded_by)
+              VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)", [$orderId, $pay['method_id'], $n, $pay['amount'], $reference, $proofKey, $user['id']]);
+    $newId = last_id();
+    insert_payment_history($newId, null, 'pending', "Resubmitted by customer after {$pay['payment_number']} was {$pay['status']}", $user['id']);
+    open_gateway_transaction($newId, $method['code'], $n, $reference);
+    audit('payment.resubmitted', 'payments', $n, ['order' => $o['order_number'], 'previous' => $pay['payment_number']]);
+    notify((int) $user['id'], "Payment for {$o['order_number']} resubmitted", 'Finance will verify your new payment reference shortly.', "order:{$orderId}");
+}
+
 function lock_order(int $orderId): ?array
 {
     return one('SELECT o.*, (SELECT status FROM payments WHERE order_id = o.order_id ORDER BY payment_id DESC LIMIT 1) AS payment_status
@@ -231,6 +358,13 @@ function advance_order(int $orderId, string $to, string $reason = ''): void
     if ($to === 'failed_delivery' && $reason === '') {
         fail('Record why the delivery failed.');
     }
+    if ($to === 'cancelled') {
+        if (mb_strlen(trim($reason)) < 5) {
+            fail('Give the reason for cancelling this order.');
+        }
+        cancel_order($orderId, 'Cancelled by Purchasing: ' . trim($reason), 'cancellation_restore');
+        return;
+    }
     $fulfillmentId = (int) scalar('SELECT fulfillment_id FROM order_fulfillments WHERE order_id = ?', [$orderId]);
     if ($to === 'dispatched') {
         $n = (int) scalar('SELECT COALESCE(MAX(attempt_no), 0) + 1 FROM fulfillment_attempts WHERE fulfillment_id = ?', [$fulfillmentId]);
@@ -245,6 +379,13 @@ function advance_order(int $orderId, string $to, string $reason = ''): void
         }
     }
     set_order_status($orderId, $to, $reason ?: null);
+    if ($to === 'failed_delivery') {
+        $max = max(1, (int) order_settings()['max_delivery_attempts']);
+        $failed = (int) scalar("SELECT COUNT(*) FROM fulfillment_attempts WHERE fulfillment_id = ? AND outcome = 'failed'", [$fulfillmentId]);
+        if ($failed >= $max) {
+            cancel_order($orderId, "Cancelled automatically after {$failed} failed delivery attempts", 'failed_delivery_restore');
+        }
+    }
     if ($to === 'delivered') {
         exec_sql('INSERT IGNORE INTO invoices (order_id, invoice_number) VALUES (?, ?)', [$orderId, 'DR-' . $o['order_number']]);
         maybe_complete($orderId);
@@ -358,17 +499,7 @@ function review_cancellation(int $id, string $decision, string $reason): void
         if (!in_array($cr['order_status'], CANCELLABLE, true)) {
             fail('Order already dispatched; it can no longer be cancelled.');
         }
-        set_order_status($orderId, 'cancelled', "Cancellation approved: {$reason}");
-        restore_stock($orderId, 'cancellation_restore', "Cancelled {$cr['order_number']}", $by);
-        $pay = one('SELECT payment_id, status, amount FROM payments WHERE order_id = ? ORDER BY payment_id DESC LIMIT 1', [$orderId]);
-        if ($pay && in_array($pay['status'], ['awaiting', 'pending'], true)) {
-            exec_sql("UPDATE payments SET status = 'voided', updated_at = NOW() WHERE payment_id = ?", [$pay['payment_id']]);
-            insert_payment_history((int) $pay['payment_id'], $pay['status'], 'voided', 'Order cancelled before payment', $by);
-        } elseif ($pay && $pay['status'] === 'verified') {
-            // Finance completes the refund; Purchasing only records that one is owed.
-            exec_sql("INSERT INTO refunds (payment_id, cancellation_id, amount, status, reason, recorded_by) VALUES (?, ?, ?, 'pending', 'Order cancelled after payment', ?)",
-                [$pay['payment_id'], $id, $pay['amount'], $by]);
-        }
+        cancel_order($orderId, "Cancellation approved: {$reason}", 'cancellation_restore', $id);
     } else {
         notify((int) $cr['user_id'], "Cancellation for {$cr['order_number']} declined", $reason, "order:{$orderId}");
     }

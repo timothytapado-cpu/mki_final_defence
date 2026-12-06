@@ -1,0 +1,317 @@
+<?php
+/**
+ * Business-rule tests (documentation/test-cases.md lists the same cases).
+ *
+ * Run from the project folder:   php tests/run_tests.php
+ * It builds its own database (default name: metro_kitchen_test) so the demo database is never touched.
+ * Drop that database afterwards if you like: mysql -u root -e "DROP DATABASE metro_kitchen_test;"
+ * Windows / XAMPP:  C:\xamppwebdev\php\php.exe tests\run_tests.php
+ */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+if (!getenv('DB_NAME')) {
+    putenv('DB_NAME=metro_kitchen_test');
+}
+error_reporting(E_ALL & ~E_WARNING & ~E_NOTICE);
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+require dirname(__DIR__) . '/includes/bootstrap.php';
+error_reporting(E_ALL);
+
+$results = [];
+
+function t(string $id, string $title, callable $fn): void
+{
+    global $results;
+    try {
+        $actual = $fn();
+        $results[] = [$id, $title, $actual === true ? 'PASS' : 'FAIL', $actual === true ? '' : (string) $actual];
+    } catch (Throwable $e) {
+        $results[] = [$id, $title, 'FAIL', get_class($e) . ': ' . $e->getMessage()];
+    }
+}
+
+/** Run one action like a page does (inside a transaction). Returns the error message, or null when it succeeded. */
+function attempt(callable $fn): ?string
+{
+    try {
+        tx($fn);
+        return null;
+    } catch (AppError $e) {
+        return $e->getMessage();
+    }
+}
+
+function login_as(string $email): array
+{
+    $_SESSION = [];
+    sign_in_user((int) scalar('SELECT user_id FROM users WHERE email = ?', [$email]));
+    return current_user(true);
+}
+
+function offer_for(string $channel, int $skip = 0): array
+{
+    return catalog_all_offers($channel)[$skip];
+}
+
+function order_row(int $id): array
+{
+    return one('SELECT o.*, t.total, t.subtotal, t.vat_amount, (SELECT status FROM payments WHERE order_id = o.order_id ORDER BY payment_id DESC LIMIT 1) AS payment_status
+                  FROM sales_orders o JOIN order_totals t ON t.order_id = o.order_id WHERE o.order_id = ?', [$id]);
+}
+
+function stock_of(int $variantId): float
+{
+    return (float) scalar('SELECT stock_quantity FROM finished_product_inventory WHERE variant_id = ?', [$variantId]);
+}
+
+function place(array $user, string $channel, int $offerId, float $qty, string $method, string $ref = ''): array
+{
+    exec_sql('DELETE FROM cart_items WHERE cart_id = ?', [cart_id_for($user['id'])]);
+    cart_add($user['id'], $channel, $offerId, $qty);
+    return tx(fn () => checkout($user, $channel, ['method_code' => $method, 'external_reference' => $ref, 'address_id' => null,
+        'recipient_name' => 'Test Recipient', 'recipient_phone' => '09170000000', 'delivery_address' => '1 Test St., Quezon City']));
+}
+
+$b2c = 'customer@demo.mki.ph';
+$b2b = 'partner@demo.mki.ph';
+
+// ---------- Authentication ----------
+t('TC-01', 'Valid email and password signs in', function () use ($b2c) {
+    return attempt(fn () => authenticate($b2c, 'Mki@2026!')) === null ?: 'sign-in refused';
+});
+t('TC-02', 'Wrong password is refused', function () use ($b2c) {
+    $e = attempt(fn () => authenticate($b2c, 'wrong'));
+    return $e === 'Incorrect email or password.' ?: "got: {$e}";
+});
+t('TC-03', 'Account locks after max_login_attempts (5) failures, even with the right password', function () {
+    $email = 'finance@mki.ph';
+    for ($i = 0; $i < 5; $i++) {
+        attempt(fn () => authenticate($email, 'wrong-' . $i));
+    }
+    $e = attempt(fn () => authenticate($email, 'Mki@2026!'));
+    return ($e !== null && strpos($e, 'locked') !== false) ?: "got: " . var_export($e, true);
+});
+t('TC-04', 'Lock is per account: other accounts still sign in', function () {
+    return attempt(fn () => authenticate('purchasing@mki.ph', 'Mki@2026!')) === null ?: 'other account locked';
+});
+t('TC-04b', 'Lock lifts after 15 minutes (database clock moved forward 16 minutes)', function () {
+    exec_sql('SET timestamp = UNIX_TIMESTAMP() + 16 * 60'); // audit_logs is append-only, so move the clock instead
+    $e = attempt(fn () => authenticate('finance@mki.ph', 'Mki@2026!'));
+    exec_sql('SET timestamp = DEFAULT');
+    return $e === null ?: "still locked: {$e}";
+});
+t('TC-05', 'Session older than session_hours (12) is signed out', function () use ($b2c) {
+    login_as($b2c);
+    $_SESSION['login_at'] = time() - 13 * 3600;
+    return current_user(true) === null ?: 'user still signed in';
+});
+t('TC-06', 'Session within session_hours stays signed in', function () use ($b2c) {
+    login_as($b2c);
+    $_SESSION['login_at'] = time() - 11 * 3600;
+    return current_user(true) !== null ?: 'user was signed out';
+});
+
+// ---------- Expired products ----------
+$expiredOffer = offer_for('B2C', 3);
+t('TC-07', 'Expired product is hidden from the shop', function () use ($expiredOffer) {
+    exec_sql('UPDATE finished_product_inventory SET expiration_date = CURDATE() - INTERVAL 1 DAY WHERE variant_id = ?', [$expiredOffer['variant_id']]);
+    $ids = array_column(catalog_all_offers('B2C'), 'offer_id');
+    return !in_array($expiredOffer['offer_id'], $ids) && catalog_offer('B2C', (int) $expiredOffer['offer_id']) === null ?: 'still listed';
+});
+t('TC-08', 'Checkout refuses an expired product already in the cart', function () use ($b2c, $expiredOffer) {
+    $u = login_as($b2c);
+    exec_sql('DELETE FROM cart_items WHERE cart_id = ?', [cart_id_for($u['id'])]);
+    exec_sql('INSERT INTO cart_items (cart_id, offer_id, quantity) VALUES (?, ?, 1)', [cart_id_for($u['id']), $expiredOffer['offer_id']]);
+    $e = attempt(fn () => checkout($u, 'B2C', ['method_code' => 'COD', 'external_reference' => '', 'address_id' => null, 'recipient_name' => 'X',
+        'recipient_phone' => '0917', 'delivery_address' => '1 Test St., Quezon City']));
+    exec_sql('UPDATE finished_product_inventory SET expiration_date = CURDATE() + INTERVAL 90 DAY WHERE variant_id = ?', [$expiredOffer['variant_id']]);
+    return ($e !== null && strpos($e, 'expired') !== false) ?: 'got: ' . var_export($e, true);
+});
+
+// ---------- VAT and delivery fee ----------
+$cheap = null;
+foreach (catalog_all_offers('B2C') as $o) {
+    if ((float) $o['unit_price'] < 500 && (float) $o['available_units'] > 50) {
+        $cheap = $o;
+        break;
+    }
+}
+t('TC-09', 'B2C order below PHP 1,500: VAT 12% added on top + PHP 80 delivery', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD');
+    $o = order_row($r['order_id']);
+    $sub = (float) $cheap['unit_price'] - (float) $cheap['unit_discount'];
+    $expect = round($sub + round($sub * 0.12, 2) + 80, 2);
+    return abs((float) $o['total'] - $expect) < 0.01 && (float) $o['delivery_fee'] === 80.0 ?: "total {$o['total']} expected {$expect}";
+});
+t('TC-10', 'B2C order of PHP 1,500 or more ships free', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $qty = (int) ceil(1500 / ((float) $cheap['unit_price'] - (float) $cheap['unit_discount']));
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], $qty, 'COD');
+    return (float) order_row($r['order_id'])['delivery_fee'] === 0.0 ?: 'fee charged';
+});
+
+// ---------- Rejected payments ----------
+$state = [];
+t('TC-11', 'Finance rejects a GCash payment; the order stays open with payment Rejected', function () use ($b2c, $cheap, &$state) {
+    $u = login_as($b2c);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 2, 'GCASH', 'GC-1111');
+    $state['order'] = $r['order_id'];
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$r['order_id']]);
+    $e = attempt(fn () => reject_payment($pid, 'Reference not found in GCash'));
+    return $e === null && order_row($r['order_id'])['payment_status'] === 'rejected' ?: "got: {$e}";
+});
+t('TC-12', 'Customer cannot resubmit the same rejected reference', function () use ($b2c, &$state) {
+    $u = login_as($b2c);
+    $e = attempt(fn () => resubmit_payment($u, $state['order'], 'GC-1111', null));
+    return ($e !== null && strpos($e, 'already rejected') !== false) ?: 'got: ' . var_export($e, true);
+});
+t('TC-13', 'Customer resubmits a new reference; a new payment goes back to Pending', function () use ($b2c, &$state) {
+    $u = login_as($b2c);
+    $e = attempt(fn () => resubmit_payment($u, $state['order'], 'GC-2222', null));
+    $n = (int) scalar('SELECT COUNT(*) FROM payments WHERE order_id = ?', [$state['order']]);
+    return $e === null && order_row($state['order'])['payment_status'] === 'pending' && $n === 2 ?: "got: {$e}, payments {$n}";
+});
+t('TC-14', 'Another customer cannot resubmit on this order', function () use (&$state) {
+    $u = login_as('partner@demo.mki.ph');
+    $e = attempt(fn () => resubmit_payment($u, $state['order'], 'GC-3333', null));
+    return $e === 'Order not found.' ?: 'got: ' . var_export($e, true);
+});
+t('TC-15', 'Pending payment older than 24 h is NOT auto-cancelled (waiting for Finance)', function () use (&$state) {
+    exec_sql('UPDATE payments SET updated_at = NOW() - INTERVAL 30 HOUR WHERE order_id = ?', [$state['order']]);
+    tx(fn () => auto_cancel_unpaid_orders());
+    return order_row($state['order'])['status'] === 'pending' ?: 'order was cancelled';
+});
+t('TC-16', 'Rejected payment not fixed within 24 h: order auto-cancelled, stock restored, payment voided', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $before = stock_of((int) $cheap['variant_id']);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 3, 'MAYA', 'MY-1');
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$r['order_id']]);
+    attempt(fn () => reject_payment($pid, 'Amount does not match'));
+    exec_sql('UPDATE payments SET updated_at = NOW() - INTERVAL 25 HOUR WHERE payment_id = ?', [$pid]);
+    $n = tx(fn () => auto_cancel_unpaid_orders());
+    $o = order_row($r['order_id']);
+    $mv = scalar("SELECT COUNT(*) FROM stock_movements m JOIN sales_order_items i ON i.order_item_id = m.order_item_id WHERE i.order_id = ? AND m.movement_type = 'cancellation_restore'", [$r['order_id']]);
+    return $o['status'] === 'cancelled' && $o['payment_status'] === 'voided' && abs(stock_of((int) $cheap['variant_id']) - $before) < 0.001 && $mv == 1 && $n >= 1
+        ?: "status {$o['status']}, payment {$o['payment_status']}, stock " . stock_of((int) $cheap['variant_id']) . " vs {$before}";
+});
+
+// ---------- Purchasing cancel / reject ----------
+t('TC-17', 'Purchasing cannot cancel without a reason', function () use ($b2c, $cheap, &$state) {
+    $u = login_as($b2c);
+    $state['p'] = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
+    login_as('purchasing@mki.ph');
+    $e = attempt(fn () => advance_order($state['p'], 'cancelled', ''));
+    return $e !== null ?: 'cancelled without reason';
+});
+t('TC-18', 'Purchasing rejects a pending order: cancelled, stock restored, COD payment voided', function () use ($cheap, &$state) {
+    login_as('purchasing@mki.ph');
+    $before = stock_of((int) $cheap['variant_id']);
+    $e = attempt(fn () => advance_order($state['p'], 'cancelled', 'Customer unreachable for confirmation'));
+    $o = order_row($state['p']);
+    return $e === null && $o['status'] === 'cancelled' && $o['payment_status'] === 'voided' && stock_of((int) $cheap['variant_id']) > $before ?: "got: {$e} / {$o['status']}";
+});
+t('TC-19', 'Purchasing cannot cancel an order that is being prepared', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $id = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
+    login_as('purchasing@mki.ph');
+    attempt(fn () => advance_order($id, 'confirmed'));
+    attempt(fn () => advance_order($id, 'preparing'));
+    $e = attempt(fn () => advance_order($id, 'cancelled', 'Changed mind'));
+    return $e !== null ?: 'cancelled while preparing';
+});
+t('TC-20', 'Cancelling after Finance verified the payment records a pending refund', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $r = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'GCASH', 'GC-REF-9');
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$r['order_id']]);
+    attempt(fn () => verify_payment($pid, $r['total'], 'GC-REF-9', 'OK'));
+    login_as('purchasing@mki.ph');
+    attempt(fn () => advance_order($r['order_id'], 'confirmed'));
+    $e = attempt(fn () => advance_order($r['order_id'], 'cancelled', 'Item damaged in warehouse'));
+    $refund = scalar("SELECT COUNT(*) FROM refunds WHERE payment_id = ? AND status = 'pending'", [$pid]);
+    return $e === null && $refund == 1 ?: "got: {$e}, refunds {$refund}";
+});
+
+// ---------- Failed deliveries ----------
+t('TC-21', 'Third failed delivery cancels the order and restores stock (failed_delivery_restore)', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $before = stock_of((int) $cheap['variant_id']);
+    $id = place($u, 'B2C', (int) $cheap['offer_id'], 2, 'COD')['order_id'];
+    login_as('purchasing@mki.ph');
+    foreach (['confirmed', 'preparing'] as $to) {
+        attempt(fn () => advance_order($id, $to));
+    }
+    $log = [];
+    for ($i = 1; $i <= 3; $i++) {
+        attempt(fn () => advance_order($id, 'dispatched'));
+        attempt(fn () => advance_order($id, 'failed_delivery', "Nobody home (attempt {$i})"));
+        $log[] = order_row($id)['status'];
+    }
+    $mv = scalar("SELECT COUNT(*) FROM stock_movements m JOIN sales_order_items i ON i.order_item_id = m.order_item_id WHERE i.order_id = ? AND m.movement_type = 'failed_delivery_restore'", [$id]);
+    return $log === ['failed_delivery', 'failed_delivery', 'cancelled'] && $mv == 1 && abs(stock_of((int) $cheap['variant_id']) - $before) < 0.001
+        ?: 'statuses ' . implode(',', $log) . ", restore rows {$mv}";
+});
+t('TC-22', 'Purchasing can cancel from Failed delivery', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    $id = place($u, 'B2C', (int) $cheap['offer_id'], 1, 'COD')['order_id'];
+    login_as('purchasing@mki.ph');
+    foreach (['confirmed', 'preparing', 'dispatched'] as $to) {
+        attempt(fn () => advance_order($id, $to));
+    }
+    attempt(fn () => advance_order($id, 'failed_delivery', 'Wrong address'));
+    $e = attempt(fn () => advance_order($id, 'cancelled', 'Customer moved away'));
+    return $e === null && order_row($id)['status'] === 'cancelled' ?: "got: {$e}";
+});
+
+// ---------- B2B credit ----------
+$b2bOffer = offer_for('B2B', 0);
+t('TC-23', 'B2B order within the credit limit is accepted', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE business_profiles SET credit_limit = 100000 WHERE user_id = ?', [$u['id']]);
+    $r = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    return $r['order_id'] > 0 ?: 'refused';
+});
+t('TC-24', 'B2B order that would exceed the credit limit is refused', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    $out = b2b_credit_status($u['id'])['outstanding'];
+    exec_sql('UPDATE business_profiles SET credit_limit = ? WHERE user_id = ?', [$out + 100, $u['id']]);
+    $e = null;
+    try {
+        place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $e = $ex->getMessage();
+    }
+    return ($e !== null && strpos($e, 'credit limit') !== false) ?: 'got: ' . var_export($e, true);
+});
+t('TC-25', 'B2B partner with an overdue order cannot order', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE business_profiles SET credit_limit = NULL WHERE user_id = ?', [$u['id']]);
+    exec_sql("UPDATE sales_orders SET credit_due_on = CURDATE() - INTERVAL 1 DAY WHERE user_id = ? AND status <> 'cancelled' ORDER BY order_id LIMIT 1", [$u['id']]);
+    $e = null;
+    try {
+        place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $e = $ex->getMessage();
+    }
+    return ($e !== null && strpos($e, 'overdue') !== false) ?: 'got: ' . var_export($e, true);
+});
+t('TC-26', 'B2B prices never include VAT: VAT 12% is added, no delivery fee', function () use ($b2b) {
+    $u = login_as($b2b);
+    $o = one("SELECT o.order_id FROM sales_orders o WHERE o.user_id = ? AND o.channel = 'B2B' ORDER BY order_id LIMIT 1", [$u['id']]);
+    $r = order_row((int) $o['order_id']);
+    return abs((float) $r['total'] - round((float) $r['subtotal'] * 1.12, 2)) < 0.02 && (float) $r['delivery_fee'] === 0.0 ?: "subtotal {$r['subtotal']} total {$r['total']}";
+});
+
+// ---------- Report ----------
+$pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
+foreach ($results as $r) {
+    printf("%-6s %-4s %s%s\n", $r[0], $r[2], $r[1], $r[3] !== '' ? "\n            -> {$r[3]}" : '');
+}
+printf("\n%d of %d passed (database: %s, %s)\n", $pass, count($results), db_config()['name'], date('Y-m-d H:i'));
+exit($pass === count($results) ? 0 : 1);

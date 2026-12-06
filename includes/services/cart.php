@@ -21,12 +21,13 @@ function cart_view(int $userId, string $channel): array
         $subtotal += (float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount']);
     }
     $rate = vat_rate();
-    $fee = $items ? delivery_fee($channel) : 0.0;
+    $fee = $items ? delivery_fee($channel, $subtotal) : 0.0;
     $inclusive = prices_include_vat($channel);
     $vat = $inclusive ? round($subtotal * $rate / (1 + $rate), 2) : round($subtotal * $rate, 2);
     $total = $subtotal + ($inclusive ? 0 : $vat) + $fee;
     return ['channel' => $channel, 'items' => $items, 'subtotal' => $subtotal, 'vat_rate' => $rate, 'vat' => $vat,
-        'vat_inclusive' => $inclusive, 'delivery_fee' => $fee, 'total' => $total];
+        'vat_inclusive' => $inclusive, 'delivery_fee' => $fee, 'total' => $total,
+        'free_delivery_threshold' => $channel === 'B2C' ? (float) order_settings()['free_delivery_threshold'] : 0.0];
 }
 
 function cart_count(int $userId): int

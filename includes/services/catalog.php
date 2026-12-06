@@ -18,6 +18,9 @@ const OFFER_SELECT = "
     LEFT JOIN finished_product_inventory fpi ON fpi.variant_id = v.variant_id
    WHERE o.is_active = 1 AND o.channel = ?";
 
+/** Expired stock is never sold: the shop hides it and place_order() refuses it. */
+const NOT_EXPIRED = ' AND (fpi.expiration_date IS NULL OR fpi.expiration_date >= CURDATE())';
+
 function catalog_categories(string $channel): array
 {
     return q("SELECT c.category_id, c.name, COUNT(DISTINCT i.item_id) AS product_count,
@@ -47,7 +50,7 @@ function catalog_browse(string $channel, array $f): array
     }
     $orders = ['featured' => 'i.item_id', 'price_asc' => 'o.unit_price', 'price_desc' => 'o.unit_price DESC', 'name' => 'i.name'];
     $order = $orders[$f['sort'] ?? 'featured'] ?? 'i.item_id';
-    $all = q(OFFER_SELECT . " {$where} ORDER BY {$order}", $params);
+    $all = q(OFFER_SELECT . NOT_EXPIRED . " {$where} ORDER BY {$order}", $params);
     $pageSize = (int) ($f['pageSize'] ?? 12);
     $page = max(1, (int) ($f['page'] ?? 1));
     return ['items' => array_slice($all, ($page - 1) * $pageSize, $pageSize), 'total' => count($all), 'page' => $page, 'pageSize' => $pageSize];
@@ -55,17 +58,17 @@ function catalog_browse(string $channel, array $f): array
 
 function catalog_offer(string $channel, int $offerId): ?array
 {
-    return one(OFFER_SELECT . ' AND o.offer_id = ?', [$channel, $offerId]);
+    return one(OFFER_SELECT . NOT_EXPIRED . ' AND o.offer_id = ?', [$channel, $offerId]);
 }
 
 function catalog_related(string $channel, ?int $categoryId, int $excludeOfferId): array
 {
-    return q(OFFER_SELECT . ' AND c.category_id = ? AND o.offer_id <> ? ORDER BY i.name LIMIT 4', [$channel, $categoryId, $excludeOfferId]);
+    return q(OFFER_SELECT . NOT_EXPIRED . ' AND c.category_id = ? AND o.offer_id <> ? ORDER BY i.name LIMIT 4', [$channel, $categoryId, $excludeOfferId]);
 }
 
 function catalog_all_offers(string $channel): array
 {
-    return q(OFFER_SELECT . ' ORDER BY c.name, i.name', [$channel]);
+    return q(OFFER_SELECT . NOT_EXPIRED . ' ORDER BY c.name, i.name', [$channel]);
 }
 
 // ---------- Offer and product-record maintenance (Purchasing) ----------

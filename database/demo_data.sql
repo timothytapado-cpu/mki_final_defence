@@ -72,8 +72,8 @@ INSERT INTO customer_addresses VALUES
 (1, 5, 'Home', 'Andrea Ramos', '0917 555 0123', 'Unit 5B, 23 Wilson St., Greenhills, San Juan City, Metro Manila', true, '2026-12-04 21:35:51', '2026-12-04 21:35:51'),
 (2, 5, 'Office', 'Andrea Ramos', '0917 555 0123', '12F Ortigas Tower, Ortigas Ave., Pasig City', true, '2026-12-04 21:35:51', '2026-12-04 21:35:51');
 INSERT INTO business_profiles VALUES
-(1, 76, 'Sakura Kitchen', 'Hana Villanueva', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', '2026-12-04 21:35:51', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines'),
-(7, 82, 'Umami Express', 'Kenji Navarro', '02 8555 0199', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', '2026-12-04 21:35:51', '234-567-891-000', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines');
+(1, 76, 'Sakura Kitchen', 'Hana Villanueva', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', '2026-12-04 21:35:51', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 100000.00),
+(7, 82, 'Umami Express', 'Kenji Navarro', '02 8555 0199', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', '2026-12-04 21:35:51', '234-567-891-000', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', 50000.00);
 INSERT INTO business_applications VALUES
 (1, 1, 1, 'Sakura Kitchen', 'Hana Villanueva', 'partner@demo.mki.ph', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 'approved', '2025-01-10 09:00:00', 1, '2025-01-11 15:00:00', 'Documents complete', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines'),
 (7, 7, 1, 'Umami Express', 'Kenji Navarro', 'hello@umamiexpress.ph', '02 8555 0199', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', 'pending', '2026-12-02 21:35:51', NULL, NULL, NULL, '234-567-891-000', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines');
@@ -645,6 +645,7 @@ INSERT INTO payment_methods VALUES
 (6, 'CHEQUE_AFTER_DELIVERY', 'Cheque after delivery', 'B2B', true);
 INSERT INTO system_settings VALUES
 ('delivery_fee', '{\"B2B\": 0, \"B2C\": 80}', 1, '2026-12-04 21:35:51'),
+('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 1500}', 1, '2026-12-04 21:35:51'),
 ('general', '{\"company_name\": \"Metro Kitchen Innovations Inc.\", \"support_email\": \"support@mki.ph\", \"support_phone\": \"+63 2 8123 4567\", \"maintenance_mode\": false}', 1, '2026-12-04 21:35:51'),
 ('security', '{\"session_hours\": 12, \"max_login_attempts\": 5, \"password_min_length\": 8}', 1, '2026-12-04 21:35:51'),
 ('vat', '{\"tin\": \"009-876-543-000\", \"rate\": 0.12, \"retail_prices_include_vat\": false}', 1, '2026-12-04 21:35:51');

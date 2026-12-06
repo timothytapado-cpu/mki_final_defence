@@ -21,6 +21,19 @@ card_close();
 card_open('Accounts by role');
 hbar_chart(array_map(fn ($r) => [$r['name'], (int) $r['n']], $byRole), false, '#1e293b');
 card_close();
+echo '</div><div class="two-col mt">';
+card_open('Order status funnel (last 90 days)');
+hbar_chart(order_status_funnel(90), false, '#1d4ed8');
+card_close();
+$del = delivery_outcomes(90);
+card_open('Delivery success rate (last 90 days)');
+if ($del['total']) {
+    echo '<p class="metric-value">' . e(num($del['success_rate'])) . '%</p><p class="small muted">' . num($del['delivered']) . ' delivered · ' . num($del['failed']) . ' failed</p>';
+    share_bar([['Delivered', $del['delivered'], '#15803d'], ['Failed', $del['failed'], '#c8102e']]);
+} else {
+    echo '<p class="empty">No completed delivery attempts yet.</p>';
+}
+card_close();
 echo '</div><div class="two-col-wide mt">';
 card_open('Pending applications', '', button_link(app_url('modules/admin/approvals.php'), 'All'));
 data_table(array_slice($pending, 0, 6), [
