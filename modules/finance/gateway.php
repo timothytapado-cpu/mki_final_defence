@@ -47,7 +47,7 @@ foreach (list_payment_methods() as $m) {
     echo '<form method="post" class="row" style="border-bottom:1px solid #f1f5f9;padding:8px 0">' . csrf_field() . '<input type="hidden" name="method_id" value="' . (int) $m['method_id'] . '">'
         . '<input class="qty-input" style="width:200px" name="name" value="' . e($m['name']) . '" aria-label="Name"> ' . badge($m['channel'], 'slate')
         . checkbox_field('is_active', 'Active', (bool) $m['is_active']) . '<span class="small muted">' . num($m['payment_count']) . ' used</span>'
-        . (can('payments.verify') ? '<button class="btn btn-default btn-sm" type="submit">' . btn_text('Save') . '</button>' : '') . '</form>';
+        . (can('payments.verify') ? '<button class="btn btn-default btn-sm" type="submit"' . confirm_attr('Save') . '>' . btn_text('Save') . '</button>' : '') . '</form>';
 }
 card_close();
 echo '</div>';

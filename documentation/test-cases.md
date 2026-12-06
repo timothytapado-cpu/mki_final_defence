@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 42 of 42 passed** (last run after Raw Materials Inventory was removed).
+**Result: 44 of 44 passed** (last run after the Finance number format and confirmation dialogs).
 
 ## How to run the tests yourself
 
@@ -61,6 +61,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-38 | Finished Products Inventory | Create product with a duplicate name, zero price, past expiry, B2B case without a price; then retail-only | Invalid values | First four refused with a message; retail-only product gets only a B2C offer | As expected | Pass |
 | TC-39 | Adjust stock | Remove 1,000 pcs; "Receiving" with −5; then remove 6 as Manual adjustment | 60 pcs on hand | First two refused; on hand becomes 54 and the movement is logged | As expected | Pass |
 | TC-40 | Edit product record | Rename to an existing product name; then deactivate and change category | Frozen wasabi 750g | Duplicate refused; product hidden from the B2C catalog; category saved | As expected | Pass |
+| TC-41 | Money and quantity boxes | Read typed values with peso sign and commas | "₱12,500.50", "1,200" | 12500.50 and 1200 | As expected | Pass |
+| TC-42 | Confirmation dialog | Check which buttons ask before acting | Verify, Void, Reject, Dispatch, Place order, Save, … / Search, Filter, Add to cart | All data-changing actions ask; search, filter and add to cart do not | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -80,7 +82,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "42 of 42 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "44 of 44 passed").
 
 ## Manual checks in the browser
 
@@ -103,6 +105,9 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-15 | Purchasing > a finished product > Adjust stock | Choose Remove stock and type a quantity | Type switches to Manual adjustment; "On hand after saving" updates as you type; more than on hand is blocked | Pass |
 | M-16 | Purchasing > a finished product > Edit product record | Untick Active and save | Asks "Hide … from the B2C and B2B catalogs?"; after saving, an amber "inactive" notice shows | Pass |
 | M-17 | Purchasing sidebar and dashboard | Sign in as Purchasing | No "Raw Materials Inventory" link; Low stock items counts finished products only; an older database loses `raw_material_inventory` on the next page load | Pass |
+| M-18 | Finance > a payment > Verify payment | Open the dialog | Amount box shows "₱ 10,296.01" with the peso sign inside and commas | Pass |
+| M-19 | Any money box (Create product, offer price, credit limit, delivery fee) | Type 12500 | Shows 12,500 while typing and 12,500.00 after leaving the box; saved as 12500.00 | Pass |
+| M-20 | Any action button (Verify, Void, Reject, Dispatch, Place order, Save, Remove) | Click it | The system's own "…?" dialog asks first, with Go back and a "Yes, …" button in the action's color; Go back changes nothing | Pass |
 
 ## Raw output of the last run
 
@@ -149,6 +154,8 @@ TC-37  PASS Purchasing creates a product: next FG SKU, B2C bottle + B2B case of 
 TC-38  PASS Create product refuses a duplicate name, a zero price, a past expiration date and a B2B case without a price
 TC-39  PASS Adjust stock: removing more than on hand and "Receiving" with a negative quantity are refused; a valid removal is logged
 TC-40  PASS Edit product record: renaming to an existing product name is refused; deactivating hides it from the B2C catalog
+TC-41  PASS Money typed with a peso sign and commas is read correctly ("₱12,500.50" = 12500.5; "1,200" pieces = 1200)
+TC-42  PASS Every action that changes data asks for confirmation; search, filter and add to cart do not
 
-42 of 42 passed (database: metro_kitchen_test, 2026-12-07 00:36)
+44 of 44 passed (database: metro_kitchen_test, 2026-12-07 00:47)
 ```

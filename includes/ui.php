@@ -210,8 +210,9 @@ function button_link(string $href, string $label, string $variant = 'default', s
 /** A one-button POST form (with CSRF). $fields = hidden inputs. */
 function post_button(string $label, array $fields, string $variant = 'default', ?string $confirm = null, string $action = ''): string
 {
+    $confirm = $confirm ?? confirm_message($label);
     $html = '<form method="post" class="inline-form"' . ($action !== '' ? ' action="' . e($action) . '"' : '')
-        . ($confirm ? ' data-confirm="' . e($confirm) . '"' : '') . '>' . csrf_field();
+        . ($confirm ? ' data-confirm="' . e($confirm) . '" data-confirm-label="' . e($label) . '"' : '') . '>' . csrf_field();
     foreach ($fields as $k => $v) {
         $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
     }
@@ -260,6 +261,77 @@ function segmented_field(string $name, string $label, array $options, string $se
     return $html . '</fieldset>';
 }
 
+/**
+ * Money input: a ₱ sign inside the box and thousands commas as you type ("₱ 12,500.00").
+ * It is a text box (number boxes cannot show commas); the server reads it with input_float(), which strips "₱" and ",".
+ */
+function money_field(string $name, string $label, $value = '', string $attrs = ''): string
+{
+    $id = 'f_' . preg_replace('/[^a-z0-9_]/i', '_', $name);
+    $v = clean_number($value);
+    $shown = $v === '' ? '' : (is_numeric($v) ? number_format((float) $v, 2) : (string) $value);
+    return '<label class="field" for="' . $id . '"><span>' . e($label) . '</span><span class="input-affix"><span class="affix" aria-hidden="true">₱</span><input id="' . $id
+        . '" name="' . e($name) . '" type="text" inputmode="decimal" autocomplete="off" data-money value="' . e($shown) . '" ' . $attrs . '></span></label>';
+}
+
+/** Whole-number input with thousands commas as you type (quantities, stock levels). */
+function number_field(string $name, string $label, $value = '', string $attrs = ''): string
+{
+    $id = 'f_' . preg_replace('/[^a-z0-9_]/i', '_', $name);
+    $v = clean_number($value);
+    $shown = $v === '' ? '' : (is_numeric($v) ? num($v, 3) : (string) $value);
+    return '<label class="field" for="' . $id . '"><span>' . e($label) . '</span><input id="' . $id . '" name="' . e($name)
+        . '" type="text" inputmode="decimal" autocomplete="off" data-number value="' . e($shown) . '" ' . $attrs . '></label>';
+}
+
+/**
+ * The question asked before a button that changes data is carried out (shown in the system's own confirmation dialog).
+ * Returns null for harmless actions (search, filter, add to cart, close, print).
+ */
+function confirm_message(string $label): ?string
+{
+    $l = strtolower(trim($label));
+    $map = [
+        '/^(search|filter|apply filters|add to cart|update quantities|mark all as read|close|back|view|print|order again|log in|sign in|✓|·)/' => null,
+        '/^(remove|delete)\b/' => 'Remove this? This cannot be undone.',
+        '/^void/' => 'Void this payment? The order goes back to unpaid. Your reason is kept in the audit trail.',
+        '/^reject payment/' => 'Reject this payment? The customer is told your reason and must send a corrected payment.',
+        '/^reject order/' => 'Reject this order? It is cancelled, reserved stock goes back to inventory and the customer is told your reason.',
+        '/^reject/' => 'Reject this? The person is told your reason.',
+        '/^verify/' => 'Verify this payment and issue the official receipt? Check the amount and reference first; this cannot be undone.',
+        '/^mark refunded/' => 'Mark this refund as completed? Do this only after the money has been returned.',
+        '/^approve/' => 'Approve this application and activate the business account?',
+        '/^confirm order|^confirm$/' => 'Confirm this order? The customer is notified and it moves to fulfillment.',
+        '/^start preparing/' => 'Start preparing this order?',
+        '/^dispatch|^retry delivery/' => 'Mark this order as dispatched (out for delivery)?',
+        '/^mark delivered/' => 'Mark this order as delivered? This completes the delivery.',
+        '/failed delivery/' => 'Record a failed delivery attempt? The stock goes back to inventory if no attempts are left.',
+        '/^(cancel order|request cancellation|send request)/' => 'Send this cancellation request? Purchasing reviews it.',
+        '/^place order/' => 'Place this order? Check the items, address and payment method first.',
+        '/^(send payment|resubmit payment|pay)/' => 'Send this payment to Finance for verification? Check the amount and reference first.',
+        '/^unlock/' => 'Unlock sign-in for this account? The person can sign in again right away.',
+        '/^(deactivate|revoke)/' => 'Are you sure? This removes access right away.',
+        '/^(activate|reactivate|grant)/' => 'Give this access now?',
+        '/^simulate/' => 'Send a test confirmation from the payment provider for this transaction?',
+        '/^create/' => 'Create this now? Check the details first.',
+        '/^(change email|change password|update password)/' => 'Change your sign-in details? You will use the new ones next time you sign in.',
+        '/^(save|update|change|resubmit|submit|send)/' => 'Save these changes?',
+    ];
+    foreach ($map as $re => $msg) {
+        if (preg_match($re, $l)) {
+            return $msg;
+        }
+    }
+    return 'Are you sure you want to ' . $l . '?';
+}
+
+/** data-confirm attribute for a submit button (empty when the action needs no confirmation). */
+function confirm_attr(string $label, ?string $message = null): string
+{
+    $m = $message ?? confirm_message($label);
+    return $m ? ' data-confirm="' . e($m) . '" data-confirm-label="' . e($label) . '"' : '';
+}
+
 function checkbox_field(string $name, string $label, bool $checked, string $attrs = ''): string
 {
     return '<label class="check"><input type="checkbox" name="' . e($name) . '" value="1"' . ($checked ? ' checked' : '') . ' ' . $attrs . '> <span>' . $label . '</span></label>';
@@ -291,7 +363,7 @@ function modal_close(string $submitLabel = '', string $variant = 'primary'): voi
 {
     echo '</div><div class="modal-foot"><button type="button" class="btn btn-default" data-close>' . btn_text('Close') . '</button>';
     if ($submitLabel !== '') {
-        echo '<button type="submit" class="btn btn-' . e($variant) . '">' . btn_text($submitLabel) . '</button>';
+        echo '<button type="submit" class="btn btn-' . e($variant) . '"' . confirm_attr($submitLabel) . '>' . btn_text($submitLabel) . '</button>';
     }
     echo '</div></form></dialog>';
 }

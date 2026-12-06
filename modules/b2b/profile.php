@@ -24,7 +24,7 @@ echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hid
     . '<div class="full">' . textarea_field('business_address', 'Company billing address', old('business_address', $p['business_address'] ?? ''), 'required') . '</div>'
     . '<div class="full">' . textarea_field('shipping_address', 'Company shipping address', old('shipping_address', $p['shipping_address'] ?? '')) . '</div>'
     . '<p class="full small muted">To change the registered company name or TIN, contact MKI so the Super Admin can review it.</p>'
-    . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Save') . '</button></div></form>';
+    . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Save') . '>' . btn_text('Save') . '</button></div></form>';
 card_close();
 password_card();
 echo '</div>';

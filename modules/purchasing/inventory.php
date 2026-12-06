@@ -67,15 +67,15 @@ if ($canCreate) {
         . '<div>' . field('image_url', 'or paste a photo address (URL)', old('image_url'), 'url', 'placeholder="https://..."') . '</div>'
         . '<div class="full"><img id="new-photo-preview" class="photo-preview" alt="Photo preview" hidden></div></div>'
         . '<h4 class="modal-section">' . icon('tag', 16) . ' Pricing</h4><div class="form-grid">'
-        . field('b2c_price', 'B2C retail price, before VAT (PHP) *', old('b2c_price'), 'number', 'required step="0.01" min="0.01" placeholder="0.00"')
+        . money_field('b2c_price', 'B2C retail price, before VAT *', old('b2c_price'), 'required placeholder="0.00"')
         . '<div>' . checkbox_field('b2b_enabled', 'Sell to B2B partners by the case', !$posted || !empty($_POST['b2b_enabled']), 'data-toggle-target="b2b-fields"') . '</div>'
         . '<div class="full form-grid" id="b2b-fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
         . field('case_size', 'Pieces per case *', old('case_size', '6'), 'number', 'required step="1" min="1" max="500"')
-        . field('b2b_price', 'B2B price per case (PHP) *', old('b2b_price'), 'number', 'required step="0.01" min="0.01" placeholder="0.00"')
+        . money_field('b2b_price', 'B2B price per case *', old('b2b_price'), 'required placeholder="0.00"')
         . field('b2b_min_qty', 'Minimum order (cases)', old('b2b_min_qty', '1'), 'number', 'step="1" min="1"') . '</div></div>'
         . '<h4 class="modal-section">' . icon('calendar', 16) . ' Opening stock</h4><div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
-        . field('opening_stock', 'Pieces on hand now', old('opening_stock', '0'), 'number', 'step="1" min="0"')
-        . field('reorder_level', 'Reorder level (pieces)', old('reorder_level', '24'), 'number', 'step="1" min="0"')
+        . number_field('opening_stock', 'Pieces on hand now', old('opening_stock', '0'))
+        . number_field('reorder_level', 'Reorder level (pieces)', old('reorder_level', '24'))
         . field('expiration_date', 'Expiration date', old('expiration_date'), 'date', 'min="' . date('Y-m-d') . '"')
         . '<div class="full">' . field_help('Stock is counted in pieces. Opening stock is saved as a "Receiving" movement. You get a low-stock alert at or below the reorder level. Leave the date empty if it does not expire.') . '</div></div>'
         . checkbox_field('is_active', 'Show on the catalogs right away (untick to prepare it first)', !$posted || !empty($_POST['is_active']));

@@ -117,15 +117,21 @@ function input(string $key, $default = '')
     return is_string($v) ? trim($v) : $v;
 }
 
+/** Typed numbers may carry thousands commas and a peso sign ("₱1,500.00"); strip them before reading the value. */
+function clean_number($v): string
+{
+    return str_replace([',', '₱', ' ', "\u{00A0}"], '', trim((string) $v));
+}
+
 function input_int(string $key, int $default = 0): int
 {
-    $v = input($key, '');
+    $v = clean_number(input($key, ''));
     return is_numeric($v) ? (int) $v : $default;
 }
 
 function input_float(string $key, ?float $default = null): ?float
 {
-    $v = str_replace(',', '', (string) input($key, ''));
+    $v = clean_number(input($key, ''));
     return is_numeric($v) ? (float) $v : $default;
 }
 

@@ -8,13 +8,13 @@ handle_post(function () use ($id) {
     if (input('action') === 'credit_limit') {
         $a = one('SELECT business_id FROM business_applications WHERE application_id = ?', [$id]);
         $raw = trim((string) input('credit_limit'));
-        set_credit_limit((int) ($a['business_id'] ?? 0), $raw === '' ? null : (float) str_replace(',', '', $raw));
+        set_credit_limit((int) ($a['business_id'] ?? 0), $raw === '' ? null : (float) clean_number($raw));
         return 'Credit limit saved.';
     }
     $decision = input('decision') === 'approved' ? 'approved' : 'rejected';
     $reason = $decision === 'approved' ? trim((string) input('reason')) ?: 'Documents verified' : require_text('reason', 5, 'Reason', 500);
     $raw = trim((string) input('credit_limit'));
-    review_application($id, $decision, $reason, input_int('due_days', 30), $raw === '' ? null : (float) str_replace(',', '', $raw));
+    review_application($id, $decision, $reason, input_int('due_days', 30), $raw === '' ? null : (float) clean_number($raw));
     return $decision === 'approved' ? 'Business approved. The partner can now order.' : 'Application rejected. The business can correct and resubmit.';
 });
 $d = application_detail($id);
@@ -43,8 +43,8 @@ if ($a['status'] === 'approved') {
     detail_list([['Credit limit', $credit['limit'] === null ? 'No limit' : money($credit['limit'])], ['Outstanding balance', money($credit['outstanding'])],
         ['Available credit', $credit['limit'] === null ? '—' : money(max(0, $credit['limit'] - $credit['outstanding']))], ['Overdue orders', num($credit['overdue_count'])]]);
     echo '<form method="post" class="form-actions">' . csrf_field() . '<input type="hidden" name="action" value="credit_limit">'
-        . field('credit_limit', 'New credit limit (PHP, blank = no limit)', $credit['limit'] === null ? '' : number_format($credit['limit'], 2, '.', ''), 'number', 'min="0" step="0.01"')
-        . '<button class="btn btn-primary" type="submit">' . btn_text('Save limit') . '</button></form>';
+        . money_field('credit_limit', 'New credit limit (blank = no limit)', $credit['limit'] === null ? '' : $credit['limit'])
+        . '<button class="btn btn-primary" type="submit"' . confirm_attr('Save limit') . '>' . btn_text('Save limit') . '</button></form>';
     card_close();
 }
 echo '</div><div class="stack">';
@@ -64,7 +64,7 @@ if ($d['previous']) {
 echo '</div></div>';
 modal_open('approve-modal', 'Approve business');
 echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after delivery)', '30', 'number', 'min="0" max="120" required')
-    . field('credit_limit', 'Credit limit (PHP, blank = no limit)', '50000', 'number', 'min="0" step="0.01"')
+    . money_field('credit_limit', 'Credit limit (blank = no limit)', '50000')
     . textarea_field('reason', 'Note (optional)', 'Documents verified');
 modal_close('Approve and activate', 'success');
 modal_open('reject-modal', 'Reject application');
