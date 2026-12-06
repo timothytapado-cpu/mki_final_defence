@@ -30,7 +30,7 @@ echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hid
     . field('full_name', 'Full name', old('full_name', $profile['full_name'] ?? ''), 'text', 'required')
     . field('phone', 'Mobile number', old('phone', $profile['phone'] ?? ''), 'tel')
     . field('email_ro', 'Email', $user['email'], 'email', 'disabled')
-    . '<div class="full form-actions"><button class="btn btn-primary" type="submit">Save profile</button></div></form>';
+    . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Save profile') . '</button></div></form>';
 card_close();
 card_open('Saved addresses', '', modal_button('address-new', 'Add address', 'primary'));
 data_table($addresses, [

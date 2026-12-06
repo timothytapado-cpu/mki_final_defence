@@ -27,7 +27,7 @@ layout_public_start('Create a customer account');
       <?= field('password', 'Password', '', 'password', 'required minlength="' . password_min_length() . '"') ?>
       <p class="small muted">At least <?= password_min_length() ?> characters.</p>
       <?= checkbox_field('agree', 'I agree to the <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '" target="_blank">terms</a> and <a class="link" href="' . e(app_url('pages/privacy-policy.php')) . '" target="_blank">privacy policy</a>.', (bool) old('agree'), 'required') ?>
-      <button class="btn btn-primary" type="submit">Create account</button>
+      <button class="btn btn-primary" type="submit"><?= btn_text('Create account') ?></button>
       <p class="small muted">Already have an account? <a class="link" href="<?= e(app_url('login.php')) ?>">Log in</a>. Buying for a business? <a class="link" href="<?= e(app_url('register-business.php')) ?>">Register your business</a>.</p>
     </form>
   </div>

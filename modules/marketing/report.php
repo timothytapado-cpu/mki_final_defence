@@ -3,7 +3,7 @@
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 
 require_permission('analytics.reports');
-$f = marketing_start('Analytical Report', 'Summary for management.', true, '<button class="btn btn-info" data-print>Print / Save as PDF</button>');
+$f = marketing_start('Analytical Report', 'Summary for management.', true, '<button class="btn btn-info" data-print>' . btn_text('Print / Save as PDF') . '</button>');
 $k = report_kpis($f);
 $prev = report_kpis(previous_year($f));
 echo '<article class="receipt" style="max-width:none"><div class="receipt-head"><div><img src="' . e(app_url('assets/images/logos/mkilogo.jpg')) . '" alt="" style="height:40px"><p class="strong mt">Metro Kitchen Innovations Inc.</p></div>'

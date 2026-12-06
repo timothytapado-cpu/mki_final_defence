@@ -97,7 +97,7 @@ document.addEventListener('submit', async (e) => {
   if (!form || e.defaultPrevented || !window.fetch) return;
   e.preventDefault();
   const btn = form.querySelector('button[type=submit]');
-  const label = btn ? btn.textContent : '';
+  const label = btn ? btn.innerHTML : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
   try {
     const body = new FormData(form);
@@ -106,11 +106,11 @@ document.addEventListener('submit', async (e) => {
     const data = await res.json();
     showToast(data.message, data.ok, data.ok ? data.cart_url : null);
     if (data.ok) setCartCount(data.count);
-    if (btn) btn.textContent = data.ok ? 'Added ✓' : label;
+    if (btn) { if (data.ok) btn.textContent = 'Added ✓'; else btn.innerHTML = label; }
   } catch (err) {
     form.removeAttribute('data-ajax-cart');
     form.submit(); // network or session problem: use the normal post
     return;
   }
-  setTimeout(() => { if (btn) { btn.disabled = false; btn.textContent = label; } }, 1200);
+  setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = label; } }, 1200);
 });

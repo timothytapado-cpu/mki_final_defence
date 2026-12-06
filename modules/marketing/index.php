@@ -6,8 +6,8 @@ $f = marketing_start('Marketing Dashboard', 'Aggregated sales across both channe
 $k = report_kpis($f);
 $prev = report_kpis(previous_year($f));
 grid_open(4);
-metric('Revenue', money_short($k['revenue']), trend_note((float) $k['revenue'], (float) $prev['revenue']), 'brand');
-metric('Orders', num($k['orders']), trend_note((float) $k['orders'], (float) $prev['orders']));
+metric('Revenue', money_short($k['revenue']), trend_note((float) $k['revenue'], (float) $prev['revenue']), 'brand', null, spark_revenue(), 'Revenue per day, last 30 days');
+metric('Orders', num($k['orders']), trend_note((float) $k['orders'], (float) $prev['orders']), 'default', null, spark_orders(null, 30), 'Orders per day, last 30 days');
 metric('Average order value', money($k['aov']), trend_note((float) $k['aov'], (float) $prev['aov']));
 metric('Buying customers', num($k['customers']), 'Distinct accounts (count only)');
 grid_close();
