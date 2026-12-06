@@ -813,7 +813,7 @@
  {
   "table": "items",
   "module": "Catalog",
-  "description": "Products; item_type separates finished products from raw materials.",
+  "description": "Products sold in the shop (all finished products).",
   "columns": [
    {
     "name": "item_id",
@@ -839,7 +839,7 @@
     "null": "No",
     "key": "",
     "default": "",
-    "description": "finished_product or raw_material.",
+    "description": "Always finished_product (raw materials are out of scope). Allowed: finished_product.",
     "revision": false
    },
    {
@@ -1249,7 +1249,7 @@
  {
   "table": "finished_product_inventory",
   "module": "Inventory",
-  "description": "Stock ledger of finished products (the only stock customers can order).",
+  "description": "Stock ledger of finished products; a trigger only accepts finished products.",
   "columns": [
    {
     "name": "variant_id",
@@ -1285,58 +1285,6 @@
     "key": "",
     "default": "",
     "description": "Expiry date; expired items are hidden and blocked at checkout.",
-    "revision": false
-   },
-   {
-    "name": "updated_at",
-    "type": "DATETIME",
-    "null": "No",
-    "key": "",
-    "default": "CURRENT_TIMESTAMP",
-    "description": "Date and time the record was last changed.",
-    "revision": false
-   }
-  ]
- },
- {
-  "table": "raw_material_inventory",
-  "module": "Inventory",
-  "description": "Stock ledger of raw materials, kept separate from finished products.",
-  "columns": [
-   {
-    "name": "variant_id",
-    "type": "BIGINT",
-    "null": "No",
-    "key": "PK, FK",
-    "default": "",
-    "description": "References item_variants.variant_id.",
-    "revision": false
-   },
-   {
-    "name": "stock_quantity",
-    "type": "DECIMAL(18,6)",
-    "null": "No",
-    "key": "",
-    "default": "0",
-    "description": "Stock quantity. Rule: stock_quantity >= 0.",
-    "revision": false
-   },
-   {
-    "name": "low_stock_threshold",
-    "type": "DECIMAL(18,6)",
-    "null": "No",
-    "key": "",
-    "default": "0",
-    "description": "Stock level at or below which the item is flagged low.",
-    "revision": false
-   },
-   {
-    "name": "expiration_date",
-    "type": "DATE",
-    "null": "Yes",
-    "key": "",
-    "default": "",
-    "description": "Expiration date.",
     "revision": false
    },
    {

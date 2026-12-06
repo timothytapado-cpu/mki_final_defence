@@ -181,13 +181,13 @@ Units used for stock and selling (piece, pack, kg, box).
 
 ### items
 
-Products; item_type separates finished products from raw materials.
+Products sold in the shop (all finished products).
 
 | Column | Data type | Null | Key | Default | Description |
 |---|---|---|---|---|---|
 | item_id | BIGINT | No | PK |  | Unique identifier of the item record. |
 | category_id | BIGINT | Yes | FK |  | References item_categories.category_id. |
-| item_type | VARCHAR(20) | No |  |  | finished_product or raw_material. |
+| item_type | VARCHAR(20) | No |  |  | Always finished_product (raw materials are out of scope). Allowed: finished_product. |
 | name | VARCHAR(200) | No |  |  | Display name. |
 | base_unit_id | BIGINT | No | FK |  | References units_of_measure.unit_id. |
 | description | TEXT | Yes |  |  | Free-text description. |
@@ -275,7 +275,7 @@ Price of a selling unit per channel. B2B and B2C never share an offer.
 
 ### finished_product_inventory
 
-Stock ledger of finished products (the only stock customers can order).
+Stock ledger of finished products; a trigger only accepts finished products.
 
 | Column | Data type | Null | Key | Default | Description |
 |---|---|---|---|---|---|
@@ -283,18 +283,6 @@ Stock ledger of finished products (the only stock customers can order).
 | stock_quantity | DECIMAL(18,6) | No |  | 0 | Stock quantity. Rule: stock_quantity >= 0. |
 | low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Stock level at or below which the item is flagged low. |
 | expiration_date | DATE | Yes |  |  | Expiry date; expired items are hidden and blocked at checkout. |
-| updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
-
-### raw_material_inventory
-
-Stock ledger of raw materials, kept separate from finished products.
-
-| Column | Data type | Null | Key | Default | Description |
-|---|---|---|---|---|---|
-| variant_id | BIGINT | No | PK, FK |  | References item_variants.variant_id. |
-| stock_quantity | DECIMAL(18,6) | No |  | 0 | Stock quantity. Rule: stock_quantity >= 0. |
-| low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Stock level at or below which the item is flagged low. |
-| expiration_date | DATE | Yes |  |  | Expiration date. |
 | updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
 
 ## Orders

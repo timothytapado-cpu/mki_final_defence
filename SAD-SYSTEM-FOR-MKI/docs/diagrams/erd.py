@@ -1,7 +1,7 @@
 """ERD (crow's foot) and data dictionary generated from database/metro_kitchen_db.sql.
 
 Writes:
-  src/06-erd-overview.dot          all 42 tables, keys only, grouped by module
+  src/06-erd-overview.dot          all 41 tables, keys only, grouped by module
   src/07-erd-<module>.dot          one detailed ERD per module (all columns)
   data-dictionary.json             tables, columns, types, keys, descriptions (used by build.py)
   data-dictionary.md               the same, as Markdown tables
@@ -38,15 +38,14 @@ TABLE_DESC = {
     "business_payment_terms": "Credit terms (days after delivery) granted to a B2B partner.",
     "item_categories": "Product categories shown in the shop.",
     "units_of_measure": "Units used for stock and selling (piece, pack, kg, box).",
-    "items": "Products; item_type separates finished products from raw materials.",
+    "items": "Products sold in the shop (all finished products).",
     "item_variants": "Sellable variants (SKU) of an item.",
     "variant_attributes": "Attribute names that distinguish variants (e.g. Size, Flavor).",
     "variant_attribute_values": "Allowed values of each variant attribute.",
     "item_variant_attribute_values": "Attribute values assigned to each variant.",
     "item_selling_units": "Units a variant is sold in and how many base units each contains.",
     "catalog_offers": "Price of a selling unit per channel. B2B and B2C never share an offer.",
-    "finished_product_inventory": "Stock ledger of finished products (the only stock customers can order).",
-    "raw_material_inventory": "Stock ledger of raw materials, kept separate from finished products.",
+    "finished_product_inventory": "Stock ledger of finished products; a trigger only accepts finished products.",
     "carts": "One shopping cart per customer or partner.",
     "cart_items": "Offers and quantities in a cart.",
     "sales_orders": "Customer and partner orders (header).",
@@ -75,7 +74,7 @@ COLUMN_DESC = {
     "users.status": "Account state: active, pending (B2B awaiting approval), rejected or deactivated.",
     "users.password_hash": "bcrypt hash of the password.",
     "user_permissions.effect": "allow adds the permission, deny removes it.",
-    "items.item_type": "finished_product or raw_material.",
+    "items.item_type": "Always finished_product (raw materials are out of scope).",
     "items.is_fractional": "1 if the item can be sold in fractions.",
     "item_variants.variant_key": "Readable variant description (e.g. Size: 500 g).",
     "item_selling_units.base_quantity": "Base units contained in one selling unit.",
@@ -83,7 +82,6 @@ COLUMN_DESC = {
     "catalog_offers.min_order_qty": "Smallest quantity that may be ordered.",
     "finished_product_inventory.low_stock_threshold": "Stock level at or below which the item is flagged low.",
     "finished_product_inventory.expiration_date": "Expiry date; expired items are hidden and blocked at checkout.",
-    "raw_material_inventory.low_stock_threshold": "Stock level at or below which the item is flagged low.",
     "sales_orders.order_number": "Human-readable number (RT-... retail, PO-... business).",
     "sales_orders.channel": "B2B or B2C, taken from the signed-in account.",
     "sales_orders.payment_policy": "prepaid (GCash, Maya, bank), cod, or post_delivery (cash/cheque after delivery).",
@@ -407,7 +405,7 @@ def dictionary(tables):
 if __name__ == "__main__":
     SRC.mkdir(exist_ok=True)
     T = parse()
-    assert len(T) == 42, len(T)
+    assert len(T) == 41, len(T)
     overview(T)
     module_erds(T)
     dictionary(T)

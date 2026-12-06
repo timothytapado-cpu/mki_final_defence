@@ -14,7 +14,7 @@ digraph architecture {
   { rank=same; access; svc; }
   { rank=same; pres; webhook; }
   }
-  db [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F5E5E" BGCOLOR="#E9F6F6" STYLE="ROUNDED"><TR><TD><B>MySQL / MariaDB: metro_kitchen_db</B></TD></TR><TR><TD><FONT POINT-SIZE="10">42 tables in 7 modules: Access, Business, Catalog,<BR/>Inventory, Orders, Finance, Governance<BR/>order_totals view; triggers keep audit_logs append-only<BR/>and inventory ledgers separate</FONT></TD></TR></TABLE>>];
+  db [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F5E5E" BGCOLOR="#E9F6F6" STYLE="ROUNDED"><TR><TD><B>MySQL / MariaDB: metro_kitchen_db</B></TD></TR><TR><TD><FONT POINT-SIZE="10">41 tables in 7 modules: Access, Business, Catalog,<BR/>Inventory, Orders, Finance, Governance<BR/>order_totals view; triggers keep audit_logs append-only<BR/>and the inventory ledger to finished products</FONT></TD></TR></TABLE>>];
   storage [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#555555" BGCOLOR="#F2F2F2" STYLE="ROUNDED"><TR><TD><B>storage/ (file system)</B></TD></TR><TR><TD><FONT POINT-SIZE="10">business documents and payment proofs,<BR/>streamed only after a permission check</FONT></TD></TR></TABLE>>];
   browser -> apache [label="HTTP requests (forms, pages)", dir=both];
   provider -> apache [label="signed webhook POST"];

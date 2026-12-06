@@ -11,7 +11,7 @@ System diagrams for the manuscript. All of them are also in `MKI-System-Diagrams
 | `03-dfd-level-1-orders.png` | DFD Level 1: 3.0 Process Orders and Fulfillment |
 | `04-dfd-level-1-payments.png` | DFD Level 1: 4.0 Manage Payments and Receivables |
 | `05-dfd-level-2-checkout.png` | DFD Level 2: 3.2 Place Order (Checkout) |
-| `06-erd-overview.png` | ERD overview, all 42 tables |
+| `06-erd-overview.png` | ERD overview, all 41 tables |
 | `07-erd-1-access.png` ... `07-erd-7-governance.png` | Detailed ERD per module |
 | `data-dictionary.md` | Data dictionary |
 | `08-use-case-customers.png`, `08-use-case-staff.png` | Use case diagrams |
