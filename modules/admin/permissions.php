@@ -25,7 +25,7 @@ foreach ($m['permissions'] as $p) {
             echo '<td class="blocked" title="Not allowed for this role">✕</td>';
             continue;
         }
-        echo '<td>' . post_button($granted ? '✓' : '·', ['role_id' => $r['role_id'], 'permission_id' => $p['permission_id'], 'granted' => $granted ? '0' : '1'], $granted ? 'primary' : 'ghost',
+        echo '<td>' . post_button($granted ? '✓' : '·', ['role_id' => $r['role_id'], 'permission_id' => $p['permission_id'], 'granted' => $granted ? '0' : '1'], $granted ? 'success' : 'ghost',
             ($granted ? 'Revoke ' : 'Grant ') . $p['code'] . ($granted ? ' from ' : ' to ') . $r['name'] . '?') . '</td>';
     }
     echo '</tr>';

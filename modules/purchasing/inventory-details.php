@@ -40,7 +40,7 @@ handle_post(function () use ($kind, $id) {
 $item = stock_item($kind, $id);
 layout_workspace_start($item['name'] ?? 'Item not found', 'purchasing');
 if (!$item) {
-    empty_state('Item not found', '', button_link(app_url('modules/purchasing/inventory.php', ['kind' => $kind]), 'Back', 'primary'));
+    empty_state('Item not found', '', button_link(app_url('modules/purchasing/inventory.php', ['kind' => $kind]), 'Back', 'default'));
     layout_workspace_end();
     exit;
 }

@@ -3,6 +3,11 @@
   --brand: #c8102e;
   --brand-dark: #a50d26;
   --rose: #fff1f2;
+  --btn-primary: #1d4ed8; --btn-primary-dark: #1e40af;
+  --btn-success: #15803d; --btn-success-dark: #166534;
+  --btn-danger: #b91c1c; --btn-danger-dark: #991b1b;
+  --btn-warning: #b45309; --btn-warning-dark: #92400e;
+  --btn-info: #0e7490; --btn-info-dark: #155e75;
   --ink: #1e293b;
   --muted: #64748b;
   --line: #e2e8f0;
@@ -40,13 +45,33 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 4
 /* ---------- Buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 500; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
 .btn:hover { background: var(--paper); color: var(--ink); }
-.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-.btn-primary:hover { background: var(--brand-dark); color: #fff; }
-.btn-danger { color: var(--brand); border-color: #fecdd3; }
-.btn-danger:hover { background: var(--rose); color: var(--brand); }
+/*
+ * Button colors follow common HCI conventions (each meaning is used for one kind of action only;
+ * every color passes WCAG AA, at least 4.5:1, against its text):
+ *   primary  blue   main action on a page/form (Save, Log in, Add to cart, Search)
+ *   success  green  approve / confirm / complete (Approve, Verify payment, Place order, next order step)
+ *   danger   red    destructive or irreversible (Reject, Void, Deactivate, Cancel order, Remove)
+ *   warning  amber  needs caution but is not destructive (Delivery failed, Change override, Revoke)
+ *   info     teal   neutral tools (Print, Download, Simulate)
+ *   default  white  secondary / navigation (Back, Cancel, Filter, Edit)
+ *   disabled gray   not available right now
+ */
+.btn-primary { background: var(--btn-primary); border-color: var(--btn-primary); color: #fff; }
+.btn-primary:hover { background: var(--btn-primary-dark); border-color: var(--btn-primary-dark); color: #fff; }
+.btn-success { background: var(--btn-success); border-color: var(--btn-success); color: #fff; }
+.btn-success:hover { background: var(--btn-success-dark); border-color: var(--btn-success-dark); color: #fff; }
+.btn-danger { background: var(--btn-danger); border-color: var(--btn-danger); color: #fff; }
+.btn-danger:hover { background: var(--btn-danger-dark); border-color: var(--btn-danger-dark); color: #fff; }
+.btn-warning { background: var(--btn-warning); border-color: var(--btn-warning); color: #fff; }
+.btn-warning:hover { background: var(--btn-warning-dark); border-color: var(--btn-warning-dark); color: #fff; }
+.btn-info { background: var(--btn-info); border-color: var(--btn-info); color: #fff; }
+.btn-info:hover { background: var(--btn-info-dark); border-color: var(--btn-info-dark); color: #fff; }
 .btn-ghost { border-color: transparent; background: transparent; }
+.btn-ghost-danger { border-color: transparent; background: transparent; color: var(--btn-danger); }
+.btn-ghost-danger:hover { background: #fef2f2; color: var(--btn-danger-dark); }
 .btn-sm { height: 32px; padding: 0 10px; font-size: 12px; }
-.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.btn[disabled], .btn[disabled]:hover { background: #e2e8f0; border-color: #e2e8f0; color: #475569; cursor: not-allowed; }
 .inline-form { display: inline; }
 .link { color: var(--brand); font-weight: 500; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 

@@ -9,7 +9,7 @@ if (!$p) {
 layout_public_start($p['name'] ?? 'Product not found');
 echo '<div class="wrap" style="padding:32px 0">';
 if (!$p) {
-    empty_state('Product not found', 'This product is no longer available.', button_link(app_url(), 'Back to products', 'primary'));
+    empty_state('Product not found', 'This product is no longer available.', button_link(app_url(), 'Back to products', 'default'));
 } else {
     $img = product_image($p['image_url']);
     $user = current_user();

@@ -37,7 +37,7 @@ handle_post(function () use ($id) {
 $d = payment_detail($id);
 layout_workspace_start($d ? 'Payment ' . $d['payment']['payment_number'] : 'Payment not found', 'finance');
 if (!$d) {
-    empty_state('Payment not found', '', button_link(app_url('modules/finance/payments.php'), 'Back', 'primary'));
+    empty_state('Payment not found', '', button_link(app_url('modules/finance/payments.php'), 'Back', 'default'));
     layout_workspace_end();
     exit;
 }
@@ -45,7 +45,7 @@ $p = $d['payment'];
 $cod = in_array($p['method_code'], COLLECT_ON_DELIVERY, true);
 $canVerify = can('payments.verify') && in_array($p['status'], ['pending', 'awaiting'], true) && $p['order_status'] !== 'cancelled'
     && (!$cod || in_array($p['order_status'], ['delivered', 'completed'], true));
-$actions = ($canVerify ? modal_button('verify-modal', 'Verify payment', 'primary') : '')
+$actions = ($canVerify ? modal_button('verify-modal', 'Verify payment', 'success') : '')
     . ($p['status'] === 'pending' && can('payments.verify') ? modal_button('reject-modal', 'Reject', 'danger') : '')
     . ($p['status'] === 'verified' && can('payments.void') ? modal_button('void-modal', 'Void payment', 'danger') : '')
     . ($p['receipt_number'] ? button_link(app_url('modules/finance/receipt.php', ['id' => $p['order_id']]), 'Receipt') : '');
@@ -79,7 +79,7 @@ if ($d['refunds']) {
         'Amount' => fn ($r) => money($r['amount']),
         'Reason' => fn ($r) => e($r['reason']),
         'Status' => fn ($r) => badge(ucfirst($r['status']), $r['status'] === 'completed' ? 'green' : 'amber'),
-        '' => fn ($r) => $r['status'] === 'pending' ? post_button('Mark refunded', ['action' => 'refund', 'refund_id' => $r['refund_id']], 'primary', 'Confirm that the money was returned to the customer?') : '',
+        '' => fn ($r) => $r['status'] === 'pending' ? post_button('Mark refunded', ['action' => 'refund', 'refund_id' => $r['refund_id']], 'success', 'Confirm that the money was returned to the customer?') : '',
     ]);
     card_close();
 }
@@ -93,7 +93,7 @@ if (!$gt) {
         echo '<p class="small muted">' . e(fmt_datetime($ev['received_at'])) . ' · ' . e($ev['event_type']) . ' · ' . e($ev['processing_status']) . ($ev['error_note'] ? ' · ' . e($ev['error_note']) : '') . '</p>';
     }
     if ($gt['provider_status'] !== 'succeeded' && $p['status'] === 'pending' && can('payments.verify')) {
-        echo '<div class="mt">' . post_button('Simulate provider confirmation', ['action' => 'simulate']) . '</div><p class="small muted mt">For the demo: acts as if ' . e(PROVIDER_LABEL[$gt['provider']] ?? '') . ' sent its signed webhook.</p>';
+        echo '<div class="mt">' . post_button('Simulate provider confirmation', ['action' => 'simulate'], 'info') . '</div><p class="small muted mt">For the demo: acts as if ' . e(PROVIDER_LABEL[$gt['provider']] ?? '') . ' sent its signed webhook.</p>';
     }
 }
 card_close();
@@ -105,7 +105,7 @@ modal_open('verify-modal', 'Verify payment');
 echo '<input type="hidden" name="action" value="verify"><p class="small muted">Confirm the money was received. This issues the official receipt' . ($p['payment_policy'] === 'prepaid' ? ' and allows Purchasing to dispatch the order' : '') . '.</p>'
     . '<div class="form-grid">' . field('amount_received', 'Amount received', number_format((float) $p['amount'], 2, '.', ''), 'number', 'step="0.01" required')
     . field('reference', 'Reference / OR of deposit', $p['external_reference'] ?? '') . '<div class="full">' . textarea_field('note', 'Note (optional)') . '</div></div>';
-modal_close('Verify and issue receipt');
+modal_close('Verify and issue receipt', 'success');
 modal_open('reject-modal', 'Reject payment');
 echo '<input type="hidden" name="action" value="reject">' . textarea_field('reason', 'Why could it not be verified?', '', 'required minlength="5" placeholder="e.g. Reference number not found in GCash statement"');
 modal_close('Reject payment', 'danger');
