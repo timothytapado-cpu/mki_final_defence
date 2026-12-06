@@ -71,3 +71,46 @@ document.addEventListener('DOMContentLoaded', syncPaymentFields);
 
 // Print buttons
 document.addEventListener('click', (e) => { if (e.target.closest('[data-print]')) window.print(); });
+
+// Add to cart in place: no reload, the page keeps its scroll position. Falls back to a normal form post.
+function showToast(message, ok, link) {
+  let box = document.querySelector('.toast-stack');
+  if (!box) { box = document.createElement('div'); box.className = 'toast-stack'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'toast-ok' : 'toast-error');
+  t.textContent = message;
+  if (link) { const a = document.createElement('a'); a.href = link; a.textContent = 'View cart'; t.appendChild(a); }
+  box.appendChild(t);
+  setTimeout(() => { t.classList.add('toast-hide'); setTimeout(() => t.remove(), 400); }, 3500);
+}
+function setCartCount(n) {
+  document.querySelectorAll('a.icon-btn[aria-label="Cart"]').forEach((a) => {
+    let c = a.querySelector('.count');
+    if (!c) { c = document.createElement('span'); c.className = 'count'; a.appendChild(c); }
+    c.textContent = n;
+    c.hidden = !n;
+    c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  });
+}
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('form[data-ajax-cart]');
+  if (!form || e.defaultPrevented || !window.fetch) return;
+  e.preventDefault();
+  const btn = form.querySelector('button[type=submit]');
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
+  try {
+    const body = new FormData(form);
+    body.append('ajax', '1');
+    const res = await fetch(form.getAttribute('action'), { method: 'POST', body, headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' });
+    const data = await res.json();
+    showToast(data.message, data.ok, data.ok ? data.cart_url : null);
+    if (data.ok) setCartCount(data.count);
+    if (btn) btn.textContent = data.ok ? 'Added ✓' : label;
+  } catch (err) {
+    form.removeAttribute('data-ajax-cart');
+    form.submit(); // network or session problem: use the normal post
+    return;
+  }
+  setTimeout(() => { if (btn) { btn.disabled = false; btn.textContent = label; } }, 1200);
+});
