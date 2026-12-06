@@ -20,7 +20,8 @@ and notifications"];
     uc_receipt [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Download receipt / invoice"];
     uc_regb [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Apply as business partner
 (upload documents)"];
-    uc_bal [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View balances and due dates"];
+    uc_bal [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View balances, due dates
+and pay outstanding balance"];
     uc_webhook [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Confirm payment (webhook)"];
     uc_credit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Check B2B credit limit
 and overdue balance"];

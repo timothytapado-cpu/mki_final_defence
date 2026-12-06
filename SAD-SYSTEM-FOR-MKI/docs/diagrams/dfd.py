@@ -301,7 +301,7 @@ def level1_payments() -> None:
         L.append(store(d))
     L += [
         flow("p3", "p41", "new order total, method"),
-        flow("cust", "p41", "reference no., proof\n(new or resubmitted;\nmust not be reused)"),
+        flow("cust", "p41", "reference no., proof (new,\nresubmitted, or B2B balance\npayment; must not be reused)"),
         flow("p41", "D8", "payment: pending / awaiting,\ngateway transaction"),
         flow("gw", "p42", "signed webhook event"),
         flow("p42", "D8", "gateway event,\nprovider status"),
