@@ -44,7 +44,7 @@ if ($a['status'] === 'approved') {
         ['Available credit', $credit['limit'] === null ? '—' : money(max(0, $credit['limit'] - $credit['outstanding']))], ['Overdue orders', num($credit['overdue_count'])]]);
     echo '<form method="post" class="form-actions">' . csrf_field() . '<input type="hidden" name="action" value="credit_limit">'
         . field('credit_limit', 'New credit limit (PHP, blank = no limit)', $credit['limit'] === null ? '' : number_format($credit['limit'], 2, '.', ''), 'number', 'min="0" step="0.01"')
-        . '<button class="btn btn-primary" type="submit">Save limit</button></form>';
+        . '<button class="btn btn-primary" type="submit">' . btn_text('Save limit') . '</button></form>';
     card_close();
 }
 echo '</div><div class="stack">';

@@ -47,7 +47,7 @@ layout_public_start('Log in');
       <?= field('email', 'Email address', old('email'), 'email', 'required autocomplete="username"') ?>
       <?= field('password', 'Password', '', 'password', 'required autocomplete="current-password"') ?>
       <div class="row between small"><a class="link" href="<?= e(app_url('forgot-password.php')) ?>">Forgot password?</a></div>
-      <button class="btn btn-primary" type="submit">Log in</button>
+      <button class="btn btn-primary" type="submit"><?= btn_text('Log in') ?></button>
       <p class="small muted">New here? <a class="link" href="<?= e(app_url('register-retail.php')) ?>">Create a customer account</a> or <a class="link" href="<?= e(app_url('register-business.php')) ?>">register your business</a>.</p>
       <div class="demo-accounts">
         <p class="strong">Demo accounts (password <code><?= e(DEMO_PASSWORD) ?></code>) — click one to fill in the form</p>

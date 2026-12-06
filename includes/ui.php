@@ -42,7 +42,8 @@ function card_close(): void
     echo '</section>';
 }
 
-function metric(string $label, $value, ?string $note = null, string $tone = 'default', ?string $href = null): void
+/** Stat card: label, the number, a note, and (optional) a small trend chart under the number. */
+function metric(string $label, $value, ?string $note = null, string $tone = 'default', ?string $href = null, ?array $spark = null, string $sparkTitle = 'Last 14 days'): void
 {
     $tag = $href ? 'a href="' . e($href) . '"' : 'div';
     $end = $href ? 'a' : 'div';
@@ -50,7 +51,34 @@ function metric(string $label, $value, ?string $note = null, string $tone = 'def
     if ($note !== null) {
         echo '<p class="metric-note">' . e($note) . '</p>';
     }
+    if ($spark !== null) {
+        echo sparkline($spark, ['brand' => '#c8102e', 'ok' => '#15803d'][$tone] ?? '#1d4ed8', $sparkTitle);
+    }
     echo "</{$end}>";
+}
+
+/** Tiny area chart (inline SVG) showing the trend behind a number. */
+function sparkline(array $values, string $color, string $title): string
+{
+    $values = array_map('floatval', array_values($values));
+    $n = count($values);
+    if ($n < 2) {
+        return '';
+    }
+    $max = max($values) ?: 1;
+    $w = 120;
+    $h = 30;
+    $pts = [];
+    foreach ($values as $i => $v) {
+        $pts[] = round($i * $w / ($n - 1), 1) . ',' . round($h - 2 - ($v / $max) * ($h - 4), 1);
+    }
+    $last = explode(',', end($pts));
+    $line = implode(' ', $pts);
+    return '<svg class="spark" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" role="img" aria-label="' . e($title) . '">'
+        . '<title>' . e($title . ': ' . implode(', ', array_map(fn ($v) => number_format($v), $values))) . '</title>'
+        . '<polygon points="0,' . $h . ' ' . $line . ' ' . $w . ',' . $h . '" fill="' . e($color) . '" fill-opacity=".12"/>'
+        . '<polyline points="' . $line . '" fill="none" stroke="' . e($color) . '" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'
+        . '<circle cx="' . $last[0] . '" cy="' . $last[1] . '" r="2" fill="' . e($color) . '"/></svg>';
 }
 
 function badge(string $text, string $tone = 'slate'): string
@@ -133,9 +161,50 @@ function detail_list(array $items): void
     echo '</dl>';
 }
 
+/**
+ * HCI: every action button carries an icon people recognise (recognition over recall), plus its text.
+ * The icon is picked from the label, so the same action always looks the same everywhere (consistency).
+ */
+function btn_icon_name(string $label): ?string
+{
+    $l = strtolower($label);
+    $map = [
+        ['/^(remove|delete)\b/', 'trash'], ['/\b(edit|change|update|adjust|set expiration)\b/', 'pencil'],
+        ['/\b(print|save as pdf)\b/', 'print'], ['/\b(view|review|open|track|see)\b/', 'eye'],
+        ['/\b(reject|decline|cancel order|void)\b/', 'x'], ['/^(cancel|request cancellation)$/', 'x'],
+        ['/\b(approve|verify|confirm|mark delivered|mark refunded|mark all as read|activate|reactivate)\b/', 'check'],
+        ['/\b(deactivate|revoke)\b/', 'ban'], ['/^grant\b/', 'plus'], ['/\b(dispatch|retry delivery|delivery failed)\b/', 'truck'], ['/\bstart preparing\b/', 'box'],
+        ['/\bcontinue shopping\b/', 'arrow-left'], ['/\b(add to cart|place order|checkout|shop|quick order|bulk catalog)\b/', 'cart'], ['/\b(order again)\b/', 'refresh'],
+        ['/\b(resubmit|upload)\b/', 'upload'], ['/^(save|save )/', 'save'], ['/\b(new|add|create)\b/', 'plus'],
+        ['/^back\b/', 'arrow-left'], ['/\b(search)\b/', 'search'], ['/\b(filter)\b/', 'filter'], ['/\b(send|submit)\b/', 'send'],
+        ['/\b(log in|go to my workspace)\b/', 'login'], ['/\b(register|account)\b/', 'user-plus'], ['/\bpassword\b/', 'lock'],
+        ['/\b(payment|outstanding)\b/', 'cash'], ['/\b(audit trail|all|incoming)\b/', 'log'], ['/\bsimulate\b/', 'bolt'],
+        ['/\bpermission\b/', 'shield'], ['/\b(products|catalog)\b/', 'store'], ['/\borders\b/', 'doc'],
+    ];
+    foreach ($map as [$re, $icon]) {
+        if (preg_match($re, $l)) {
+            return $icon;
+        }
+    }
+    return null;
+}
+
+/** Icon + text for a button. Icon-only buttons (row actions such as Remove) keep the text as tooltip and screen-reader label. */
+function btn_text(string $label): string
+{
+    $icon = btn_icon_name($label);
+    return ($icon ? icon($icon, 16) : '') . '<span>' . e($label) . '</span>';
+}
+
+/** Short row actions that are clearer as an icon alone (a trash can for Remove). */
+function is_icon_only(string $label): bool
+{
+    return in_array(strtolower($label), ['remove', 'delete'], true);
+}
+
 function button_link(string $href, string $label, string $variant = 'default', string $extra = ''): string
 {
-    return '<a class="btn btn-' . e($variant) . '" href="' . e($href) . '" ' . $extra . '>' . e($label) . '</a>';
+    return '<a class="btn btn-' . e($variant) . '" href="' . e($href) . '" ' . $extra . '>' . btn_text($label) . '</a>';
 }
 
 /** A one-button POST form (with CSRF). $fields = hidden inputs. */
@@ -146,7 +215,10 @@ function post_button(string $label, array $fields, string $variant = 'default', 
     foreach ($fields as $k => $v) {
         $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
     }
-    return $html . '<button class="btn btn-' . e($variant) . '" type="submit">' . e($label) . '</button></form>';
+    if (is_icon_only($label)) {
+        return $html . '<button class="btn btn-' . e($variant) . ' btn-icon" type="submit" title="' . e($label) . '" aria-label="' . e($label) . '">' . icon('trash', 18) . '</button></form>';
+    }
+    return $html . '<button class="btn btn-' . e($variant) . '" type="submit">' . btn_text($label) . '</button></form>';
 }
 
 function field(string $name, string $label, $value = '', string $type = 'text', string $attrs = ''): string
@@ -186,7 +258,7 @@ function filter_bar(string $fieldsHtml, string $buttonLabel = 'Apply filters'): 
             echo '<input type="hidden" name="' . $keep . '" value="' . e($_GET[$keep]) . '">';
         }
     }
-    echo '<button class="btn btn-primary" type="submit">' . e($buttonLabel) . '</button></form>';
+    echo '<button class="btn btn-primary" type="submit">' . btn_text($buttonLabel) . '</button></form>';
 }
 
 /** Opens a <dialog> modal. Close with modal_close($footerHtml). Trigger: modal_button('id', 'Label'). */
@@ -198,16 +270,16 @@ function modal_open(string $id, string $title, string $formAction = '', bool $wi
 
 function modal_close(string $submitLabel = '', string $variant = 'primary'): void
 {
-    echo '</div><div class="modal-foot"><button type="button" class="btn btn-default" data-close>Cancel</button>';
+    echo '</div><div class="modal-foot"><button type="button" class="btn btn-default" data-close>' . btn_text('Close') . '</button>';
     if ($submitLabel !== '') {
-        echo '<button type="submit" class="btn btn-' . e($variant) . '">' . e($submitLabel) . '</button>';
+        echo '<button type="submit" class="btn btn-' . e($variant) . '">' . btn_text($submitLabel) . '</button>';
     }
     echo '</div></form></dialog>';
 }
 
 function modal_button(string $id, string $label, string $variant = 'default'): string
 {
-    return '<button type="button" class="btn btn-' . e($variant) . '" data-open="' . e($id) . '">' . e($label) . '</button>';
+    return '<button type="button" class="btn btn-' . e($variant) . '" data-open="' . e($id) . '">' . btn_text($label) . '</button>';
 }
 
 function pagination(int $total, int $page, int $pageSize): void

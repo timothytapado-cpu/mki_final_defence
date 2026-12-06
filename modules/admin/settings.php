@@ -16,7 +16,7 @@ page_header($titles[$section], 'Changes apply immediately and are recorded in th
 $form = function (string $key, string $title, string $fields) {
     card_open($title, 'mt');
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="setting" value="' . e($key) . '">' . $fields
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Save') . '</button></div></form>';
     card_close();
 };
 if ($section === 'general') {
