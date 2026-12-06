@@ -1,70 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="1583" viewBox="0 0 1490 1583" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="1521" viewBox="0 0 1490 1521" font-family="Helvetica, Arial, sans-serif">
 <style>.m{font-size:12px;fill:#111}.h{font-size:12px;font-weight:bold;fill:#111}.g{font-size:11px;fill:#444;font-style:italic}</style>
 <defs><marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#333"/></marker><marker id="arro" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8" fill="none" stroke="#333"/></marker></defs>
-<rect width="1490" height="1583" fill="white"/>
+<rect width="1490" height="1521" fill="white"/>
 <rect x="50" y="373" width="1410" height="66" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M50,373 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="56" y="386" class="h">loop</text>
 <text x="106" y="386" class="g">[each cart line]</text>
-<rect x="50" y="479" width="1410" height="120" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<rect x="50" y="479" width="1410" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M50,479 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="56" y="492" class="h">alt</text>
-<text x="106" y="492" class="g">[prepaid: no reference and no proof, or reference already used]</text>
-<line x1="50" y1="537" x2="1460" y2="537" stroke="#7A1F1F" stroke-dasharray="5,4"/>
-<text x="106" y="551" class="g">[prepaid: proof only]</text>
-<rect x="50" y="609" width="1410" height="126" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M50,609 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="56" y="622" class="h">opt</text>
-<text x="106" y="622" class="g">[channel = B2B]</text>
-<rect x="50" y="775" width="1410" height="270" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M50,775 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="56" y="788" class="h">loop</text>
-<text x="106" y="788" class="g">[each cart line]</text>
-<rect x="50" y="1145" width="1410" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M50,1145 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="56" y="1158" class="h">opt</text>
-<text x="106" y="1158" class="g">[prepaid method]</text>
-<rect x="50" y="1303" width="1410" height="232" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M50,1303 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="56" y="1316" class="h">alt</text>
-<text x="106" y="1316" class="g">[any AppError]</text>
-<line x1="50" y1="1421" x2="1460" y2="1421" stroke="#7A1F1F" stroke-dasharray="5,4"/>
-<text x="106" y="1435" class="g">[success]</text>
-<rect x="58" y="665" width="1394" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M58,665 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="64" y="678" class="h">alt</text>
-<text x="114" y="678" class="g">[open balance + new total &gt; credit_limit, or overdue order]</text>
-<rect x="58" y="861" width="1394" height="172" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
-<path d="M58,861 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
-<text x="64" y="874" class="h">alt</text>
-<text x="114" y="874" class="g">[stock &lt; quantity needed]</text>
-<line x1="58" y1="919" x2="1452" y2="919" stroke="#7A1F1F" stroke-dasharray="5,4"/>
-<text x="114" y="933" class="g">[enough stock]</text>
-<line x1="130" y1="100" x2="130" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<text x="106" y="492" class="g">[prepaid method and no reference, or reference already used]</text>
+<rect x="50" y="547" width="1410" height="126" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M50,547 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="56" y="560" class="h">opt</text>
+<text x="106" y="560" class="g">[channel = B2B]</text>
+<rect x="50" y="713" width="1410" height="270" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M50,713 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="56" y="726" class="h">loop</text>
+<text x="106" y="726" class="g">[each cart line]</text>
+<rect x="50" y="1083" width="1410" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M50,1083 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="56" y="1096" class="h">opt</text>
+<text x="106" y="1096" class="g">[prepaid method]</text>
+<rect x="50" y="1241" width="1410" height="232" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M50,1241 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="56" y="1254" class="h">alt</text>
+<text x="106" y="1254" class="g">[any AppError]</text>
+<line x1="50" y1="1359" x2="1460" y2="1359" stroke="#7A1F1F" stroke-dasharray="5,4"/>
+<text x="106" y="1373" class="g">[success]</text>
+<rect x="58" y="603" width="1394" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M58,603 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="64" y="616" class="h">alt</text>
+<text x="114" y="616" class="g">[open balance + new total &gt; credit_limit, or overdue order]</text>
+<rect x="58" y="799" width="1394" height="172" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
+<path d="M58,799 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
+<text x="64" y="812" class="h">alt</text>
+<text x="114" y="812" class="g">[stock &lt; quantity needed]</text>
+<line x1="58" y1="857" x2="1452" y2="857" stroke="#7A1F1F" stroke-dasharray="5,4"/>
+<text x="114" y="871" class="g">[enough stock]</text>
+<line x1="130" y1="100" x2="130" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <circle cx="130" cy="38" r="8" fill="none" stroke="#1F3B70" stroke-width="2"/><path d="M130,46 v18 M118,52 h24 M130,64 l-10,14 M130,64 l10,14" stroke="#1F3B70" stroke-width="2" fill="none"/>
 <text x="130" y="90" text-anchor="middle" class="h">B2C Customer /</text>
 <text x="130" y="103" text-anchor="middle" class="h">B2B Partner</text>
-<line x1="335" y1="100" x2="335" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="335" y1="100" x2="335" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <rect x="245" y="34" width="180" height="52" rx="4" fill="#FFF7F5" stroke="#7A1F1F" stroke-width="1.4"/>
 <text x="335" y="56" text-anchor="middle" class="h">checkout.php</text>
 <text x="335" y="71" text-anchor="middle" class="h">(Presentation)</text>
-<line x1="540" y1="100" x2="540" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="540" y1="100" x2="540" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <rect x="450" y="34" width="180" height="52" rx="4" fill="#FFF7F5" stroke="#7A1F1F" stroke-width="1.4"/>
 <text x="540" y="56" text-anchor="middle" class="h">handle_post()</text>
 <text x="540" y="71" text-anchor="middle" class="h">(CSRF + transaction)</text>
-<line x1="745" y1="100" x2="745" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="745" y1="100" x2="745" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <rect x="655" y="34" width="180" height="52" rx="4" fill="#FFF7F5" stroke="#7A1F1F" stroke-width="1.4"/>
 <text x="745" y="56" text-anchor="middle" class="h">Order service</text>
 <text x="745" y="71" text-anchor="middle" class="h">checkout() / place_order()</text>
-<line x1="950" y1="100" x2="950" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="950" y1="100" x2="950" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <rect x="860" y="34" width="180" height="52" rx="4" fill="#FFF7F5" stroke="#7A1F1F" stroke-width="1.4"/>
 <text x="950" y="56" text-anchor="middle" class="h">Inventory service</text>
 <text x="950" y="71" text-anchor="middle" class="h">change_stock()</text>
-<line x1="1155" y1="100" x2="1155" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="1155" y1="100" x2="1155" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <rect x="1065" y="34" width="180" height="52" rx="4" fill="#FFF7F5" stroke="#7A1F1F" stroke-width="1.4"/>
 <text x="1155" y="56" text-anchor="middle" class="h">Payment and</text>
 <text x="1155" y="71" text-anchor="middle" class="h">gateway services</text>
-<line x1="1360" y1="100" x2="1360" y2="1568" stroke="#999" stroke-dasharray="5,5"/>
+<line x1="1360" y1="100" x2="1360" y2="1506" stroke="#999" stroke-dasharray="5,5"/>
 <path d="M1285,38 v46 a75,8 0 0 0 150,0 v-46" fill="#E9F6F6" stroke="#1F5E5E" stroke-width="1.4"/><ellipse cx="1360" cy="38" rx="75" ry="8" fill="#E9F6F6" stroke="#1F5E5E" stroke-width="1.4"/>
 <text x="1360" y="56" text-anchor="middle" class="h">MySQL</text>
 <text x="1360" y="71" text-anchor="middle" class="h">metro_kitchen_db</text>
@@ -90,50 +88,48 @@
 <text x="753" y="452" class="m">10. SELECT active payment method; is the reference on another payment?</text>
 <line x1="745" y1="513" x2="540" y2="513" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
 <text x="548" y="508" class="m">11. AppError: enter a (new) reference number</text>
-<path d="M745,567 h40 v18 h-40" fill="none" stroke="#333" marker-end="url(#arr)"/>
-<text x="791" y="571" class="m">12. generate reference AUTO-YYMMDD-XXXXXX</text>
-<line x1="745" y1="643" x2="1360" y2="643" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="638" class="m">13. payment terms, credit_limit, open balance, overdue orders</text>
-<line x1="745" y1="699" x2="540" y2="699" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="548" y="694" class="m">14. AppError: credit limit exceeded / overdue balance</text>
-<line x1="745" y1="753" x2="1360" y2="753" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="748" class="m">15. INSERT sales_orders (pending, VAT rate, delivery fee)</text>
-<line x1="745" y1="809" x2="1360" y2="809" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="804" class="m">16. INSERT sales_order_items (price and name snapshot)</text>
-<line x1="745" y1="839" x2="1360" y2="839" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="834" class="m">17. SELECT stock_quantity ... FOR UPDATE</text>
-<line x1="745" y1="895" x2="540" y2="895" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="548" y="890" class="m">18. AppError: Not enough stock</text>
-<line x1="745" y1="949" x2="950" y2="949" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="944" class="m">19. change_stock(-qty)</text>
-<line x1="950" y1="979" x2="1360" y2="979" stroke="#333" marker-end="url(#arr)"/>
-<text x="958" y="974" class="m">20. UPDATE finished_product_inventory</text>
-<line x1="745" y1="1009" x2="1360" y2="1009" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="1004" class="m">21. INSERT stock_movements (order_deduction)</text>
-<line x1="745" y1="1063" x2="1360" y2="1063" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="1058" class="m">22. INSERT order_fulfillments (pending); SELECT order_totals</text>
-<line x1="745" y1="1093" x2="1155" y2="1093" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="1088" class="m">23. record payment</text>
-<line x1="1155" y1="1123" x2="1360" y2="1123" stroke="#333" marker-end="url(#arr)"/>
-<text x="1163" y="1118" class="m">24. INSERT payments (pending / awaiting), status history</text>
-<line x1="1155" y1="1179" x2="1360" y2="1179" stroke="#333" marker-end="url(#arr)"/>
-<text x="1163" y="1174" class="m">25. INSERT gateway_transactions</text>
-<line x1="745" y1="1221" x2="1360" y2="1221" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="1216" class="m">26. INSERT order_status_history; DELETE cart_items</text>
-<line x1="745" y1="1251" x2="1360" y2="1251" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="1246" class="m">27. INSERT audit_logs (order.submitted), notifications</text>
-<line x1="745" y1="1281" x2="540" y2="1281" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="548" y="1276" class="m">28. order number, total</text>
-<line x1="540" y1="1337" x2="1360" y2="1337" stroke="#333" marker-end="url(#arr)"/>
-<text x="548" y="1332" class="m">29. ROLLBACK (nothing saved, stock unchanged)</text>
-<line x1="540" y1="1367" x2="335" y2="1367" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="343" y="1362" class="m">30. error message, form values kept</text>
-<line x1="335" y1="1397" x2="130" y2="1397" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="138" y="1392" class="m">31. show error</text>
-<line x1="540" y1="1451" x2="1360" y2="1451" stroke="#333" marker-end="url(#arr)"/>
-<text x="548" y="1446" class="m">32. COMMIT</text>
-<line x1="540" y1="1481" x2="335" y2="1481" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="343" y="1476" class="m">33. redirect (Post/Redirect/Get)</text>
-<line x1="335" y1="1511" x2="130" y2="1511" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="138" y="1506" class="m">34. Order RT-/PO-... received, order page</text>
+<line x1="745" y1="581" x2="1360" y2="581" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="576" class="m">12. payment terms, credit_limit, open balance, overdue orders</text>
+<line x1="745" y1="637" x2="540" y2="637" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="548" y="632" class="m">13. AppError: credit limit exceeded / overdue balance</text>
+<line x1="745" y1="691" x2="1360" y2="691" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="686" class="m">14. INSERT sales_orders (pending, VAT rate, delivery fee)</text>
+<line x1="745" y1="747" x2="1360" y2="747" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="742" class="m">15. INSERT sales_order_items (price and name snapshot)</text>
+<line x1="745" y1="777" x2="1360" y2="777" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="772" class="m">16. SELECT stock_quantity ... FOR UPDATE</text>
+<line x1="745" y1="833" x2="540" y2="833" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="548" y="828" class="m">17. AppError: Not enough stock</text>
+<line x1="745" y1="887" x2="950" y2="887" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="882" class="m">18. change_stock(-qty)</text>
+<line x1="950" y1="917" x2="1360" y2="917" stroke="#333" marker-end="url(#arr)"/>
+<text x="958" y="912" class="m">19. UPDATE finished_product_inventory</text>
+<line x1="745" y1="947" x2="1360" y2="947" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="942" class="m">20. INSERT stock_movements (order_deduction)</text>
+<line x1="745" y1="1001" x2="1360" y2="1001" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="996" class="m">21. INSERT order_fulfillments (pending); SELECT order_totals</text>
+<line x1="745" y1="1031" x2="1155" y2="1031" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="1026" class="m">22. record payment</text>
+<line x1="1155" y1="1061" x2="1360" y2="1061" stroke="#333" marker-end="url(#arr)"/>
+<text x="1163" y="1056" class="m">23. INSERT payments (pending / awaiting), status history</text>
+<line x1="1155" y1="1117" x2="1360" y2="1117" stroke="#333" marker-end="url(#arr)"/>
+<text x="1163" y="1112" class="m">24. INSERT gateway_transactions</text>
+<line x1="745" y1="1159" x2="1360" y2="1159" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="1154" class="m">25. INSERT order_status_history; DELETE cart_items</text>
+<line x1="745" y1="1189" x2="1360" y2="1189" stroke="#333" marker-end="url(#arr)"/>
+<text x="753" y="1184" class="m">26. INSERT audit_logs (order.submitted), notifications</text>
+<line x1="745" y1="1219" x2="540" y2="1219" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="548" y="1214" class="m">27. order number, total</text>
+<line x1="540" y1="1275" x2="1360" y2="1275" stroke="#333" marker-end="url(#arr)"/>
+<text x="548" y="1270" class="m">28. ROLLBACK (nothing saved, stock unchanged)</text>
+<line x1="540" y1="1305" x2="335" y2="1305" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="343" y="1300" class="m">29. error message, form values kept</text>
+<line x1="335" y1="1335" x2="130" y2="1335" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="138" y="1330" class="m">30. show error</text>
+<line x1="540" y1="1389" x2="1360" y2="1389" stroke="#333" marker-end="url(#arr)"/>
+<text x="548" y="1384" class="m">31. COMMIT</text>
+<line x1="540" y1="1419" x2="335" y2="1419" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="343" y="1414" class="m">32. redirect (Post/Redirect/Get)</text>
+<line x1="335" y1="1449" x2="130" y2="1449" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
+<text x="138" y="1444" class="m">33. Order RT-/PO-... received, order page</text>
 </svg>

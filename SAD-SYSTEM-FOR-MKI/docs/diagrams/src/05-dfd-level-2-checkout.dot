@@ -29,8 +29,8 @@ B2B Partner"];
   a -> b [label="valid lines", constraint=false];
   b -> D8 [label="active payment methods,
 references already used", style=dashed, dir=back];
-  cust -> b [label="error: no reference or proof,
-or reference already used", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
+  cust -> b [label="error: reference missing
+or already used", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
   b -> c [label="payment policy
 (prepaid / cod / post_delivery)", constraint=false];
   c -> D2 [label="active terms,
