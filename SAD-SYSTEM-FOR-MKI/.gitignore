@@ -3,3 +3,4 @@ storage/uploads/*
 storage/documents/*
 storage/logs/*
 !storage/**/.gitkeep
+assets/images/products/product-*

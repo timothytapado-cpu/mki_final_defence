@@ -114,3 +114,56 @@ document.addEventListener('submit', async (e) => {
   }
   setTimeout(() => { if (btn) { btn.disabled = false; btn.innerHTML = label; } }, 1200);
 });
+
+// A dialog whose save failed opens again, showing the error and the values typed.
+document.querySelectorAll('dialog[data-reopen]').forEach((d) => { if (d.showModal) d.showModal(); });
+
+// Live "after this change" preview in the Adjust stock dialog, and a block on taking out more than is on hand.
+document.querySelectorAll('[data-stock-preview]').forEach((box) => {
+  const form = box.closest('form');
+  const onHand = parseFloat(box.dataset.onHand) || 0;
+  const unit = box.dataset.unit || '';
+  const qty = form.querySelector('[name=delta]');
+  const update = () => {
+    const out = form.querySelector('[name=direction]:checked')?.value === 'out';
+    const n = parseFloat(qty.value) || 0;
+    const after = onHand + (out ? -n : n);
+    qty.max = out ? onHand : '';
+    box.textContent = n ? `On hand after saving: ${after.toLocaleString()} ${unit}` + (after < 0 ? ' (not allowed: below zero)' : '') : `On hand now: ${onHand.toLocaleString()} ${unit}`;
+    box.classList.toggle('notice-red', after < 0);
+  };
+  form.querySelectorAll('[name=direction]').forEach((r) => r.addEventListener('change', () => {
+    const type = form.querySelector('[name=movement_type]');
+    if (type) type.value = r.value === 'out' ? 'manual_adjustment' : 'receiving';
+  }));
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
+});
+
+// Show the B2B fields only when the product is sold to partners; show the photo chosen before saving.
+document.querySelectorAll('[data-toggle-target]').forEach((cb) => {
+  const target = document.getElementById(cb.dataset.toggleTarget);
+  const sync = () => {
+    target.hidden = !cb.checked;
+    target.querySelectorAll('input').forEach((i) => { i.disabled = !cb.checked; });
+  };
+  cb.addEventListener('change', sync);
+  sync();
+});
+document.querySelectorAll('input[type=file][data-preview]').forEach((input) => {
+  input.addEventListener('change', () => {
+    const img = document.getElementById(input.dataset.preview);
+    const f = input.files && input.files[0];
+    if (img && f) { img.src = URL.createObjectURL(f); img.hidden = false; }
+  });
+});
+
+// Ask before a save that hides a product from the catalogs (the "Active" box was ticked and is now unticked).
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  const name = form.dataset.confirmUncheck;
+  if (!name) return;
+  const cb = form.querySelector(`[name="${name}"]`);
+  if (cb && cb.defaultChecked && !cb.checked && !window.confirm(form.dataset.confirmUncheckMessage || 'Are you sure?')) e.preventDefault();
+});

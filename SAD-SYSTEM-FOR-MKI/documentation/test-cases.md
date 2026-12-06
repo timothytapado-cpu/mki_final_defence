@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 38 of 38 passed** (last run after the Super Admin workspace changes).
+**Result: 42 of 42 passed** (last run after the Finished Products Inventory changes).
 
 ## How to run the tests yourself
 
@@ -57,6 +57,10 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-34 | Permission matrix | Open the matrix; try to grant a permission to the B2C role | orders.view_all → B2C | Only the 4 staff roles are listed; the change is refused and logged | As expected | Pass |
 | TC-35 | Account & Security | Change the Super Admin email with a wrong password, to an email in use, then correctly | Admin2@MKI.ph | First two refused; then changed (saved in lower case) and sign-in works with the new email | As expected | Pass |
 | TC-36 | Account & Security | Change the Super Admin password: mismatch, weak, then strong | Strong#Pass1 | Mismatch and weak refused; strong accepted and works for sign-in | As expected | Pass |
+| TC-37 | Finished Products Inventory | Create product "Yuzu ponzu 500ml" (bottle, B2C PHP 320, B2B case of 12 at PHP 3,000, 60 pcs, expiry in 200 days) | Form values above | SKU FG-053; B2C and B2B offers; 60 pcs on hand; one Receiving movement; shows on the B2C catalog | As expected | Pass |
+| TC-38 | Finished Products Inventory | Create product with a duplicate name, zero price, past expiry, B2B case without a price; then retail-only | Invalid values | First four refused with a message; retail-only product gets only a B2C offer | As expected | Pass |
+| TC-39 | Adjust stock | Remove 1,000 pcs; "Receiving" with −5; then remove 6 as Manual adjustment | 60 pcs on hand | First two refused; on hand becomes 54 and the movement is logged | As expected | Pass |
+| TC-40 | Edit product record | Rename to an existing product name; then deactivate and change category | Frozen wasabi 750g | Duplicate refused; product hidden from the B2C catalog; category saved | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -76,7 +80,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "38 of 38 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "42 of 42 passed").
 
 ## Manual checks in the browser
 
@@ -95,6 +99,9 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 39,703.99 of PHP 50,000 | Pass |
 | M-13 | B2B > Outstanding Balances | Click Pay, choose Bank transfer, enter a reference, attach a slip, Send payment | Row shows Pending verification / Waiting for Finance; Finance sees it in Payment Verification | Pass |
 | M-10 | Cart | Add items worth less than PHP 1,500 | "Add PHP X more for free delivery" hint | Pass |
+| M-14 | Purchasing > Finished Products Inventory | Click the green Create product button, fill the form, Create product | Opens the new product page with "Product created with SKU FG-0NN"; a mistake (e.g. duplicate name) reopens the dialog with the error and the typed values | Pass |
+| M-15 | Purchasing > a finished product > Adjust stock | Choose Remove stock and type a quantity | Type switches to Manual adjustment; "On hand after saving" updates as you type; more than on hand is blocked | Pass |
+| M-16 | Purchasing > a finished product > Edit product record | Untick Active and save | Asks "Hide … from the B2C and B2B catalogs?"; after saving, an amber "inactive" notice shows | Pass |
 
 ## Raw output of the last run
 
@@ -137,6 +144,10 @@ TC-31  PASS Super Admin can unlock a locked account; the user can sign in right 
 TC-34  PASS Permission matrix lists staff roles only and refuses changes to customer / partner roles
 TC-35  PASS Super Admin changes email: wrong password refused, duplicate refused, then changed and can sign in with it
 TC-36  PASS Super Admin changes password: mismatch and weak passwords refused, strong one accepted
+TC-37  PASS Purchasing creates a product: next FG SKU, B2C bottle + B2B case of 12 offers, opening stock as a Receiving movement
+TC-38  PASS Create product refuses a duplicate name, a zero price, a past expiration date and a B2B case without a price
+TC-39  PASS Adjust stock: removing more than on hand and "Receiving" with a negative quantity are refused; a valid removal is logged
+TC-40  PASS Edit product record: renaming to an existing product name is refused; deactivating hides it from the B2C catalog
 
-38 of 38 passed (database: metro_kitchen_test, 2026-12-07 00:14)
+42 of 42 passed (database: metro_kitchen_test, 2026-12-07 00:27)
 ```
