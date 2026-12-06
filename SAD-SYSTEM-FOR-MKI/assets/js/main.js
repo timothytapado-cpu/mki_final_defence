@@ -261,3 +261,20 @@ document.querySelectorAll('input[data-match]').forEach((confirmBox) => {
   confirmBox.addEventListener('input', check);
   original.addEventListener('input', check);
 });
+
+// Quantity steppers: − on the left, + on the right. Never below the box's minimum or above its maximum.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.qty-btn');
+  if (!btn) return;
+  e.preventDefault();
+  const input = btn.parentElement.querySelector('input');
+  if (!input || input.disabled) return;
+  const min = input.min === '' ? 0 : parseFloat(input.min);
+  const max = input.max === '' ? Infinity : parseFloat(input.max);
+  const cur = parseFloat(input.value) || 0;
+  let next = cur + parseFloat(btn.dataset.step);
+  if (input.value === '' && btn.dataset.step === '1') next = Math.max(min, 1);
+  input.value = String(Math.min(max, Math.max(min, next)));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+});

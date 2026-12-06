@@ -43,8 +43,9 @@ foreach ($bal['rows'] as $o) {
     echo '<input type="hidden" name="order_id" value="' . (int) $o['order_id'] . '">'
         . ($o['payment_status'] === 'rejected' ? '<p class="small text-brand">Your last payment for this order was rejected by Finance. Send the correct details.</p>' : '')
         . select_field('method_code', 'Payment method', B2B_BALANCE_METHODS, 'BANK_TRANSFER', 'required')
-        . field('external_reference', 'Bank reference or cheque number', '', 'text', 'required minlength="3" maxlength="100"')
+        . field('external_reference', 'Bank reference or cheque number', '', 'text', 'maxlength="100"')
         . '<label class="field"><span>Proof of payment: deposit slip, transfer screenshot or cheque photo (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+        . '<p class="small muted full">No reference number? Attach a screenshot or photo of your receipt instead and the system creates a reference (AUTO-…) for you.</p>'
         . '<p class="small muted">Amount due: <b>' . money($o['total']) . '</b>. Finance checks the amount against the bank or the cheque before the balance clears.</p>';
     modal_close('Send payment', 'success');
 }

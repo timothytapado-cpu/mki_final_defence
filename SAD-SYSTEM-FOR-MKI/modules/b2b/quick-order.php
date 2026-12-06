@@ -29,7 +29,7 @@ data_table($offers, [
     'Price (ex-VAT)' => fn ($p) => money($p['unit_price']),
     'Min. order' => fn ($p) => qty($p['min_order_qty']),
     'Available' => fn ($p) => (float) $p['available_units'] > 0 ? num($p['available_units']) : '<span class="text-brand">Out of stock</span>',
-    'Quantity' => fn ($p) => '<input class="qty-input" type="number" min="0" step="1" name="qty[' . (int) $p['offer_id'] . ']" value="' . e($_POST['qty'][$p['offer_id']] ?? '') . '"' . ((float) $p['available_units'] <= 0 ? ' disabled' : '') . '>',
-], null, 'No products match.');
+    'Quantity' => fn ($p) => qty_stepper('qty[' . (int) $p['offer_id'] . ']', $_POST['qty'][$p['offer_id']] ?? '', 0, (float) $p['available_units'] <= 0 ? 'disabled' : ''),
+], null, 'No products match.', 0);
 echo '<div class="form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Add to cart') . '>' . btn_text('Add to cart') . '</button></div></form>';
 layout_workspace_end();

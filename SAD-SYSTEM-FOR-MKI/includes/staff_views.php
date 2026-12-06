@@ -12,7 +12,7 @@ function staff_order_view(array $o, string $portal, string $side = ''): void
         'Qty' => fn ($i) => qty($i['quantity']),
         'Base units' => fn ($i) => qty((float) $i['quantity'] * (float) $i['base_quantity_per_unit']),
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
-    ]);
+    ], null, 'Nothing to show yet.', 0);
     echo order_totals_html($o);
     card_close();
     card_open('Customer & delivery');
@@ -44,7 +44,7 @@ function staff_order_view(array $o, string $portal, string $side = ''): void
     card_open('Payment (read-only)');
     foreach ($o['payments'] as $p) {
         detail_list([['Payment', $portal === 'finance' ? '<a class="link" href="' . e(app_url('modules/finance/payment-details.php', ['id' => $p['payment_id']])) . '">' . e($p['payment_number']) . '</a>' : e($p['payment_number'])],
-            ['Method', e($p['method_name'])], ['Amount', money($p['amount'])], ['Status', payment_badge($p['status'])], ['Reference', e($p['external_reference'])]]);
+            ['Method', e($p['method_name'])], ['Amount', money($p['amount'])], ['Status', payment_badge($p['status'])], ['Reference', reference_html($p['external_reference'])]]);
     }
     echo '<p class="small muted mt">Policy: ' . e(label_for($o['payment_policy'])) . ($o['credit_due_on'] ? ' · due ' . e(fmt_date($o['credit_due_on'])) : '') . '</p>';
     card_close();
@@ -121,7 +121,7 @@ function finance_payment_cols(): array
         'Payment' => fn ($p) => e($p['payment_number']),
         'Order' => fn ($p) => e($p['order_number']) . ' ' . channel_badge($p['channel']),
         'Customer' => fn ($p) => e($p['billing_name']),
-        'Method' => fn ($p) => e($p['method_name']) . ($p['external_reference'] ? '<br><span class="small muted">Ref ' . e($p['external_reference']) . '</span>' : ''),
+        'Method' => fn ($p) => e($p['method_name']) . ($p['external_reference'] ? '<br><span class="small muted">Ref ' . reference_html($p['external_reference']) . '</span>' : ''),
         'Amount' => fn ($p) => money($p['amount']),
         'Provider' => fn ($p) => gateway_badge($p['gateway_status']),
         'Status' => fn ($p) => payment_badge($p['status']) . ($p['status'] === 'awaiting' && $p['order_status'] === 'delivered' ? '<br><span class="small text-brand">Delivered, collect</span>' : ''),
@@ -208,7 +208,15 @@ function render_order_receipt(array $o): void
         . '<p class="or-lead">' . e($o['channel'] === 'B2B' ? 'Business (commissary) order' : 'Retail order') . ' · Status: ' . e(order_status_label($o['status']))
         . ' · Payment: ' . e(PAYMENT_STATUS[$o['payment_status']] ?? ($o['payment_status'] ?? '—')) . '</p>';
     echo '<h3 class="or-section">Order summary</h3><table class="or-items"><tbody>';
+    $lastCat = null;
     foreach ($o['items'] as $i) {
+        $cat = $i['category_name'] ?? 'Other items';
+        if ($cat !== $lastCat) {
+            $catItems = array_filter($o['items'], fn ($x) => ($x['category_name'] ?? 'Other items') === $cat);
+            $catTotal = array_sum(array_map(fn ($x) => (float) $x['quantity'] * ((float) $x['unit_price'] - (float) $x['unit_discount']), $catItems));
+            echo '<tr class="or-cat"><td colspan="2">' . e($cat) . ' <span class="muted">(' . count($catItems) . ')</span></td><td class="or-amount">' . money($catTotal) . '</td></tr>';
+            $lastCat = $cat;
+        }
         $img = product_image($i['image_url'] ?? null);
         $line = (float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount']);
         echo '<tr><td class="or-thumb">' . ($img ? '<img src="' . e($img) . '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span>' . e(initials($i['item_name_snapshot'])) . '</span>') . '</td>'
@@ -229,6 +237,43 @@ function render_order_receipt(array $o): void
     echo '<footer class="or-foot"><p>' . e($general['company_name'] ?? 'Metro Kitchen Innovations Inc.') . ' · Top Tokyo Grocers · VAT Reg. TIN ' . e($vat['tin'] ?? '') . '</p>'
         . '<p>Questions about this order? Contact us at ' . e($general['support_email'] ?? '') . ' or ' . e($general['support_phone'] ?? '') . '.</p></footer>';
     echo '</article>';
+}
+
+const RECEIPT_KIND = ['official' => 'Official receipt (paid)', 'unpaid' => 'Order receipt (not yet paid)', 'cancelled' => 'Cancelled order'];
+
+function receipt_kind(array $o): string
+{
+    if ($o['status'] === 'cancelled') {
+        return 'cancelled';
+    }
+    return ($o['payment_status'] ?? '') === 'verified' ? 'official' : 'unpaid';
+}
+
+function receipt_kind_badge(array $o): string
+{
+    $k = receipt_kind($o);
+    return badge(['official' => 'Official', 'unpaid' => 'Not yet paid', 'cancelled' => 'Cancelled'][$k], ['official' => 'green', 'unpaid' => 'amber', 'cancelled' => 'slate'][$k]);
+}
+
+/** Receipts in categories: B2C retail, then B2B business; inside each, official receipts, then unpaid, then cancelled. */
+function receipt_groups(array $rows): array
+{
+    $order = ['official' => 0, 'unpaid' => 1, 'cancelled' => 2];
+    $groups = [];
+    foreach (['B2C' => 'B2C retail receipts', 'B2B' => 'B2B business receipts'] as $ch => $title) {
+        $g = array_values(array_filter($rows, fn ($r) => $r['channel'] === $ch));
+        if (!$g) {
+            continue;
+        }
+        usort($g, fn ($a, $b) => [$order[receipt_kind($a)], $b['submitted_at']] <=> [$order[receipt_kind($b)], $a['submitted_at']]);
+        $kinds = [];
+        foreach ($g as $r) {
+            $kinds[receipt_kind($r)] = ($kinds[receipt_kind($r)] ?? 0) + 1;
+        }
+        uksort($kinds, fn ($a, $b) => $order[$a] <=> $order[$b]);
+        $groups[] = ['channel' => $ch, 'title' => $title, 'rows' => $g, 'kinds' => $kinds];
+    }
+    return $groups;
 }
 
 /**
@@ -271,21 +316,34 @@ function staff_order_receipts_page(string $portal, string $role, string $permiss
         . '<button class="btn btn-default" type="submit"' . confirm_attr('Filter') . '>' . btn_text('Filter') . '</button></form>';
     if ($printAll) {
         echo '<div class="no-print notice notice-blue mt">Showing ' . count($rows) . ' receipt(s). <button class="btn btn-info btn-sm" data-print>' . btn_text('Print now') . '</button></div>';
-        foreach ($rows as $r) {
-            $o = order_detail((int) $r['order_id']);
-            if ($o) {
-                echo '<div class="print-page">';
-                render_order_receipt($o);
-                echo '</div>';
+        // Printed in categories: one section per channel, and inside it official receipts first, then unpaid, then cancelled.
+        foreach (receipt_groups($rows) as $group) {
+            echo '<div class="print-group"><h2>' . e($group['title']) . '</h2><p class="muted">' . num(count($group['rows'])) . ' receipt(s) · '
+                . e(implode(' · ', array_map(fn ($k, $n) => RECEIPT_KIND[$k] . ': ' . $n, array_keys($group['kinds']), $group['kinds']))) . '</p></div>';
+            foreach ($group['rows'] as $r) {
+                $o = order_detail((int) $r['order_id']);
+                if ($o) {
+                    echo '<div class="print-page"><p class="print-cat">' . e($group['title']) . ' · ' . e(RECEIPT_KIND[receipt_kind($r)]) . '</p>';
+                    render_order_receipt($o);
+                    echo '</div>';
+                }
             }
         }
         layout_workspace_end();
         return;
     }
-    card_open('', 'mt');
-    $cols = purchasing_order_cols();
+    if (!$rows) {
+        card_open('', 'mt');
+        echo '<p class="empty">No orders match this filter.</p>';
+        card_close();
+    }
+    $cols = ['Receipt type' => fn ($o) => receipt_kind_badge($o)] + purchasing_order_cols();
     $cols[''] = fn ($o) => button_link(app_url("modules/{$portal}/order-receipts.php", ['id' => $o['order_id']]), 'Receipt', 'info', 'style="height:32px;padding:0 10px;font-size:12px"');
-    data_table($rows, $cols, fn ($o) => app_url("modules/{$portal}/order-receipts.php", ['id' => $o['order_id']]), 'No orders match this filter.');
-    card_close();
+    foreach (receipt_groups($rows) as $group) {
+        card_open($group['title'] . ' (' . num(count($group['rows'])) . ')', 'mt', button_link(app_url("modules/{$portal}/order-receipts.php", ['channel' => $group['channel']] + array_filter($f) + ['print' => 1]), 'Print these ' . count($group['rows']), 'info'));
+        echo '<p class="small muted mb">' . e(implode(' · ', array_map(fn ($k, $n) => RECEIPT_KIND[$k] . ': ' . $n, array_keys($group['kinds']), $group['kinds']))) . '</p>';
+        data_table($group['rows'], $cols, fn ($o) => app_url("modules/{$portal}/order-receipts.php", ['id' => $o['order_id']]), 'No orders match this filter.');
+        card_close();
+    }
     layout_workspace_end();
 }

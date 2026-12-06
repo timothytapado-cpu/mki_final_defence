@@ -14,7 +14,7 @@ page_header('Audit Trail', num($r['total']) . ' event(s). The audit log is appen
 filter_bar(field('search', 'Action, record or email', $f['search'], 'search') . select_field('outcome', 'Outcome', ['all' => 'All', 'success' => 'Success', 'failure' => 'Failure', 'denied' => 'Denied'], $f['outcome'])
     . select_field('role', 'Role', $roles, $f['role']));
 card_open(null, 'mt');
-data_table($r['rows'], audit_cols(), fn ($a) => app_url('modules/admin/audit-details.php', ['id' => $a['audit_id']]), 'No events.');
+data_table($r['rows'], audit_cols(), fn ($a) => app_url('modules/admin/audit-details.php', ['id' => $a['audit_id']]), 'No events.', 0);
 pagination(min($r['total'], 50 * 40), $r['page'], 50);
 card_close();
 layout_workspace_end();

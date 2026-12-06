@@ -63,7 +63,7 @@ function add_to_cart_form(string $channel, array $p, bool $large = false): strin
     return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px;scroll-margin-top:120px" id="' . $anchor . '" data-ajax-cart>' . csrf_field()
         . '<input type="hidden" name="action" value="add"><input type="hidden" name="offer_id" value="' . (int) $p['offer_id'] . '">'
         . '<input type="hidden" name="back" value="' . e($back) . '">'
-        . '<input class="qty-input" type="number" name="quantity" min="' . e(qty($min)) . '" step="1" value="' . e(qty($min)) . '" aria-label="Quantity">'
+        . qty_stepper('quantity', qty($min), $min)
         . '<button class="btn btn-primary' . ($large ? '' : ' btn-sm') . '" type="submit"' . confirm_attr('Add to cart') . '>' . btn_text('Add to cart') . '</button></form>';
 }
 
@@ -213,10 +213,10 @@ function shop_cart_page(string $channel): void
             . ($channel === 'B2B' && (float) $i['quantity'] < (float) $i['min_order_qty'] ? '<br><span class="small text-brand">Minimum ' . qty($i['min_order_qty']) . '</span>' : '')
             . (!empty($i['expiration_date']) && $i['expiration_date'] < date('Y-m-d') ? '<br>' . badge('Expired: remove before checkout', 'red') : ''),
         'Price' => fn ($i) => money($i['unit_price']),
-        'Quantity' => fn ($i) => '<input form="cart-form" class="qty-input" type="number" min="0" step="1" name="qty[' . (int) $i['cart_item_id'] . ']" value="' . e(qty($i['quantity'])) . '">',
+        'Quantity' => fn ($i) => qty_stepper('qty[' . (int) $i['cart_item_id'] . ']', qty($i['quantity']), 0, 'form="cart-form"'),
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
         '' => fn ($i) => post_button('Remove', ['action' => 'remove', 'cart_item_id' => $i['cart_item_id']], 'ghost-danger'),
-    ], shop_product_href($channel));
+    ], shop_product_href($channel), 'Nothing to show yet.', 0);
     echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit"' . confirm_attr('Update quantities') . '>' . btn_text('Update quantities') . '</button></div></section>';
     echo '<section class="card"><h2 style="font-size:16px">Order summary</h2>' . cart_totals_html($cart)
         . '<div class="mt">' . button_link(shop_url($channel, 'checkout.php'), 'Proceed to checkout', 'primary', 'style="width:100%"') . '</div>'
@@ -283,8 +283,9 @@ function shop_checkout_page(string $channel): void
             . e($prepaid ? 'Pay now, then Finance verifies your payment' : ($m['code'] === 'COD' ? 'Pay when your order arrives' : 'Pay after delivery within your terms')) . '</span></span></label>';
     }
     echo '</div><p class="notice notice-blue mt" data-pay-hint>' . e(PAY_HINTS[$chosen] ?? '') . '</p>'
-        . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890"')
-        . '<label class="field"><span>Proof of payment (optional)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label></div>';
+        . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'placeholder="e.g. 1234 567 890" maxlength="100"')
+        . '<label class="field"><span>Screenshot of your receipt (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label>'
+        . '<p class="small muted full">No reference number? Attach a screenshot or photo of your receipt instead and the system creates a reference (AUTO-…) for you.</p></div>';
     if ($channel === 'B2B') {
         echo '<p class="small muted mt">' . ($term ? 'Your payment terms: ' . (int) $term['due_days'] . ' days after delivery.' : 'No payment terms on file. Prepaid methods recommended.') . '</p>';
     }
@@ -386,7 +387,7 @@ function shop_order_page(string $channel): void
         'Price' => fn ($i) => money($i['unit_price']),
         'Qty' => fn ($i) => qty($i['quantity']),
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
-    ]);
+    ], null, 'Nothing to show yet.', 0);
     echo order_totals_html($o);
     card_close();
     card_open('Delivery');
@@ -399,7 +400,7 @@ function shop_order_page(string $channel): void
     foreach ($o['payments'] as $pi => $p) {
         echo $pi ? '<hr class="divider">' : '';
         detail_list([['Payment', e($p['payment_number'])], ['Method', e($p['method_name'])], ['Amount', money($p['amount'])], ['Status', payment_badge($p['status'])],
-            ['Reference', e($p['external_reference'])], ['Confirmed', e(fmt_datetime($p['confirmed_at']))]]);
+            ['Reference', reference_html($p['external_reference'])], ['Confirmed', e(fmt_datetime($p['confirmed_at']))]]);
     }
     if ($o['credit_due_on']) {
         echo '<p class="small mt">Payment due on <span class="strong">' . e(fmt_date($o['credit_due_on'])) . '</span></p>';
@@ -415,8 +416,9 @@ function shop_order_page(string $channel): void
         notice(($o['payment_status'] === 'rejected' ? 'Finance could not verify this payment' . ($why ? ': ' . e($why) : '') . '. ' : 'This order has no payment yet. ')
             . 'Send a corrected reference and proof of payment by <b>' . e($deadline) . '</b>, or the order is cancelled automatically.', 'red');
         echo '<form method="post" enctype="multipart/form-data" class="stack mt">' . csrf_field() . '<input type="hidden" name="action" value="resubmit_payment">'
-            . field('external_reference', 'New reference number', '', 'text', 'required maxlength="100"')
-            . '<label class="field"><span>Proof of payment (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+            . field('external_reference', 'New reference number', '', 'text', 'maxlength="100"')
+            . '<label class="field"><span>Screenshot of your receipt (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+            . '<p class="small muted full">No reference number? Attach a screenshot or photo of your receipt instead and the system creates a reference (AUTO-…) for you.</p>'
             . '<button class="btn btn-primary" type="submit"' . confirm_attr('Resubmit payment') . '>' . btn_text('Resubmit payment') . '</button></form>';
     }
     card_close();
@@ -440,6 +442,25 @@ function order_totals_html(array $o): string
         . '<div class="grand"><span>Total</span><span>' . money($o['total']) . '</span></div></div>';
 }
 
+/** Receipt line items under product-category headings, each with its subtotal (screen and print). */
+function receipt_items_table(array $items): void
+{
+    $groups = [];
+    foreach ($items as $i) {
+        $groups[$i['category_name'] ?? 'Other items'][] = $i;
+    }
+    $line = fn ($i) => (float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount']);
+    echo '<div class="table-wrap"><table class="table receipt-items"><thead><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>';
+    foreach ($groups as $cat => $rows) {
+        echo '<tr class="cat-row"><td colspan="4">' . e($cat) . ' <span class="muted">· ' . count($rows) . ' item(s)</span></td><td>' . money(array_sum(array_map($line, $rows))) . '</td></tr>';
+        foreach ($rows as $i) {
+            echo '<tr><td>' . e($i['item_name_snapshot']) . ' <span class="muted small">' . e($i['sku_snapshot']) . '</span></td><td>' . e($i['unit_snapshot']) . '</td><td>' . qty($i['quantity'])
+                . '</td><td>' . money($i['unit_price']) . '</td><td>' . money($line($i)) . '</td></tr>';
+        }
+    }
+    echo '</tbody></table></div>';
+}
+
 /** Official receipt (verified payment) or delivery receipt, printable. Shared with staff pages. */
 function render_receipt(array $o): void
 {
@@ -454,13 +475,7 @@ function render_receipt(array $o): void
         . '<p class="small muted">' . e(fmt_datetime($o['receipt']['issued_at'] ?? ($o['invoice']['issued_at'] ?? $o['submitted_at']))) . '</p></div></div>';
     detail_list([['Billed to', e($o['billing_name'])], ['Order', e($o['order_number']) . ' · ' . e($o['channel'])], ['Deliver to', e($o['fulfillment']['delivery_address'] ?? '')],
         ['Payment', $verified ? e($verified[0]['method_name']) . ' · ' . e($verified[0]['payment_number']) : e($o['payment_method']) . ' (' . e(PAYMENT_STATUS[$o['payment_status']] ?? '') . ')']]);
-    data_table($o['items'], [
-        'Item' => fn ($i) => e($i['item_name_snapshot']) . ' <span class="muted small">' . e($i['sku_snapshot']) . '</span>',
-        'Unit' => fn ($i) => e($i['unit_snapshot']),
-        'Qty' => fn ($i) => qty($i['quantity']),
-        'Price' => fn ($i) => money($i['unit_price']),
-        'Amount' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
-    ]);
+    receipt_items_table($o['items']);
     echo order_totals_html($o) . '<p class="small muted mt">' . ($o['receipt'] ? 'Payment verified by Finance. This serves as your official receipt.' : 'Proof of delivery. An official receipt is issued once Finance verifies the payment.') . '</p></article>';
 }
 
@@ -498,7 +513,7 @@ function shop_payments_page(string $channel): void
         'Payment' => fn ($p) => e($p['payment_number']),
         'Order' => fn ($p) => e($p['order_number']),
         'Method' => fn ($p) => e($p['method_name']),
-        'Reference' => fn ($p) => e($p['external_reference'] ?: '—'),
+        'Reference' => fn ($p) => reference_html($p['external_reference']),
         'Amount' => fn ($p) => money($p['amount']),
         'Status' => fn ($p) => payment_badge($p['status']),
         'Receipt' => fn ($p) => $p['receipt_number'] ? '<a class="link" href="' . e(shop_url($channel, 'receipt.php', ['id' => $p['order_id']])) . '">' . e($p['receipt_number']) . '</a>' : '<span class="muted">—</span>',
