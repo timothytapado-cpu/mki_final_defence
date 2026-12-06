@@ -1,0 +1,65 @@
+digraph dfd2_checkout {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=1.2, nodesep=0.35];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  a [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.1</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Validate Cart Lines<BR/>(channel, active, min qty,<BR/>not expired)</TD></TR></TABLE>>];
+  b [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Validate Payment Method<BR/>and Reference (not<BR/>used on another payment)</TD></TR></TABLE>>];
+  c [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.3</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Check B2B Credit Limit<BR/>and Payment Terms</TD></TR></TABLE>>];
+  d [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.4</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Create Order with<BR/>Price and VAT Snapshot</TD></TR></TABLE>>];
+  e [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.5</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Deduct Stock and<BR/>Record Movement</TD></TR></TABLE>>];
+  f [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.6</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Create Fulfillment and<BR/>Payment Records</TD></TR></TABLE>>];
+  g [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.7</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Clear Cart, Notify<BR/>and Audit</TD></TR></TABLE>>];
+  { rank=same; a -> b -> c -> d -> e -> f -> g [style=invis]; }
+  cust [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2C Customer /
+B2B Partner"];
+  D2 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D2</B></TD><TD SIDES="TB" ALIGN="LEFT">Customer &amp; Business Profiles</TD></TR></TABLE>>];
+  D3 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D3</B></TD><TD SIDES="TB" ALIGN="LEFT">Catalog</TD></TR></TABLE>>];
+  D4 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D4</B></TD><TD SIDES="TB" ALIGN="LEFT">Inventory</TD></TR></TABLE>>];
+  D5 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D5</B></TD><TD SIDES="TB" ALIGN="LEFT">Carts</TD></TR></TABLE>>];
+  D6 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D6</B></TD><TD SIDES="TB" ALIGN="LEFT">Sales Orders</TD></TR></TABLE>>];
+  D7 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D7</B></TD><TD SIDES="TB" ALIGN="LEFT">Fulfillment</TD></TR></TABLE>>];
+  D8 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D8</B></TD><TD SIDES="TB" ALIGN="LEFT">Payments</TD></TR></TABLE>>];
+  D9 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D9</B></TD><TD SIDES="TB" ALIGN="LEFT">Audit Log</TD></TR></TABLE>>];
+  D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
+  D11 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D11</B></TD><TD SIDES="TB" ALIGN="LEFT">System Settings</TD></TR></TABLE>>];
+  cust -> a [label="checkout request"];
+  a -> D5 [label="cart lines", style=dashed, dir=back];
+  a -> D3 [label="offer, channel, min qty", style=dashed, dir=back];
+  a -> D4 [label="expiration date", style=dashed, dir=back];
+  a -> b [label="valid lines", constraint=false];
+  b -> D8 [label="active payment methods,
+references already used", style=dashed, dir=back];
+  cust -> b [label="error: no reference or proof,
+or reference already used", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
+  b -> c [label="payment policy
+(prepaid / cod / post_delivery)", constraint=false];
+  c -> D2 [label="active terms,
+credit limit", style=dashed, dir=back];
+  c -> D6 [label="open and overdue
+B2B orders", style=dashed, dir=back];
+  c -> d [label="approved order
+(B2C skips check)", constraint=false];
+  d -> D11 [label="VAT rate, delivery fee,
+free-delivery threshold", style=dashed, dir=back];
+  d -> D6 [label="sales order + item snapshots,
+status history"];
+  d -> e [label="order items", constraint=false];
+  e -> D4 [label="locked stock row", style=dashed, dir=back];
+  e -> D4 [label="stock - qty,
+order_deduction"];
+  e -> f [label="order id, total", constraint=false];
+  f -> D7 [label="order fulfillment"];
+  f -> D8 [label="payment, gateway
+transaction"];
+  f -> g [label="order number", constraint=false];
+  g -> D5 [label="delete cart items"];
+  g -> D10 [label="order received"];
+  g -> D9 [label="order.submitted"];
+  cust -> g [label="order number, total,
+next steps", dir=back];
+  cust -> a [label="error: expired, inactive,
+below minimum, other channel", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
+  cust -> c [label="error: credit limit
+exceeded or overdue", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
+  cust -> e [label="error: not enough stock", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
+}
