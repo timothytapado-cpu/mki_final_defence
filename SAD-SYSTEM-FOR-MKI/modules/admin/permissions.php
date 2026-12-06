@@ -10,7 +10,8 @@ handle_post(function () {
 });
 $m = permission_matrix();
 layout_workspace_start('Permission Matrix', 'admin');
-page_header('Permission Matrix', 'Click a cell to grant or revoke. Grey cells are blocked by the separation-of-duty rules.');
+page_header('Permission Matrix', 'Staff roles only. Click a cell to grant or revoke. Grey cells are blocked by the separation-of-duty rules.');
+notice('B2C Retail Customer and B2B Business Partner are not listed: their shop permissions are fixed by the system and cannot be granted or revoked here.', 'blue');
 card_open();
 echo '<div class="table-wrap"><table class="table matrix"><thead><tr><th>Permission</th>';
 foreach ($m['roles'] as $r) {

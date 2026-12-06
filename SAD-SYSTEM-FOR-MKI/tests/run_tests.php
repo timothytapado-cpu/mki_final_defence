@@ -420,6 +420,34 @@ t('TC-31', 'Super Admin can unlock a locked account; the user can sign in right 
     return ($locked && $e === null && $ok === null) ?: 'locked ' . var_export($locked, true) . ", unlock {$e}, sign-in {$ok}";
 });
 
+// ---------- Super Admin workspace ----------
+t('TC-34', 'Permission matrix lists staff roles only and refuses changes to customer / partner roles', function () {
+    login_as('superadmin@mki.ph');
+    $codes = array_column(permission_matrix()['roles'], 'code');
+    $b2c = (int) scalar('SELECT role_id FROM roles WHERE code = ?', [ROLE_B2C]);
+    $perm = (int) scalar("SELECT permission_id FROM permissions WHERE code = 'orders.view_all'");
+    $e = attempt(fn () => set_role_permission($b2c, $perm, true));
+    return (!in_array(ROLE_B2C, $codes, true) && !in_array(ROLE_B2B, $codes, true) && count($codes) === 4 && $e !== null) ?: implode(',', $codes) . ' / ' . var_export($e, true);
+});
+t('TC-35', 'Super Admin changes email: wrong password refused, duplicate refused, then changed and can sign in with it', function () {
+    login_as('superadmin@mki.ph');
+    $bad = attempt(fn () => change_email('admin2@mki.ph', 'wrong'));
+    $dup = attempt(fn () => change_email('finance@mki.ph', 'Mki@2026!'));
+    $ok = attempt(fn () => change_email('Admin2@MKI.ph', 'Mki@2026!'));
+    $signIn = attempt(fn () => authenticate('admin2@mki.ph', 'Mki@2026!'));
+    attempt(fn () => change_email('superadmin@mki.ph', 'Mki@2026!')); // put it back
+    return ($bad !== null && $dup !== null && $ok === null && $signIn === null) ?: var_export([$bad, $dup, $ok, $signIn], true);
+});
+t('TC-36', 'Super Admin changes password: mismatch and weak passwords refused, strong one accepted', function () {
+    login_as('superadmin@mki.ph');
+    $mismatch = attempt(fn () => change_password('Mki@2026!', 'Strong#Pass1', 'Strong#Pass2'));
+    $weak = attempt(fn () => change_password('Mki@2026!', 'weakpassword', 'weakpassword'));
+    $ok = attempt(fn () => change_password('Mki@2026!', 'Strong#Pass1', 'Strong#Pass1'));
+    $signIn = attempt(fn () => authenticate('superadmin@mki.ph', 'Strong#Pass1'));
+    attempt(fn () => change_password('Strong#Pass1', 'Mki@2026!', 'Mki@2026!')); // put it back
+    return ($mismatch !== null && $weak !== null && $ok === null && $signIn === null) ?: var_export([$mismatch, $weak, $ok, $signIn], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

@@ -82,7 +82,7 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **Public site:** landing page, product browsing with search, categories, sorting and pages, product pages, **Register your business**, customer sign-up.
 - **B2C store (Top Tokyo Grocers):** catalog, cart, checkout with GCash, Maya, bank transfer or cash on delivery (reference number and proof of payment upload), saved addresses, order tracking, cancellation requests, reorder, official receipts, payment history, notifications.
 - **B2B workspace:** dashboard with spend chart, bulk catalog with minimum order quantities, Quick Order, wholesale prices before VAT, payment terms, outstanding balances, purchase orders and receipts, account and documents. New partners wait on an application status page and can resubmit after a rejection.
-- **Super Admin:** dashboard with charts, user management (activate / deactivate), admin accounts, B2B application review with documents, roles, permission matrix, per-user overrides, audit trail, system / VAT / security settings, read-only portal oversight.
+- **Super Admin:** dashboard with charts, user management (activate / deactivate), admin accounts, B2B application review with documents, roles, permission matrix, per-user overrides, audit trail, system / VAT settings, Account & Security (own email and password, sign-in rules), permission matrix for staff roles only, read-only portal oversight.
 - **Purchasing:** incoming, B2C, B2B and fulfillment order queues, order processing (confirm → prepare → dispatch → delivered, failed delivery and retry), cancellation approvals, finished products and raw materials inventories (separate ledgers), stock adjustments, catalog prices, low stock alerts, inventory history.
 - **Finance:** verification queue, verify / reject payments, void a verified payment with a logged reason, official receipts, COD collections, outstanding balances, voided and refunded payments, simulated gateway sync, payment methods, printable financial report.
 - **Marketing:** sales overview, B2C and B2B analytics, revenue comparison, product performance, trends, customer and order statistics, printable analytical report. Aggregated data only.
@@ -107,7 +107,7 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **3 failed deliveries** cancel the order automatically and return its stock.
 - **Paying a B2B balance:** on Outstanding Balances the partner clicks **Pay**, picks bank transfer or cheque, and enters the reference or cheque number with a photo of the slip. Finance verifies it, the order becomes Completed and the balance (and any overdue block) clears.
 - **B2B credit limit:** set by the Super Admin per partner. A partner with an overdue order, or whose unpaid balance plus the new order would exceed the limit, cannot order.
-- Tests: `php tests/run_tests.php` (35 automated cases). Results are in `documentation/test-cases.md`.
+- Tests: `php tests/run_tests.php` (38 automated cases). Results are in `documentation/test-cases.md`.
 - These separation rules are enforced in code (`includes/permissions.php`): even the Super Admin cannot grant a forbidden permission, and every blocked attempt is written to the audit trail.
 
 ## Folder layout

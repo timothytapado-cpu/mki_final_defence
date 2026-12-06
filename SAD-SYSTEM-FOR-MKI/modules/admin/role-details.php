@@ -16,12 +16,15 @@ if (!$role) {
     exit;
 }
 page_header($role['name'], '<code>' . e($role['code']) . '</code>', ['Role Management', $role['name']]);
+if (!in_array($role['code'], STAFF_ROLES, true)) {
+    notice('This is a customer role. Its permissions are fixed by the system and cannot be changed.', 'blue');
+}
 echo '<div class="two-col-wide">';
 card_open('Permissions');
 data_table(role_permissions($id), [
     'Permission' => fn ($p) => '<code>' . e($p['code']) . '</code><br><span class="small muted">' . e($p['description']) . '</span>',
     'Granted' => fn ($p) => $p['granted'] ? badge('Granted', 'green') : (is_forbidden_combo($role['code'], $p['code']) ? badge('Blocked', 'slate') : '<span class="muted">—</span>'),
-    '' => fn ($p) => is_forbidden_combo($role['code'], $p['code']) ? '' : post_button($p['granted'] ? 'Revoke' : 'Grant', ['permission_id' => $p['permission_id'], 'granted' => $p['granted'] ? '0' : '1'], $p['granted'] ? 'warning' : 'success'),
+    '' => fn ($p) => (is_forbidden_combo($role['code'], $p['code']) || !in_array($role['code'], STAFF_ROLES, true)) ? '' : post_button($p['granted'] ? 'Revoke' : 'Grant', ['permission_id' => $p['permission_id'], 'granted' => $p['granted'] ? '0' : '1'], $p['granted'] ? 'warning' : 'success'),
 ]);
 card_close();
 card_open('Accounts with this role');
