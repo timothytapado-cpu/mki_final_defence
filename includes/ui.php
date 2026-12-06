@@ -169,7 +169,7 @@ function btn_icon_name(string $label): ?string
 {
     $l = strtolower($label);
     $map = [
-        ['/^(remove|delete)\b/', 'trash'], ['/\b(edit|change|update|adjust|set expiration)\b/', 'pencil'],
+        ['/^(remove|delete)\b/', 'trash'], ['/\bexpiration\b/', 'calendar'], ['/^adjust stock\b/', 'box'], ['/\b(edit|change|update|adjust)\b/', 'pencil'],
         ['/\b(print|save as pdf)\b/', 'print'], ['/\b(view|review|open|track|see)\b/', 'eye'],
         ['/\b(reject|decline|cancel order|void)\b/', 'x'], ['/^(cancel|request cancellation)$/', 'x'],
         ['/\b(approve|verify|confirm|mark delivered|mark refunded|mark all as read|activate|reactivate)\b/', 'check'],
@@ -244,6 +244,22 @@ function textarea_field(string $name, string $label, $value = '', string $attrs 
     return '<label class="field" for="' . $id . '"><span>' . e($label) . '</span><textarea id="' . $id . '" name="' . e($name) . '" rows="3" ' . $attrs . '>' . e($value) . '</textarea></label>';
 }
 
+/** Short guidance under a form control (what to enter, what happens). */
+function field_help(string $text): string
+{
+    return '<p class="field-help">' . $text . '</p>';
+}
+
+/** Two or more big radio choices side by side (e.g. Add stock / Remove stock). $options = [value => [label, icon]]. */
+function segmented_field(string $name, string $label, array $options, string $selected): string
+{
+    $html = '<fieldset class="segmented"><legend>' . e($label) . '</legend>';
+    foreach ($options as $value => [$text, $ico]) {
+        $html .= '<label><input type="radio" name="' . e($name) . '" value="' . e($value) . '"' . ((string) $value === $selected ? ' checked' : '') . '><span>' . icon($ico, 16) . e($text) . '</span></label>';
+    }
+    return $html . '</fieldset>';
+}
+
 function checkbox_field(string $name, string $label, bool $checked, string $attrs = ''): string
 {
     return '<label class="check"><input type="checkbox" name="' . e($name) . '" value="1"' . ($checked ? ' checked' : '') . ' ' . $attrs . '> <span>' . $label . '</span></label>';
@@ -262,10 +278,13 @@ function filter_bar(string $fieldsHtml, string $buttonLabel = 'Apply filters'): 
 }
 
 /** Opens a <dialog> modal. Close with modal_close($footerHtml). Trigger: modal_button('id', 'Label'). */
-function modal_open(string $id, string $title, string $formAction = '', bool $wide = false): void
+function modal_open(string $id, string $title, string $formAction = '', bool $wide = false, string $formAttrs = ''): void
 {
-    echo '<dialog class="modal' . ($wide ? ' modal-wide' : '') . '" id="' . e($id) . '"><form method="post"' . ($formAction ? ' action="' . e($formAction) . '"' : '') . ' enctype="multipart/form-data">'
-        . csrf_field() . '<div class="modal-head"><h3>' . e($title) . '</h3><button type="button" class="modal-x" data-close aria-label="Close">×</button></div><div class="modal-body">';
+    // After a failed save the same dialog opens again with the error inside it, so the typed values are not lost.
+    $failed = is_post() && form_error() && ($_POST['_modal'] ?? '') === $id;
+    echo '<dialog class="modal' . ($wide ? ' modal-wide' : '') . '" id="' . e($id) . '"' . ($failed ? ' data-reopen' : '') . '><form method="post"' . ($formAction ? ' action="' . e($formAction) . '"' : '') . ' enctype="multipart/form-data"' . ($formAttrs !== '' ? ' ' . $formAttrs : '') . '>'
+        . csrf_field() . '<input type="hidden" name="_modal" value="' . e($id) . '"><div class="modal-head"><h3>' . e($title) . '</h3><button type="button" class="modal-x" data-close aria-label="Close">×</button></div><div class="modal-body">'
+        . ($failed ? '<div class="notice notice-red" role="alert">' . e(form_error()) . '</div>' : '');
 }
 
 function modal_close(string $submitLabel = '', string $variant = 'primary'): void

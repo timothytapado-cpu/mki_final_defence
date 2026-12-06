@@ -95,16 +95,24 @@ function update_offer(int $offerId, float $unitPrice, bool $isActive, ?float $mi
     audit('catalog.offer_updated', 'catalog_offers', $offerId, ['before' => $before, 'after' => ['unitPrice' => $unitPrice, 'isActive' => $isActive, 'minOrderQty' => $minOrderQty]]);
 }
 
-function update_item(int $itemId, string $name, ?string $description, bool $isActive, ?string $imageUrl = null): void
+function update_item(int $itemId, string $name, ?string $description, bool $isActive, ?string $imageUrl = null, ?int $categoryId = null): void
 {
-    $before = one('SELECT name, description, is_active, image_url FROM items WHERE item_id = ?', [$itemId]);
+    $before = one('SELECT name, description, is_active, image_url, category_id, item_type FROM items WHERE item_id = ?', [$itemId]);
     if (!$before) {
         fail('Product not found.');
     }
-    if ($imageUrl !== null && $imageUrl !== '' && !preg_match('#^https?://\S+$#i', $imageUrl)) {
+    if (scalar('SELECT COUNT(*) FROM items WHERE item_type = ? AND LOWER(name) = LOWER(?) AND item_id <> ?', [$before['item_type'], $name, $itemId])) {
+        fail('Another product is already named "' . $name . '".');
+    }
+    if ($imageUrl !== null && $imageUrl !== '' && !preg_match('#^(https?://\S+|assets/images/products/[\w.-]+)$#i', $imageUrl)) {
         fail('The photo must be a web address that starts with http:// or https://');
     }
+    if ($categoryId !== null && !scalar('SELECT COUNT(*) FROM item_categories WHERE category_id = ?', [$categoryId])) {
+        fail('Choose a category.');
+    }
+    $categoryId = $categoryId ?? ($before['category_id'] !== null ? (int) $before['category_id'] : null);
     $imageUrl = $imageUrl === null ? $before['image_url'] : ($imageUrl === '' ? null : mb_substr($imageUrl, 0, 255));
-    exec_sql('UPDATE items SET name = ?, description = ?, is_active = ?, image_url = ?, updated_at = NOW() WHERE item_id = ?', [$name, $description, $isActive ? 1 : 0, $imageUrl, $itemId]);
-    audit('catalog.item_updated', 'items', $itemId, ['before' => $before, 'after' => ['name' => $name, 'description' => $description, 'isActive' => $isActive, 'image_url' => $imageUrl]]);
+    unset($before['item_type']);
+    exec_sql('UPDATE items SET name = ?, description = ?, is_active = ?, image_url = ?, category_id = ?, updated_at = NOW() WHERE item_id = ?', [$name, $description, $isActive ? 1 : 0, $imageUrl, $categoryId, $itemId]);
+    audit('catalog.item_updated', 'items', $itemId, ['before' => $before, 'after' => ['name' => $name, 'description' => $description, 'isActive' => $isActive, 'image_url' => $imageUrl, 'category_id' => $categoryId]]);
 }

@@ -448,6 +448,55 @@ t('TC-36', 'Super Admin changes password: mismatch and weak passwords refused, s
     return ($mismatch !== null && $weak !== null && $ok === null && $signIn === null) ?: var_export([$mismatch, $weak, $ok, $signIn], true);
 });
 
+// ---------- Purchasing: Finished Products Inventory ----------
+function new_product(array $over = []): array
+{
+    return array_merge(['name' => 'Yuzu ponzu 500ml', 'description' => 'Citrus soy dipping sauce.', 'category_id' => 1, 'retail_unit' => 'bottle', 'b2c_price' => 320,
+        'b2b_enabled' => true, 'case_size' => 12, 'b2b_price' => 3000, 'b2b_min_qty' => 2, 'opening_stock' => 60, 'reorder_level' => 12,
+        'expiration_date' => date('Y-m-d', strtotime('+200 days')), 'image_url' => '', 'is_active' => true], $over);
+}
+t('TC-37', 'Purchasing creates a product: next FG SKU, B2C bottle + B2B case of 12 offers, opening stock as a Receiving movement', function () {
+    login_as('purchasing@mki.ph');
+    $sku = next_product_sku();
+    $id = 0;
+    $e = attempt(function () use (&$id) { $id = create_product(new_product()); });
+    $offers = $id ? offers_for_variant($id) : [];
+    $inv = $id ? stock_item('finished', $id) : null;
+    $mv = $id ? movements_for_variant($id) : [];
+    $b2c = array_values(array_filter(catalog_all_offers('B2C'), fn ($o) => ($o['name'] ?? '') === 'Yuzu ponzu 500ml'));
+    $ok = $e === null && $sku === 'FG-053' && $inv && $inv['sku'] === 'FG-053' && (float) $inv['stock_quantity'] === 60.0 && count($offers) === 2
+        && count($mv) === 1 && $mv[0]['movement_type'] === 'receiving' && (float) $mv[0]['quantity_delta'] === 60.0 && count($b2c) === 1;
+    return $ok ?: var_export([$e, $sku, $inv['sku'] ?? null, count($offers), count($mv), count($b2c)], true);
+});
+t('TC-38', 'Create product refuses a duplicate name, a zero price, a past expiration date and a B2B case without a price', function () {
+    login_as('purchasing@mki.ph');
+    $dup = attempt(fn () => create_product(new_product(['name' => 'YUZU PONZU 500ML'])));
+    $price = attempt(fn () => create_product(new_product(['name' => 'Test A', 'b2c_price' => 0])));
+    $past = attempt(fn () => create_product(new_product(['name' => 'Test B', 'expiration_date' => '2020-01-01'])));
+    $b2b = attempt(fn () => create_product(new_product(['name' => 'Test C', 'b2b_price' => 0])));
+    $retailOnly = attempt(fn () => create_product(new_product(['name' => 'Test D', 'b2b_enabled' => false, 'b2b_price' => 0])));
+    $d = (int) scalar("SELECT v.variant_id FROM item_variants v JOIN items i ON i.item_id = v.item_id WHERE i.name = 'Test D'");
+    return ($dup && $price && $past && $b2b && $retailOnly === null && count(offers_for_variant($d)) === 1) ?: var_export([$dup, $price, $past, $b2b, $retailOnly], true);
+});
+t('TC-39', 'Adjust stock: removing more than on hand and "Receiving" with a negative quantity are refused; a valid removal is logged', function () {
+    login_as('purchasing@mki.ph');
+    $id = (int) scalar("SELECT v.variant_id FROM item_variants v JOIN items i ON i.item_id = v.item_id WHERE i.name = 'Yuzu ponzu 500ml'");
+    $tooMany = attempt(fn () => adjust_stock('finished', $id, -1000, 'manual_adjustment', 'count', null));
+    $recvOut = attempt(fn () => adjust_stock('finished', $id, -5, 'receiving', 'wrong type', null));
+    $ok = attempt(fn () => adjust_stock('finished', $id, -6, 'manual_adjustment', '6 pcs damaged', null));
+    $now = (float) stock_item('finished', $id)['stock_quantity'];
+    return ($tooMany && $recvOut && $ok === null && $now === 54.0) ?: var_export([$tooMany, $recvOut, $ok, $now], true);
+});
+t('TC-40', 'Edit product record: renaming to an existing product name is refused; deactivating hides it from the B2C catalog', function () {
+    login_as('purchasing@mki.ph');
+    $item = one("SELECT item_id, description FROM items WHERE name = 'Yuzu ponzu 500ml'");
+    $dup = attempt(fn () => update_item((int) $item['item_id'], 'Frozen wasabi 750g', null, true));
+    $off = attempt(fn () => update_item((int) $item['item_id'], 'Yuzu ponzu 500ml', $item['description'], false, null, 2));
+    $shown = array_filter(catalog_all_offers('B2C'), fn ($o) => ($o['name'] ?? '') === 'Yuzu ponzu 500ml');
+    $cat = (int) scalar('SELECT category_id FROM items WHERE item_id = ?', [$item['item_id']]);
+    return ($dup && $off === null && !$shown && $cat === 2) ?: var_export([$dup, $off, count($shown), $cat], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {
