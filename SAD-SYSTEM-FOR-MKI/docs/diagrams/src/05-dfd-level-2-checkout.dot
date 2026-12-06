@@ -42,7 +42,7 @@ B2B orders", style=dashed, dir=back];
   d -> D11 [label="VAT rate, delivery fee,
 free-delivery threshold", style=dashed, dir=back];
   b -> D11 [label="payment accounts
-(QR code)", style=dashed, dir=back];
+(wallet screen)", style=dashed, dir=back];
   d -> D6 [label="sales order + item snapshots,
 status history"];
   d -> e [label="order items", constraint=false];
