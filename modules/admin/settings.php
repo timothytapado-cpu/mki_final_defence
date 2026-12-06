@@ -33,7 +33,7 @@ if ($section === 'general') {
     $form('vat', 'Value-added tax', field('rate_percent', 'VAT rate (%)', old('rate_percent', round((float) ($v['rate'] ?? 0.12) * 100, 2)), 'number', 'step="0.01" min="0" max="50" required')
         . field('tin', 'Company TIN', old('tin', $v['tin'] ?? ''), 'text', 'required')
         . '<div class="full">' . checkbox_field('retail_prices_include_vat', 'Retail (B2C) prices already include VAT', !empty($v['retail_prices_include_vat'])) . '</div>'
-        . '<p class="full small muted">B2B prices are shown before VAT and VAT is added at checkout. Existing orders keep the rate they were placed with.</p>');
+        . '<p class="full small muted">B2B prices are always before VAT. Leave the box unticked to follow the Top Tokyo Grocers store, where retail prices are before VAT and VAT is added at checkout. Existing orders keep the rate and rule they were placed with.</p>');
 } else {
     $s = get_setting('security');
     $form('security', 'Sign-in and passwords', field('password_min_length', 'Minimum password length', old('password_min_length', $s['password_min_length'] ?? 8), 'number', 'min="8" max="64" required')

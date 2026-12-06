@@ -26,10 +26,7 @@ if ($user['status'] === 'pending') {
 if ($user['status'] === 'rejected') {
     card_open('Resubmit your application', 'mt');
     echo '<form method="post" enctype="multipart/form-data" class="form-grid">' . csrf_field()
-        . field('business_name', 'Business name', old('business_name', $p['business_name'] ?? ''), 'text', 'required')
-        . field('contact_name', 'Contact person', old('contact_name', $p['contact_name'] ?? ''), 'text', 'required')
-        . field('phone', 'Phone number', old('phone', $p['phone'] ?? ''), 'tel', 'required')
-        . '<div class="full">' . textarea_field('business_address', 'Business address', old('business_address', $p['business_address'] ?? ''), 'required') . '</div>';
+        . '<div class="full">' . commissary_signup_fields($p ?: []) . '</div>';
     foreach (BUSINESS_DOC_TYPES as $i => $type) {
         echo '<label class="field"><span>' . e($type) . '</span><input type="file" name="doc_file_' . $i . '" accept=".pdf,.png,.jpg,.jpeg"><input type="hidden" name="doc_type_' . $i . '" value="' . e($type) . '"></label>';
     }

@@ -24,20 +24,56 @@ function save_business_documents(int $applicationId): int
     return $saved;
 }
 
+const PH_REGIONS = ['Metro Manila', 'Abra', 'Albay', 'Bataan', 'Batangas', 'Benguet', 'Bohol', 'Bulacan', 'Cagayan', 'Camarines Sur', 'Cavite', 'Cebu',
+    'Davao del Sur', 'Iloilo', 'Isabela', 'Laguna', 'La Union', 'Leyte', 'Misamis Oriental', 'Negros Occidental', 'Nueva Ecija', 'Palawan', 'Pampanga',
+    'Pangasinan', 'Quezon', 'Rizal', 'South Cotabato', 'Tarlac', 'Zambales', 'Zamboanga del Sur', 'Other'];
+
+/** One address from the commissary sign-up form fields {prefix}_address1, _address2, _postal, _city, _region. */
+function address_from_fields(string $prefix, string $label): string
+{
+    $line1 = require_text("{$prefix}_address1", 3, "{$label} address", 200);
+    $line2 = trim((string) input("{$prefix}_address2"));
+    $city = require_text("{$prefix}_city", 2, "{$label} city", 100);
+    $region = (string) input("{$prefix}_region");
+    if (!in_array($region, PH_REGIONS, true)) {
+        fail("Choose the {$label} region.");
+    }
+    $postal = trim((string) input("{$prefix}_postal"));
+    if (!preg_match('/^\d{4}$/', $postal)) {
+        fail("Enter a 4-digit {$label} postal code.");
+    }
+    return implode(', ', array_filter([$line1, $line2, $city, "{$region} {$postal}", 'Philippines']));
+}
+
+/**
+ * Business details from the Commissary sign-up form (the same fields as the Top Tokyo Grocers
+ * "Commissary Portal" sign up): company name, first and last name, phone, billing address, shipping
+ * address (or same as billing) and the company TIN.
+ */
 function business_fields(): array
 {
+    $tin = preg_replace('/\D/', '', (string) input('tin'));
+    if (strlen($tin) !== 9 && strlen($tin) !== 12) {
+        fail('Enter the company TIN (9 or 12 digits, e.g. 123-456-789-000).');
+    }
+    $tin = implode('-', str_split($tin, 3));
+    $attention = trim((string) input('billing_attention'));
+    $billing = address_from_fields('billing', 'Billing');
+    $shipping = !empty($_POST['ship_same']) ? $billing : address_from_fields('shipping', 'Shipping');
     return [
-        'business_name' => require_text('business_name', 2, 'Business name', 200),
-        'contact_name' => require_text('contact_name', 2, 'Contact person', 160),
-        'phone' => require_text('phone', 7, 'Phone number', 32),
-        'business_address' => require_text('business_address', 5, 'Business address'),
+        'business_name' => require_text('business_name', 2, 'Company name', 200),
+        'contact_name' => require_text('first_name', 1, 'First name', 80) . ' ' . require_text('last_name', 1, 'Last name', 80),
+        'phone' => require_text('phone', 7, 'Phone', 32),
+        'business_address' => ($attention !== '' ? 'Attn: ' . $attention . ', ' : '') . $billing,
+        'shipping_address' => $shipping,
+        'tin' => $tin,
     ];
 }
 
 function insert_application(int $businessId, int $no, array $b, string $email): int
 {
-    exec_sql('INSERT INTO business_applications (business_id, application_no, business_name, contact_name, contact_email, phone, business_address)
-              VALUES (?, ?, ?, ?, ?, ?, ?)', [$businessId, $no, $b['business_name'], $b['contact_name'], $email, $b['phone'], $b['business_address']]);
+    exec_sql('INSERT INTO business_applications (business_id, application_no, business_name, contact_name, contact_email, phone, business_address, tin, shipping_address)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [$businessId, $no, $b['business_name'], $b['contact_name'], $email, $b['phone'], $b['business_address'], $b['tin'], $b['shipping_address']]);
     return last_id();
 }
 
@@ -56,8 +92,8 @@ function register_business(): int
         fail('An account with this email already exists.');
     }
     $userId = create_user(ROLE_B2B, $email, $password, 'pending');
-    exec_sql('INSERT INTO business_profiles (user_id, business_name, contact_name, phone, business_address) VALUES (?, ?, ?, ?, ?)',
-        [$userId, $b['business_name'], $b['contact_name'], $b['phone'], $b['business_address']]);
+    exec_sql('INSERT INTO business_profiles (user_id, business_name, contact_name, phone, business_address, tin, shipping_address) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$userId, $b['business_name'], $b['contact_name'], $b['phone'], $b['business_address'], $b['tin'], $b['shipping_address']]);
     $businessId = last_id();
     $applicationId = insert_application($businessId, 1, $b, $email);
     save_business_documents($applicationId);
@@ -73,8 +109,8 @@ function resubmit_business(array $user): void
     $b = business_fields();
     $profile = one('SELECT * FROM business_profiles WHERE user_id = ?', [$user['id']]);
     $no = (int) scalar('SELECT COALESCE(MAX(application_no), 0) + 1 FROM business_applications WHERE business_id = ?', [$profile['business_id']]);
-    exec_sql('UPDATE business_profiles SET business_name = ?, contact_name = ?, phone = ?, business_address = ?, updated_at = NOW() WHERE business_id = ?',
-        [$b['business_name'], $b['contact_name'], $b['phone'], $b['business_address'], $profile['business_id']]);
+    exec_sql('UPDATE business_profiles SET business_name = ?, contact_name = ?, phone = ?, business_address = ?, tin = ?, shipping_address = ?, updated_at = NOW() WHERE business_id = ?',
+        [$b['business_name'], $b['contact_name'], $b['phone'], $b['business_address'], $b['tin'], $b['shipping_address'], $profile['business_id']]);
     $applicationId = insert_application((int) $profile['business_id'], $no, $b, $user['email']);
     save_business_documents($applicationId);
     exec_sql("UPDATE users SET status = 'pending', updated_at = NOW() WHERE user_id = ?", [$user['id']]);

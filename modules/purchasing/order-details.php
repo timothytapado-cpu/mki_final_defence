@@ -30,7 +30,7 @@ foreach ($next as $to) {
     $actions .= $blocked ? '<button class="btn btn-default" disabled title="Waiting for Finance">' . e($label) . '</button>' : post_button($label, ['to' => $to], 'success');
 }
 page_header('Order ' . $o['order_number'], channel_badge($o['channel']) . ' ' . order_badge($o['status']) . ' <span class="muted">' . e(fmt_datetime($o['submitted_at'])) . '</span>',
-    ['Orders', $o['order_number']], $actions);
+    ['Orders', $o['order_number']], button_link(app_url('modules/purchasing/order-receipts.php', ['id' => $o['order_id']]), 'Print receipt', 'info') . $actions);
 if ($o['payment_policy'] === 'prepaid' && $o['payment_status'] !== 'verified' && in_array('dispatched', $next, true)) {
     notice('Prepaid order: it can be dispatched once Finance verifies the payment.', 'amber');
 }

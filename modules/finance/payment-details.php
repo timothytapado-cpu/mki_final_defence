@@ -49,7 +49,7 @@ $actions = ($canVerify ? modal_button('verify-modal', 'Verify payment', 'success
     . ($p['status'] === 'pending' && can('payments.verify') ? modal_button('reject-modal', 'Reject', 'danger') : '')
     . ($p['status'] === 'verified' && can('payments.void') ? modal_button('void-modal', 'Void payment', 'danger') : '')
     . ($p['receipt_number'] ? button_link(app_url('modules/finance/receipt.php', ['id' => $p['order_id']]), 'Receipt') : '');
-page_header('Payment ' . $p['payment_number'], payment_badge($p['status']) . ' ' . channel_badge($p['channel']) . ' <span class="muted">' . e($p['method_name']) . '</span>', ['Payments', $p['payment_number']], $actions);
+page_header('Payment ' . $p['payment_number'], payment_badge($p['status']) . ' ' . channel_badge($p['channel']) . ' <span class="muted">' . e($p['method_name']) . '</span>', ['Payments', $p['payment_number']], button_link(app_url('modules/finance/order-receipts.php', ['id' => $p['order_id']]), 'Print order receipt', 'info') . $actions);
 if ($cod && $p['status'] === 'awaiting' && !in_array($p['order_status'], ['delivered', 'completed'], true)) {
     notice('Collect-on-delivery: verify this payment after the order is delivered (order is ' . e(strtolower(order_status_label($p['order_status']))) . ').', 'blue');
 }

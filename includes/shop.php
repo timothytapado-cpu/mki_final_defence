@@ -75,7 +75,7 @@ function shop_products_page(string $channel): void
     $catalog = catalog_browse($channel, $f);
     $title = $channel === 'B2B' ? 'Bulk Catalog' : 'Shop by category';
     shop_start($channel, $title);
-    page_header($title, $channel === 'B2B' ? 'Wholesale prices before VAT. Minimum order quantities apply.' : 'Prices include VAT.', [],
+    page_header($title, $channel === 'B2B' ? 'Wholesale prices before VAT. Minimum order quantities apply.' : (prices_include_vat('B2C') ? 'Prices include VAT.' : 'Prices are before VAT; ' . num(vat_rate() * 100) . '% VAT is added at checkout.'), [],
         $channel === 'B2B' ? button_link(shop_url($channel, 'quick-order.php'), 'Quick Order', 'primary') : '');
     echo '<form method="get" class="filter-bar card">' . field('search', 'Search', $f['search'], 'search', 'placeholder="Product name or SKU"')
         . '<input type="hidden" name="category" value="' . e($f['category'] ?: '') . '">'
@@ -116,7 +116,7 @@ function shop_product_page(string $channel): void
     echo '<div class="detail mt">' . ($img ? '<img class="detail-img" src="' . e($img) . '" alt="' . e($p['name']) . '" onerror="this.style.visibility=\'hidden\'">' : '<div class="detail-img"><span class="product-placeholder">' . e(initials($p['name'])) . '</span></div>')
         . '<div class="stack"><div><p class="eyebrow">' . e(strtoupper((string) $p['category'])) . '</p><h1 style="font-size:28px;margin-top:6px">' . e($p['name']) . '</h1>'
         . '<p class="muted">' . e($p['unit_name']) . ' · SKU ' . e($p['sku']) . '</p></div>'
-        . '<p style="font-size:26px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">' . ($channel === 'B2B' ? 'per unit, before VAT' : 'VAT included') . '</span></p>'
+        . '<p style="font-size:26px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">' . e($channel === 'B2B' ? 'per unit, before VAT' : vat_note('B2C')) . '</span></p>'
         . '<p>' . description_html($p['description'], 'A Top Tokyo Grocers kitchen favorite.') . '</p>';
     detail_list(array_filter([
         ['Availability', (float) $p['available_units'] > 0 ? '<span class="text-ok">' . num($p['available_units']) . ' available</span>' : '<span class="text-brand">Out of stock</span>'],
@@ -193,7 +193,7 @@ function shop_cart_page(string $channel): void
     echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit">Update quantities</button></div></section>';
     echo '<section class="card"><h2 style="font-size:16px">Order summary</h2>' . cart_totals_html($cart)
         . '<div class="mt">' . button_link(shop_url($channel, 'checkout.php'), 'Proceed to checkout', 'primary', 'style="width:100%"') . '</div>'
-        . '<p class="small muted mt">' . ($channel === 'B2B' ? 'VAT is added to wholesale prices.' : 'All prices include VAT.') . '</p></section></div>';
+        . '<p class="small muted mt">' . ($channel === 'B2B' ? 'VAT is added to wholesale prices.' : (prices_include_vat('B2C') ? 'All prices include VAT.' : 'VAT is added to the prices at checkout.')) . '</p></section></div>';
     shop_end($channel);
 }
 
@@ -388,7 +388,7 @@ function shop_order_page(string $channel): void
 
 function order_totals_html(array $o): string
 {
-    $inclusive = $o['channel'] === 'B2C';
+    $inclusive = !empty($o['prices_include_vat']);
     return '<div class="totals"><div><span>Subtotal' . ($inclusive ? ' (VAT included)' : '') . '</span><span>' . money($o['subtotal']) . '</span></div>'
         . '<div class="muted"><span>VAT ' . num((float) $o['vat_rate'] * 100) . '%' . ($inclusive ? ' (included)' : '') . '</span><span>' . money($o['vat_amount']) . '</span></div>'
         . '<div><span>Delivery fee</span><span>' . ((float) $o['delivery_fee'] > 0 ? money($o['delivery_fee']) : 'Free') . '</span></div>'

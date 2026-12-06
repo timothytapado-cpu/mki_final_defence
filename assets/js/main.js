@@ -51,6 +51,11 @@ function syncPaymentFields() {
   if (hint && checked) hint.textContent = checked.dataset.hint || '';
 }
 document.addEventListener('change', (e) => {
+  // "Same as billing address" hides the shipping address fields
+  if (e.target.dataset && e.target.dataset.toggleTarget) {
+    const t = document.querySelector(e.target.dataset.toggleTarget);
+    if (t) t.hidden = e.target.checked;
+  }
   if (e.target.name === 'method_code') syncPaymentFields();
   if (e.target.name === 'address_id') {
     const opt = e.target.selectedOptions ? e.target.selectedOptions[0] : null;

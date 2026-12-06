@@ -20,8 +20,10 @@ echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hid
     . field('business_name_ro', 'Business name', $p['business_name'] ?? '', 'text', 'disabled')
     . field('contact_name', 'Contact person', old('contact_name', $p['contact_name'] ?? ''), 'text', 'required')
     . field('phone', 'Phone number', old('phone', $p['phone'] ?? ''), 'tel', 'required')
-    . '<div class="full">' . textarea_field('business_address', 'Business address', old('business_address', $p['business_address'] ?? ''), 'required') . '</div>'
-    . '<p class="full small muted">To change the registered business name, contact MKI so the Super Admin can review it.</p>'
+    . field('tin_ro', 'Company TIN', $p['tin'] ?? '', 'text', 'disabled')
+    . '<div class="full">' . textarea_field('business_address', 'Company billing address', old('business_address', $p['business_address'] ?? ''), 'required') . '</div>'
+    . '<div class="full">' . textarea_field('shipping_address', 'Company shipping address', old('shipping_address', $p['shipping_address'] ?? '')) . '</div>'
+    . '<p class="full small muted">To change the registered company name or TIN, contact MKI so the Super Admin can review it.</p>'
     . '<div class="full form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>';
 card_close();
 password_card();

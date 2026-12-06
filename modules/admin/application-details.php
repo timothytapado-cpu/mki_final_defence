@@ -22,7 +22,7 @@ $actions = $a['status'] === 'pending' ? modal_button('approve-modal', 'Approve',
 page_header($a['business_name'], e($a['reference']) . ' ' . status_badge($a['status']), ['B2B Applications', $a['reference']], $actions);
 echo '<div class="two-col-wide"><div class="stack">';
 card_open('Business details');
-detail_list([['Business name', e($a['business_name'])], ['Contact person', e($a['contact_name'])], ['Email', e($a['contact_email'])], ['Phone', e($a['phone'])], ['Address', e($a['business_address'])],
+detail_list([['Business name', e($a['business_name'])], ['Contact person', e($a['contact_name'])], ['Email', e($a['contact_email'])], ['Phone', e($a['phone'])], ['Company TIN', e($a['tin'] ?? '—')], ['Billing address', e($a['business_address'])], ['Shipping address', e($a['shipping_address'] ?? '—')],
     ['Submitted', e(fmt_datetime($a['submitted_at']))], ['Application no.', (string) (int) $a['application_no']], ['Account status', status_badge($a['account_status'])]]);
 card_close();
 if ($a['status'] !== 'pending') {

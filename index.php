@@ -14,7 +14,7 @@ layout_public_start('Welcome');
     <div>
       <p class="eyebrow">TOP TOKYO GROCERS · METRO KITCHEN INNOVATIONS INC.</p>
       <h1>Japanese kitchen staples for homes and businesses.</h1>
-      <p class="hero-copy">Shop ready-to-cook favorites at retail prices with VAT included, or apply as a business partner for wholesale pricing, bulk ordering and payment terms.</p>
+      <p class="hero-copy">Shop Japanese pantry staples at retail prices, or apply as a business partner for wholesale pricing, bulk ordering and payment terms.</p>
       <div class="hero-actions">
         <?= button_link(app_url('register-retail.php'), 'Shop as a customer', 'primary') ?>
         <?= button_link(app_url('register-business.php'), 'Register your business') ?>
@@ -29,8 +29,11 @@ layout_public_start('Welcome');
     <?php endforeach; ?>
   </div>
 
+  <div class="section-title"><div><h2>Shop our top categories</h2><p class="muted">Pick a category to see its products.</p></div></div>
+  <?= category_tiles($categories, fn ($c) => app_url('', ['category' => $c['category_id']]) . '#catalog') ?>
+
   <div class="section-title" id="catalog">
-    <div><h2>Browse our products</h2><p class="muted">Retail prices shown include VAT. Log in to add items to your cart.</p></div>
+    <div><h2>Browse our products</h2><p class="muted">Retail prices <?= prices_include_vat('B2C') ? 'include VAT' : 'are before VAT (' . e(num(vat_rate() * 100)) . '% VAT is added at checkout)' ?>. Log in to add items to your cart.</p></div>
     <form method="get" action="#catalog" class="row">
       <input type="hidden" name="category" value="<?= e($f['category'] ?: '') ?>">
       <div class="search"><?= icon('search', 16) ?><input name="search" placeholder="Search products…" value="<?= e($f['search']) ?>"></div>

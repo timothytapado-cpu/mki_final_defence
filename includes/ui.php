@@ -255,7 +255,7 @@ function product_card(array $p, string $href, string $channel, string $addForm =
     echo $img ? '<img src="' . e($img) . '" alt="' . e($p['name']) . '" loading="lazy" onerror="this.outerHTML=\'' . $fallback . '\'">' : '<span class="product-placeholder">' . e(initials($p['name'])) . '</span>';
     echo '</a><div class="product-body"><p class="product-cat">' . e($p['category']) . '</p><a href="' . e($href) . '" class="product-name">' . e($p['name']) . '</a>'
         . '<p class="product-unit">' . e($p['unit_name']) . ' • ' . e($p['sku']) . '</p>'
-        . '<p class="product-price">' . money($p['unit_price']) . ($channel === 'B2B' ? ' <span class="muted small">ex-VAT</span>' : '') . '</p>';
+        . '<p class="product-price">' . money($p['unit_price']) . (!prices_include_vat($channel) ? ' <span class="muted small">+VAT</span>' : '') . '</p>';
     $avail = (float) ($p['available_units'] ?? 0);
     echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . num($avail) . ' available') . '</p>';
     if (!empty($p['expiration_date'])) {
@@ -278,4 +278,18 @@ function brand_logos_panel(string $class = ''): string
         . '<span class="brand-panel-divider" aria-hidden="true"></span>'
         . '<img class="brand-panel-ttg" src="' . e(app_url('assets/images/logos/toptokyologo.png')) . '" alt="Top Tokyo Grocers logo">'
         . '</div><p class="brand-panel-caption"><b>Metro Kitchen Innovations Inc.</b><span>Home of Top Tokyo Grocers</span></p></div>';
+}
+
+/** "Shop our top categories" tiles: a photo from the category, its name and product count. */
+function category_tiles(array $categories, callable $href): string
+{
+    $html = '<div class="category-tiles">';
+    foreach ($categories as $c) {
+        $img = product_image($c['image_url'] ?? null);
+        $html .= '<a class="category-tile" href="' . e($href($c)) . '"><span class="category-tile-img">'
+            . ($img ? '<img src="' . e($img) . '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') . '</span>'
+            . '<span class="category-tile-name">' . e($c['name']) . ' <span aria-hidden="true">→</span></span>'
+            . '<span class="small muted">' . num($c['product_count']) . ' product' . ((int) $c['product_count'] === 1 ? '' : 's') . '</span></a>';
+    }
+    return $html . '</div>';
 }

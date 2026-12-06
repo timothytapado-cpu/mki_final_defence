@@ -75,7 +75,7 @@ if ($kind === 'finished') {
         echo '<form method="post" class="stack" style="border-bottom:1px solid #f1f5f9;padding-bottom:12px;margin-bottom:12px">' . csrf_field()
             . '<input type="hidden" name="action" value="offer"><input type="hidden" name="offer_id" value="' . (int) $o['offer_id'] . '">'
             . '<p class="strong">' . channel_badge($o['channel']) . ' ' . e($o['unit_name']) . '</p><div class="form-grid">'
-            . field('unit_price', 'Price (' . ($o['channel'] === 'B2B' ? 'ex-VAT' : 'VAT incl.') . ')', $o['unit_price'], 'number', 'step="0.01" min="0"' . ($canCatalog ? '' : ' disabled'))
+            . field('unit_price', 'Price (' . (prices_include_vat($o['channel']) ? 'VAT incl.' : 'before VAT') . ')', $o['unit_price'], 'number', 'step="0.01" min="0"' . ($canCatalog ? '' : ' disabled'))
             . field('min_order_qty', 'Minimum order', qty($o['min_order_qty']), 'number', 'step="1" min="1"' . ($canCatalog ? '' : ' disabled')) . '</div>'
             . checkbox_field('is_active', 'Offered on the ' . e($o['channel']) . ' catalog', (bool) $o['is_active'], $canCatalog ? '' : 'disabled')
             . ($canCatalog ? '<div><button class="btn btn-default btn-sm" type="submit">Save offer</button></div>' : '') . '</form>';

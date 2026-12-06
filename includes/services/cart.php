@@ -1,5 +1,5 @@
 <?php
-/** Cart and price calculation. B2C prices include VAT; B2B adds VAT on top. */
+/** Cart and price calculation. VAT is added on top of the prices unless the VAT setting says retail prices include it. */
 
 function cart_id_for(int $userId): int
 {
@@ -22,10 +22,11 @@ function cart_view(int $userId, string $channel): array
     }
     $rate = vat_rate();
     $fee = $items ? delivery_fee($channel) : 0.0;
-    $vat = $channel === 'B2B' ? round($subtotal * $rate, 2) : round($subtotal * $rate / (1 + $rate), 2);
-    $total = $subtotal + ($channel === 'B2B' ? $vat : 0) + $fee;
+    $inclusive = prices_include_vat($channel);
+    $vat = $inclusive ? round($subtotal * $rate / (1 + $rate), 2) : round($subtotal * $rate, 2);
+    $total = $subtotal + ($inclusive ? 0 : $vat) + $fee;
     return ['channel' => $channel, 'items' => $items, 'subtotal' => $subtotal, 'vat_rate' => $rate, 'vat' => $vat,
-        'vat_inclusive' => $channel === 'B2C', 'delivery_fee' => $fee, 'total' => $total];
+        'vat_inclusive' => $inclusive, 'delivery_fee' => $fee, 'total' => $total];
 }
 
 function cart_count(int $userId): int

@@ -20,7 +20,9 @@ const OFFER_SELECT = "
 
 function catalog_categories(string $channel): array
 {
-    return q("SELECT c.category_id, c.name, COUNT(DISTINCT i.item_id) AS product_count
+    return q("SELECT c.category_id, c.name, COUNT(DISTINCT i.item_id) AS product_count,
+                     (SELECT i2.image_url FROM items i2 WHERE i2.category_id = c.category_id AND i2.is_active = 1 AND i2.image_url IS NOT NULL
+                       ORDER BY i2.item_id LIMIT 1) AS image_url
                 FROM item_categories c
                 JOIN items i ON i.category_id = c.category_id AND i.is_active = 1 AND i.item_type = 'finished_product'
                 JOIN item_variants v ON v.item_id = i.item_id

@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 /* MKI design tokens (Figma: PAGE 01 — Design System). Plain CSS, no framework. */
 :root {
   --brand: #c8102e;
@@ -31,6 +32,7 @@ img { max-width: 100%; }
 .text-brand { color: var(--brand); }
 .text-ok { color: var(--ok); }
 .text-warn { color: #b45309; }
+.form-section { font-size: 16px; font-weight: 600; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hide-sm { }
 .icon { flex-shrink: 0; vertical-align: middle; }
 .stack > * + * { margin-top: 24px; }
@@ -366,7 +368,43 @@ a.metric:hover { border-color: #fecdd3; color: inherit; }
   .prose { padding: 24px; }
 }
 
+/* Category tiles (landing and store home) */
+.category-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; margin-bottom: 32px; }
+.category-tile { display: grid; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 12px; color: var(--ink); }
+.category-tile:hover { border-color: var(--ink); color: var(--ink); }
+.category-tile-img { display: block; aspect-ratio: 1 / 1; border-radius: 8px; background: var(--rose); overflow: hidden; margin-bottom: 6px; }
+.category-tile-img img { width: 100%; height: 100%; object-fit: cover; }
+.category-tile-name { font-weight: 600; }
+
+/* Order receipt (Top Tokyo Grocers / Shopify order confirmation layout) */
+.order-receipt { max-width: 680px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 36px 40px; color: #333; }
+.or-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.or-head img { height: 56px; width: auto; }
+.or-number { text-align: right; display: grid; }
+.or-number span { font-size: 14px; letter-spacing: .06em; color: #777; font-weight: 600; }
+.or-number small { color: #999; font-size: 12px; }
+.or-title { font-size: 24px; font-weight: 600; margin-top: 28px; color: #222; }
+.or-lead { color: #777; margin-top: 6px; }
+.or-section { font-size: 18px; font-weight: 600; color: #222; margin-top: 32px; padding-bottom: 12px; border-bottom: 1px solid #e5e5e5; }
+.or-items { width: 100%; border-collapse: collapse; }
+.or-items td { padding: 14px 0; border-bottom: 1px solid #e5e5e5; vertical-align: middle; }
+.or-thumb { width: 72px; }
+.or-thumb img, .or-thumb span { width: 60px; height: 60px; border-radius: 8px; border: 1px solid #e5e5e5; object-fit: cover; display: flex; align-items: center; justify-content: center; background: #fafafa; color: #999; font-weight: 700; }
+.or-amount { text-align: right; font-weight: 600; white-space: nowrap; }
+.or-totals { width: 60%; margin-left: auto; margin-top: 12px; border-collapse: collapse; }
+.or-totals td { padding: 6px 0; color: #777; }
+.or-totals td:last-child { text-align: right; color: #333; font-weight: 600; }
+.or-grand td { border-top: 2px solid #e5e5e5; padding-top: 14px; font-size: 18px; color: #222 !important; }
+.or-grand small { font-size: 12px; color: #999; font-weight: 400; }
+.or-info { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-top: 16px; }
+.or-info h4 { font-size: 15px; font-weight: 600; color: #555; margin-bottom: 6px; }
+.or-info p { color: #777; line-height: 1.6; }
+.or-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e5e5; color: #999; font-size: 12px; display: grid; gap: 4px; }
+.print-page { margin-top: 24px; }
+
 @media print {
+  .print-page { page-break-after: always; break-after: page; margin: 0; }
+  .order-receipt { border: 0; padding: 0; max-width: none; }
   .sidebar, .topbar, .no-print, .retail-header, .topstrip, .retail-footer, .page-actions, .filter-bar { display: none !important; }
   body { background: #fff; }
   .ws-content { padding: 0; }
