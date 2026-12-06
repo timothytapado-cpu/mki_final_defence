@@ -20,20 +20,18 @@ layout_public_start('Register your business');
 <div class="wrap auth-narrow">
   <form method="post" enctype="multipart/form-data" class="card stack">
     <?= csrf_field() ?>
-    <div><p class="eyebrow">BUSINESS PARTNER APPLICATION</p><h1 style="font-size:26px;margin-top:6px">Register your business</h1>
-      <p class="muted">Approved partners get wholesale pricing, bulk and quick ordering, and payment terms. Our Super Admin reviews every application.</p></div>
+    <div><p class="eyebrow">COMMISSARY PORTAL</p><h1 style="font-size:26px;margin-top:6px">Store Commissary Sign Up</h1>
+      <p class="muted">Register your store for wholesale (commissary) pricing, bulk and quick ordering, and payment terms. Our Super Admin reviews every sign up.</p></div>
     <?php flash_messages(); ?>
+    <?= commissary_signup_fields() ?>
+    <h2 class="form-section">Your login</h2>
     <div class="form-grid">
-      <?= field('business_name', 'Business name', old('business_name'), 'text', 'required') ?>
-      <?= field('contact_name', 'Contact person', old('contact_name'), 'text', 'required') ?>
-      <?= field('email', 'Business email (used to log in)', old('email'), 'email', 'required') ?>
-      <?= field('phone', 'Phone number', old('phone'), 'tel', 'required') ?>
-      <div class="full"><?= textarea_field('business_address', 'Business address', old('business_address'), 'required') ?></div>
+      <?= field('email', 'Email (used to log in)', old('email'), 'email', 'required') ?>
       <?= field('password', 'Password', '', 'password', 'required minlength="' . password_min_length() . '"') ?>
     </div>
     <div>
-      <h2 style="font-size:16px">Business documents</h2>
-      <p class="small muted">PDF, PNG or JPG, up to 5 MB each. You can also send them later if you do not have them yet.</p>
+      <h2 class="form-section">Business documents (optional)</h2>
+      <p class="small muted">PDF, PNG or JPG, up to 5 MB each. They help the Super Admin approve you faster; you can also send them later.</p>
       <div class="form-grid mt">
         <?php foreach (BUSINESS_DOC_TYPES as $i => $type): ?>
           <label class="field"><span><?= e($type) ?></span><input type="file" name="doc_file_<?= $i ?>" accept=".pdf,.png,.jpg,.jpeg"><input type="hidden" name="doc_type_<?= $i ?>" value="<?= e($type) ?>"></label>
@@ -41,7 +39,7 @@ layout_public_start('Register your business');
       </div>
     </div>
     <?= checkbox_field('agree', 'I agree to the <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '" target="_blank">terms</a> and <a class="link" href="' . e(app_url('pages/privacy-policy.php')) . '" target="_blank">privacy policy</a>.', (bool) old('agree'), 'required') ?>
-    <div class="form-actions"><?= button_link(app_url('login.php'), 'I already have an account') ?><button class="btn btn-primary" type="submit">Submit application</button></div>
+    <div class="form-actions"><?= button_link(app_url('login.php'), 'I already have an account') ?><button class="btn btn-primary" type="submit">Submit</button></div>
   </form>
 </div>
 <?php

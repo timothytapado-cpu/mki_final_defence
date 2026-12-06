@@ -18,7 +18,7 @@ if (!$p) {
     echo $img ? '<img class="detail-img" src="' . e($img) . '" alt="' . e($p['name']) . '" onerror="this.style.visibility=\'hidden\'">' : '<div class="detail-img"><span class="product-placeholder">' . e(initials($p['name'])) . '</span></div>';
     echo '<div class="stack"><div><p class="eyebrow">' . e(strtoupper($p['category'])) . '</p><h1 style="font-size:30px;margin-top:6px">' . e($p['name']) . '</h1>'
         . '<p class="muted">' . e($p['unit_name']) . ' · SKU ' . e($p['sku']) . '</p></div>'
-        . '<p style="font-size:28px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">VAT included</span></p>'
+        . '<p style="font-size:28px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">' . e(vat_note('B2C')) . '</span></p>'
         . '<p>' . description_html($p['description'], 'A Top Tokyo Grocers kitchen favorite.') . '</p>'
         . '<p class="small">' . expiry_badge($p['expiration_date'] ?? null) . '</p>'
         . '<p class="small ' . ((float) $p['available_units'] > 0 ? 'text-ok' : 'text-brand') . '">' . ((float) $p['available_units'] > 0 ? num($p['available_units']) . ' available' : 'Out of stock') . '</p>'

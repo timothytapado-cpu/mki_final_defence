@@ -55,6 +55,21 @@ function vat_rate(): float
     return (float) (get_setting('vat')['rate'] ?? 0.12);
 }
 
+/**
+ * Whether catalog prices already include VAT. Business (B2B) prices never do. Retail (B2C) follows the
+ * VAT setting; the Top Tokyo Grocers store shows prices before tax and adds VAT at checkout, so it is off by default.
+ */
+function prices_include_vat(string $channel): bool
+{
+    return $channel === 'B2C' && !empty(get_setting('vat')['retail_prices_include_vat']);
+}
+
+/** Short price note for a channel, e.g. "VAT included" or "+ 12% VAT at checkout". */
+function vat_note(string $channel): string
+{
+    return prices_include_vat($channel) ? 'VAT included' : '+ ' . num(vat_rate() * 100) . '% VAT at checkout';
+}
+
 function delivery_fee(string $channel): float
 {
     return (float) (get_setting('delivery_fee')[$channel] ?? 0);

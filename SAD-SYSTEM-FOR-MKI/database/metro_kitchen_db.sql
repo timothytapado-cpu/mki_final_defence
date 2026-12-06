@@ -91,6 +91,8 @@ CREATE TABLE business_profiles (
   phone            VARCHAR(32) NOT NULL,
   business_address TEXT NOT NULL,
   updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  tin              VARCHAR(20) NULL,
+  shipping_address TEXT NULL,
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -108,6 +110,8 @@ CREATE TABLE business_applications (
   reviewed_by      BIGINT NULL,
   reviewed_at      DATETIME NULL,
   review_reason    TEXT,
+  tin              VARCHAR(20) NULL,
+  shipping_address TEXT NULL,
   UNIQUE KEY (business_id, application_no),
   CONSTRAINT business_applications_status_chk CHECK (status IN ('pending','approved','rejected')),
   FOREIGN KEY (business_id) REFERENCES business_profiles(business_id) ON DELETE CASCADE,
@@ -303,6 +307,7 @@ CREATE TABLE sales_orders (
   payment_deadline_at DATETIME NULL,
   credit_due_on       DATE NULL,
   updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  prices_include_vat  TINYINT(1) NOT NULL DEFAULT 0,
   KEY sales_orders_channel_status (channel, status),
   KEY sales_orders_user (user_id),
   KEY sales_orders_submitted (submitted_at),
@@ -570,20 +575,21 @@ CREATE TABLE notifications (
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Order totals (B2C prices are VAT-inclusive; B2B adds VAT on top of the subtotal)
+-- prices_include_vat = 1: VAT is inside the prices; 0: VAT is added on top (Top Tokyo Grocers rule, both channels).
 CREATE OR REPLACE VIEW order_totals AS
 SELECT o.order_id,
        CAST(COALESCE(SUM(i.quantity * (i.unit_price - i.unit_discount)), 0) AS DECIMAL(15,2)) AS subtotal,
-       CAST(CASE WHEN o.channel = 'B2B'
+       CAST(CASE WHEN o.prices_include_vat = 0
             THEN ROUND(COALESCE(SUM(i.quantity * (i.unit_price - i.unit_discount)), 0) * o.vat_rate, 2)
             ELSE ROUND(COALESCE(SUM(i.quantity * (i.unit_price - i.unit_discount)), 0) * o.vat_rate / (1 + o.vat_rate), 2)
        END AS DECIMAL(15,2)) AS vat_amount,
        CAST(COALESCE(SUM(i.quantity * (i.unit_price - i.unit_discount)), 0)
-        + CASE WHEN o.channel = 'B2B'
+        + CASE WHEN o.prices_include_vat = 0
                THEN ROUND(COALESCE(SUM(i.quantity * (i.unit_price - i.unit_discount)), 0) * o.vat_rate, 2)
                ELSE 0 END
         + o.delivery_fee AS DECIMAL(15,2)) AS total
 FROM sales_orders o
 LEFT JOIN sales_order_items i ON i.order_id = o.order_id
-GROUP BY o.order_id, o.channel, o.vat_rate, o.delivery_fee;
+GROUP BY o.order_id, o.channel, o.vat_rate, o.delivery_fee, o.prices_include_vat;
 
 -- The triggers below are created AFTER the demo data is loaded (see database/triggers.sql).

@@ -95,10 +95,10 @@ function place_order(int $userId, string $channel, array $input): array
     }
 
     exec_sql("INSERT INTO sales_orders (order_number, user_id, channel, term_id, payment_policy, status, billing_name, billing_address,
-                                        delivery_fee, vat_rate, submitted_at, credit_due_on, updated_at)
-              VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, NOW(), ?, NOW())",
+                                        delivery_fee, vat_rate, submitted_at, credit_due_on, updated_at, prices_include_vat)
+              VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, NOW(), ?, NOW(), ?)",
         [$orderNumber, $userId, $channel, $termId, $policy, $input['billing_name'], $input['delivery_address'] ?? null,
-            delivery_fee($channel), vat_rate(), $creditDue]);
+            delivery_fee($channel), vat_rate(), $creditDue, prices_include_vat($channel) ? 1 : 0]);
     $orderId = last_id();
 
     foreach ($lines as $l) {
@@ -290,9 +290,18 @@ function order_detail(int $orderId): ?array
     if (!$order) {
         return null;
     }
-    $base = one('SELECT billing_address, delivery_fee, vat_rate, confirmed_at FROM sales_orders WHERE order_id = ?', [$orderId]);
+    $base = one('SELECT billing_address, delivery_fee, vat_rate, prices_include_vat, confirmed_at FROM sales_orders WHERE order_id = ?', [$orderId]);
     $order += $base;
-    $order['items'] = q('SELECT * FROM sales_order_items WHERE order_id = ? ORDER BY order_item_id', [$orderId]);
+    $order['items'] = q('SELECT soi.*, it.image_url FROM sales_order_items soi
+                          LEFT JOIN catalog_offers co ON co.offer_id = soi.offer_id
+                          LEFT JOIN item_selling_units su ON su.selling_unit_id = co.selling_unit_id
+                          LEFT JOIN item_variants v ON v.variant_id = su.variant_id
+                          LEFT JOIN items it ON it.item_id = v.item_id
+                         WHERE soi.order_id = ? ORDER BY soi.order_item_id', [$orderId]);
+    $order['customer'] = one('SELECT u.email, COALESCE(cp.full_name, bp.business_name) AS name, COALESCE(cp.phone, bp.phone) AS phone,
+                                     bp.tin, bp.business_address, bp.shipping_address
+                                FROM users u LEFT JOIN customer_profiles cp ON cp.user_id = u.user_id LEFT JOIN business_profiles bp ON bp.user_id = u.user_id
+                               WHERE u.user_id = ?', [$order['user_id']]);
     $order['history'] = q('SELECT h.*, r.name AS changed_by_role FROM order_status_history h LEFT JOIN users u ON u.user_id = h.changed_by
                              LEFT JOIN roles r ON r.role_id = u.role_id WHERE order_id = ? ORDER BY created_at, history_id', [$orderId]);
     $order['fulfillment'] = one('SELECT * FROM order_fulfillments WHERE order_id = ?', [$orderId]);

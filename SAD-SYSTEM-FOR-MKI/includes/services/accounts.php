@@ -48,8 +48,10 @@ function remove_address(int $userId, int $addressId): void
 function update_profile(array $user): void
 {
     if ($user['role'] === ROLE_B2B) {
-        exec_sql('UPDATE business_profiles SET contact_name = ?, phone = ?, business_address = ?, updated_at = NOW() WHERE user_id = ?',
-            [require_text('contact_name', 2, 'Contact person', 160), require_text('phone', 7, 'Phone number', 32), require_text('business_address', 5, 'Business address'), $user['id']]);
+        $ship = trim((string) input('shipping_address'));
+        exec_sql('UPDATE business_profiles SET contact_name = ?, phone = ?, business_address = ?, shipping_address = ?, updated_at = NOW() WHERE user_id = ?',
+            [require_text('contact_name', 2, 'Contact person', 160), require_text('phone', 7, 'Phone number', 32), require_text('business_address', 5, 'Billing address'),
+                $ship !== '' ? $ship : null, $user['id']]);
         audit('profile.updated', 'business_profiles', $user['id']);
     } else {
         $phone = (string) input('phone');

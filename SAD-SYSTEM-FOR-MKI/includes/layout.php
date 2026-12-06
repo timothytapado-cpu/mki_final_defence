@@ -19,7 +19,7 @@ const PORTALS = [
             ['index.php', 'Super Admin Dashboard', 'chart'], ['users.php', 'User Management', 'users'], ['admins.php', 'Admin Accounts', 'user'],
             ['approvals.php', 'B2B Applications', 'doc'], ['roles.php', 'Role Management', 'shield'], ['permissions.php', 'Permission Matrix', 'grid'],
             ['audit.php', 'Audit Trail', 'log'], ['settings.php', 'System Settings', 'cog'], ['settings.php?section=vat', 'VAT Configuration', 'percent'],
-            ['settings.php?section=security', 'Security Settings', 'key'], ['oversight.php', 'Portal Oversight', 'eye'], ['profile.php', 'Profile', 'user'],
+            ['settings.php?section=security', 'Security Settings', 'key'], ['oversight.php', 'Portal Oversight', 'eye'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
         ],
     ],
     'purchasing' => [
@@ -29,7 +29,7 @@ const PORTALS = [
             ['index.php', 'Purchasing Dashboard', 'chart'], ['orders.php?mode=incoming', 'Incoming Orders', 'doc'], ['orders.php?mode=B2C', 'B2C Orders', 'doc'],
             ['orders.php?mode=B2B', 'B2B Orders', 'doc'], ['orders.php?mode=fulfillment', 'Order Fulfillment', 'truck'], ['cancellations.php', 'Cancellation Requests', 'undo'],
             ['inventory.php?kind=finished', 'Finished Products Inventory', 'box'], ['inventory.php?kind=raw', 'Raw Materials Inventory', 'box'],
-            ['low-stock.php', 'Low Stock Alerts', 'alert'], ['movements.php', 'Inventory History', 'log'], ['profile.php', 'Profile', 'user'],
+            ['low-stock.php', 'Low Stock Alerts', 'alert'], ['movements.php', 'Inventory History', 'log'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
         ],
     ],
     'finance' => [
@@ -39,7 +39,7 @@ const PORTALS = [
             ['index.php', 'Finance Dashboard', 'cash'], ['payments.php?mode=queue', 'Payment Verification', 'cash'], ['payments.php?mode=B2C', 'B2C Payments', 'cash'],
             ['payments.php?mode=B2B', 'B2B Payments', 'cash'], ['cod.php', 'COD Collections', 'truck'], ['outstanding.php', 'Outstanding Balances', 'alert'],
             ['payments.php?mode=history', 'Payment History', 'log'], ['reversals.php', 'Voided / Reversed', 'undo'], ['gateway.php', 'Gateway Sync', 'bolt'],
-            ['reports.php', 'Financial Reports', 'doc'], ['profile.php', 'Profile', 'user'],
+            ['reports.php', 'Financial Reports', 'doc'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
         ],
     ],
     'marketing' => [
@@ -147,7 +147,7 @@ function layout_retail_end(): void
 {
     echo '</main><footer class="retail-footer"><div class="wrap"><span>Metro Kitchen Innovations Inc.</span><span>'
         . '<a href="' . e(app_url('pages/contact.php')) . '">Help center</a> · <a href="' . e(app_url('pages/privacy-policy.php')) . '">Privacy</a> · '
-        . '<a href="' . e(app_url('pages/terms-and-conditions.php')) . '">Terms</a> | Retail prices include VAT</span></div></footer></body></html>';
+        . '<a href="' . e(app_url('pages/terms-and-conditions.php')) . '">Terms</a> | ' . (prices_include_vat('B2C') ? 'Retail prices include VAT' : 'VAT added at checkout') . '</span></div></footer></body></html>';
 }
 
 /** Is a sidebar link the current page? Compares file name and the distinguishing query value. */

@@ -184,3 +184,108 @@ function trend_note(float $now, float $before): string
     $pct = pct_change($now, $before);
     return ($pct >= 0 ? '▲ ' : '▼ ') . num(abs($pct), 1) . '% vs same period last year';
 }
+
+/**
+ * Printable order receipt, laid out like the Top Tokyo Grocers (Shopify) order confirmation:
+ * store logo and order number, order summary with product photos, Subtotal / Shipping / Taxes / Total,
+ * then customer information (shipping address, billing address, shipping method, payment method).
+ */
+function render_order_receipt(array $o): void
+{
+    $vat = get_setting('vat');
+    $general = get_setting('general');
+    $f = $o['fulfillment'] ?? null;
+    $c = $o['customer'] ?? [];
+    $pay = $o['payments'] ? end($o['payments']) : null;
+    $inclusive = !empty($o['prices_include_vat']);
+    $shipTo = trim(implode("\n", array_filter([$f['recipient_name'] ?? $o['billing_name'], $f['delivery_address'] ?? $o['billing_address'], $f['recipient_phone'] ?? ''])));
+    $billTo = trim(implode("\n", array_filter([$o['billing_name'], $o['channel'] === 'B2B' ? ($c['business_address'] ?? '') : ($o['billing_address'] ?? ''), $c['email'] ?? '',
+        !empty($c['tin']) ? 'TIN ' . $c['tin'] : ''])));
+    echo '<article class="order-receipt">';
+    echo '<header class="or-head"><img src="' . e(app_url('assets/images/logos/toptokyologo.png')) . '" alt="Top Tokyo Grocers">'
+        . '<div class="or-number"><span>ORDER ' . e($o['order_number']) . '</span><small>' . e(fmt_datetime($o['submitted_at'])) . '</small></div></header>';
+    echo '<h2 class="or-title">' . ($o['status'] === 'cancelled' ? 'This order was cancelled' : 'Thank you for your purchase!') . '</h2>'
+        . '<p class="or-lead">' . e($o['channel'] === 'B2B' ? 'Business (commissary) order' : 'Retail order') . ' · Status: ' . e(order_status_label($o['status']))
+        . ' · Payment: ' . e(PAYMENT_STATUS[$o['payment_status']] ?? ($o['payment_status'] ?? '—')) . '</p>';
+    echo '<h3 class="or-section">Order summary</h3><table class="or-items"><tbody>';
+    foreach ($o['items'] as $i) {
+        $img = product_image($i['image_url'] ?? null);
+        $line = (float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount']);
+        echo '<tr><td class="or-thumb">' . ($img ? '<img src="' . e($img) . '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span>' . e(initials($i['item_name_snapshot'])) . '</span>') . '</td>'
+            . '<td><span class="strong">' . e($i['item_name_snapshot']) . ' × ' . e(qty($i['quantity'])) . '</span><br><span class="small muted">' . e($i['unit_snapshot']) . ' · '
+            . e($i['sku_snapshot']) . ' · ' . money($i['unit_price']) . ' each</span></td><td class="or-amount">' . money($line) . '</td></tr>';
+    }
+    echo '</tbody></table>';
+    echo '<table class="or-totals"><tr><td>Subtotal</td><td>' . money($o['subtotal']) . '</td></tr>'
+        . '<tr><td>Shipping</td><td>' . ((float) $o['delivery_fee'] > 0 ? money($o['delivery_fee']) : 'Free') . '</td></tr>'
+        . '<tr><td>Taxes (VAT ' . num((float) $o['vat_rate'] * 100) . '%' . ($inclusive ? ', included' : '') . ')</td><td>' . money($o['vat_amount']) . '</td></tr>'
+        . '<tr class="or-grand"><td>Total</td><td>' . money($o['total']) . ' <small>PHP</small></td></tr></table>';
+    echo '<h3 class="or-section">Customer information</h3><div class="or-info">'
+        . '<div><h4>Shipping address</h4><p>' . nl2br(e($shipTo ?: '—')) . '</p></div>'
+        . '<div><h4>Billing address</h4><p>' . nl2br(e($billTo ?: '—')) . '</p></div>'
+        . '<div><h4>Shipping method</h4><p>Standard delivery' . ($f ? ' · ' . e(ucfirst(str_replace('_', ' ', (string) ($f['status'] ?? '')))) : '') . '</p></div>'
+        . '<div><h4>Payment method</h4><p>' . e($pay['method_name'] ?? ($o['payment_method'] ?? '—')) . ($pay ? '<br><span class="small muted">' . e($pay['payment_number']) . ($pay['external_reference'] ? ' · Ref ' . e($pay['external_reference']) : '') . '</span>' : '')
+        . ($o['receipt'] ? '<br><span class="small muted">Official receipt ' . e($o['receipt']['receipt_number']) . '</span>' : '') . '</p></div></div>';
+    echo '<footer class="or-foot"><p>' . e($general['company_name'] ?? 'Metro Kitchen Innovations Inc.') . ' · Top Tokyo Grocers · VAT Reg. TIN ' . e($vat['tin'] ?? '') . '</p>'
+        . '<p>Questions about this order? Contact us at ' . e($general['support_email'] ?? '') . ' or ' . e($general['support_phone'] ?? '') . '.</p></footer>';
+    echo '</article>';
+}
+
+/**
+ * Order receipts page for staff (Purchasing, Finance, Super Admin): one receipt (?id=) or every order
+ * in the chosen filter, printed one per page.
+ */
+function staff_order_receipts_page(string $portal, string $role, string $permission): void
+{
+    require_role($role);
+    require_permission($permission);
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id) {
+        $o = order_detail($id);
+        layout_workspace_start($o ? 'Receipt ' . $o['order_number'] : 'Order not found', $portal);
+        if (!$o) {
+            empty_state('Order not found', '', button_link(app_url("modules/{$portal}/order-receipts.php"), 'Back', 'default'));
+        } else {
+            echo '<div class="row between mb no-print"><a class="link" href="' . e(app_url("modules/{$portal}/order-receipts.php")) . '">← All order receipts</a>'
+                . '<button class="btn btn-info" data-print>Print receipt</button></div>';
+            render_order_receipt($o);
+        }
+        layout_workspace_end();
+        return;
+    }
+    $f = ['channel' => in_array($_GET['channel'] ?? '', ['B2C', 'B2B'], true) ? $_GET['channel'] : '', 'status' => (string) ($_GET['status'] ?? 'all'),
+        'search' => trim((string) ($_GET['search'] ?? '')), 'from' => (string) ($_GET['from'] ?? ''), 'to' => (string) ($_GET['to'] ?? '')];
+    $rows = array_values(array_filter(list_staff_orders($f + ['limit' => 500]), function ($r) use ($f) {
+        $d = substr((string) $r['submitted_at'], 0, 10);
+        return ($f['from'] === '' || $d >= $f['from']) && ($f['to'] === '' || $d <= $f['to']);
+    }));
+    $printAll = !empty($_GET['print']);
+    layout_workspace_start('Order Receipts', $portal);
+    page_header('Order Receipts', 'Print the receipt of any order, or every order in the filter (one receipt per page).', [],
+        $rows ? button_link(app_url("modules/{$portal}/order-receipts.php", array_filter($f) + ['print' => 1]), 'Print all ' . count($rows) . ' receipts', 'info') : '');
+    echo '<form method="get" class="filter-bar card">'
+        . field('search', 'Order number or customer', $f['search'], 'search')
+        . select_field('channel', 'Channel', ['' => 'All', 'B2C' => 'B2C', 'B2B' => 'B2B'], $f['channel'])
+        . select_field('status', 'Status', ['all' => 'All', 'open' => 'Open', 'completed' => 'Completed', 'cancelled' => 'Cancelled'], $f['status'])
+        . field('from', 'From', $f['from'], 'date') . field('to', 'To', $f['to'], 'date')
+        . '<button class="btn btn-default" type="submit">Filter</button></form>';
+    if ($printAll) {
+        echo '<div class="no-print notice notice-blue mt">Showing ' . count($rows) . ' receipt(s). <button class="btn btn-info btn-sm" data-print>Print now</button></div>';
+        foreach ($rows as $r) {
+            $o = order_detail((int) $r['order_id']);
+            if ($o) {
+                echo '<div class="print-page">';
+                render_order_receipt($o);
+                echo '</div>';
+            }
+        }
+        layout_workspace_end();
+        return;
+    }
+    card_open('', 'mt');
+    $cols = purchasing_order_cols();
+    $cols[''] = fn ($o) => button_link(app_url("modules/{$portal}/order-receipts.php", ['id' => $o['order_id']]), 'Receipt', 'info', 'style="height:32px;padding:0 10px;font-size:12px"');
+    data_table($rows, $cols, fn ($o) => app_url("modules/{$portal}/order-receipts.php", ['id' => $o['order_id']]), 'No orders match this filter.');
+    card_close();
+    layout_workspace_end();
+}
