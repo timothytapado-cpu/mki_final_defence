@@ -103,7 +103,7 @@ card_close();
 echo '</div></div>';
 modal_open('verify-modal', 'Verify payment');
 echo '<input type="hidden" name="action" value="verify"><p class="small muted">Confirm the money was received. This issues the official receipt' . ($p['payment_policy'] === 'prepaid' ? ' and allows Purchasing to dispatch the order' : '') . '.</p>'
-    . '<div class="form-grid">' . field('amount_received', 'Amount received', number_format((float) $p['amount'], 2, '.', ''), 'number', 'step="0.01" required')
+    . '<div class="form-grid">' . money_field('amount_received', 'Amount received', $p['amount'], 'required')
     . field('reference', 'Reference / OR of deposit', $p['external_reference'] ?? '') . '<div class="full">' . textarea_field('note', 'Note (optional)') . '</div></div>';
 modal_close('Verify and issue receipt', 'success');
 modal_open('reject-modal', 'Reject payment');

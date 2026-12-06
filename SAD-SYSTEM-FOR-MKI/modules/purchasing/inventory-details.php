@@ -91,10 +91,10 @@ if ($kind === 'finished') {
         echo '<form method="post" class="stack" style="border-bottom:1px solid #f1f5f9;padding-bottom:12px;margin-bottom:12px">' . csrf_field()
             . '<input type="hidden" name="action" value="offer"><input type="hidden" name="offer_id" value="' . (int) $o['offer_id'] . '">'
             . '<p class="strong">' . channel_badge($o['channel']) . ' ' . e($o['unit_name']) . '</p><div class="form-grid">'
-            . field('unit_price', 'Price (' . (prices_include_vat($o['channel']) ? 'VAT incl.' : 'before VAT') . ')', $o['unit_price'], 'number', 'step="0.01" min="0"' . ($canCatalog ? '' : ' disabled'))
-            . field('min_order_qty', 'Minimum order', qty($o['min_order_qty']), 'number', 'step="1" min="1"' . ($canCatalog ? '' : ' disabled')) . '</div>'
+            . money_field('unit_price', 'Price (' . (prices_include_vat($o['channel']) ? 'VAT incl.' : 'before VAT') . ')', $o['unit_price'], $canCatalog ? '' : 'disabled')
+            . number_field('min_order_qty', 'Minimum order', $o['min_order_qty'], $canCatalog ? '' : 'disabled') . '</div>'
             . checkbox_field('is_active', 'Offered on the ' . e($o['channel']) . ' catalog', (bool) $o['is_active'], $canCatalog ? '' : 'disabled')
-            . ($canCatalog ? '<div><button class="btn btn-primary btn-sm" type="submit">' . btn_text('Save offer') . '</button></div>' : '') . '</form>';
+            . ($canCatalog ? '<div><button class="btn btn-primary btn-sm" type="submit"' . confirm_attr('Save offer') . '>' . btn_text('Save offer') . '</button></div>' : '') . '</form>';
     }
     if (!$offers) {
         echo '<p class="empty">Not offered on any catalog.</p>';
@@ -119,11 +119,11 @@ echo '<input type="hidden" name="action" value="adjust">'
     . '<div class="notice notice-blue" data-stock-preview data-on-hand="' . e((string) (float) $item['stock_quantity']) . '" data-unit="' . $unit . '">On hand now: ' . qty($item['stock_quantity']) . ' ' . $unit . '</div>'
     . segmented_field('direction', 'What are you doing?', ['in' => ['Add stock', 'plus'], 'out' => ['Remove stock', 'minus']], (string) old('direction', 'in'))
     . '<div class="form-grid">'
-    . field('delta', 'Quantity (' . $unit . ')', old('delta'), 'number', 'step="1" min="0" placeholder="0"')
+    . number_field('delta', 'Quantity (' . $unit . ')', old('delta'), 'placeholder="0"')
     . select_field('movement_type', 'Type', ['receiving' => 'Receiving / production', 'manual_adjustment' => 'Manual adjustment (count, spoilage, expired)'], old('movement_type', 'receiving'))
     . '<div class="full">' . textarea_field('reason', 'Reason', old('reason'), 'required minlength="3" placeholder="e.g. Delivery from supplier, DR #1234 / 6 pcs damaged in storage"') . '</div>'
     . '<div class="full">' . field_help('The reason is kept in the stock movements history and the audit trail. Stock cannot go below zero.') . '</div>'
-    . field('threshold', 'New reorder level (optional)', old('threshold'), 'number', 'step="0.001" min="0" placeholder="Now ' . e(qty($item['low_stock_threshold'])) . '"')
+    . number_field('threshold', 'New reorder level (optional)', old('threshold'), 'placeholder="Now ' . e(qty($item['low_stock_threshold'])) . '"')
     . '<div>' . field_help('Leave empty to keep it. A low-stock alert shows at or below this level.') . '</div></div>';
 modal_close('Save adjustment');
 modal_open('expiry-modal', 'Set expiration date');

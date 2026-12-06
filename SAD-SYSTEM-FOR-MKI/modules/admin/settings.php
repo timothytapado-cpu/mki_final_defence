@@ -24,7 +24,7 @@ page_header($titles[$section], 'Changes apply immediately and are recorded in th
 $form = function (string $key, string $title, string $fields) {
     card_open($title, 'mt');
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="setting" value="' . e($key) . '">' . $fields
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Save') . '</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Save') . '>' . btn_text('Save') . '</button></div></form>';
     card_close();
 };
 if ($section === 'general') {
@@ -34,10 +34,10 @@ if ($section === 'general') {
         . field('support_email', 'Support email', old('support_email', $g['support_email'] ?? ''), 'email', 'required')
         . field('support_phone', 'Support phone', old('support_phone', $g['support_phone'] ?? ''), 'text', 'required')
         . '<div class="full">' . checkbox_field('maintenance_mode', 'Maintenance mode (informational banner)', !empty($g['maintenance_mode'])) . '</div>');
-    $form('delivery_fee', 'Delivery fees', field('B2C', 'Retail (B2C) delivery fee ₱', old('B2C', $fee['B2C'] ?? 0), 'number', 'step="0.01" min="0" required')
-        . field('B2B', 'Business (B2B) delivery fee ₱', old('B2B', $fee['B2B'] ?? 0), 'number', 'step="0.01" min="0" required'));
+    $form('delivery_fee', 'Delivery fees', money_field('B2C', 'Retail (B2C) delivery fee', old('B2C', $fee['B2C'] ?? 0), 'required')
+        . money_field('B2B', 'Business (B2B) delivery fee', old('B2B', $fee['B2B'] ?? 0), 'required'));
     $os = order_settings();
-    $form('orders', 'Order rules', field('free_delivery_threshold', 'Free B2C delivery from ₱ (0 = off)', old('free_delivery_threshold', $os['free_delivery_threshold']), 'number', 'step="0.01" min="0" required')
+    $form('orders', 'Order rules', money_field('free_delivery_threshold', 'Free B2C delivery from (0 = off)', old('free_delivery_threshold', $os['free_delivery_threshold']), 'required')
         . field('payment_window_hours', 'Hours to fix a rejected or missing payment before auto-cancel', old('payment_window_hours', $os['payment_window_hours']), 'number', 'min="1" max="168" required')
         . field('max_delivery_attempts', 'Failed deliveries before auto-cancel', old('max_delivery_attempts', $os['max_delivery_attempts']), 'number', 'min="1" max="10" required'));
 } elseif ($section === 'vat') {
@@ -58,7 +58,7 @@ if ($section === 'general') {
         . '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="email">'
         . field('new_email', 'New email address', old('new_email'), 'email', 'required autocomplete="email"')
         . field('email_password', 'Current password (to confirm it is you)', '', 'password', 'required autocomplete="current-password"')
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Change email') . '</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Change email') . '>' . btn_text('Change email') . '</button></div></form>';
     card_close();
     card_open('Change password');
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="password">'
@@ -66,7 +66,7 @@ if ($section === 'general') {
         . field('new_password', 'New password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
         . field('confirm_password', 'Confirm new password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
         . '<p class="full small muted">At least ' . $min . ' characters, with upper- and lower-case letters, a number and a symbol. It must differ from the current password.</p>'
-        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Change password') . '</button></div></form>';
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Change password') . '>' . btn_text('Change password') . '</button></div></form>';
     card_close();
     echo '</div>';
     $s = get_setting('security');

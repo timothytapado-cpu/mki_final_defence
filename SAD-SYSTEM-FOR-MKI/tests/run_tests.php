@@ -497,6 +497,21 @@ t('TC-40', 'Edit product record: renaming to an existing product name is refused
     return ($dup && $off === null && !$shown && $cat === 2) ?: var_export([$dup, $off, count($shown), $cat], true);
 });
 
+t('TC-41', 'Money typed with a peso sign and commas is read correctly ("₱12,500.50" = 12500.5; "1,200" pieces = 1200)', function () {
+    $_POST = ['amount' => '₱12,500.50', 'stock' => '1,200'];
+    $a = input_float('amount');
+    $b = input_int('stock');
+    $_POST = [];
+    return ($a === 12500.5 && $b === 1200) ?: var_export([$a, $b], true);
+});
+t('TC-42', 'Every action that changes data asks for confirmation; search, filter and add to cart do not', function () {
+    $ask = ['Verify and issue receipt', 'Void payment', 'Reject payment', 'Mark refunded', 'Confirm order', 'Dispatch', 'Mark delivered', 'Place order', 'Send payment', 'Remove', 'Unlock sign-in', 'Save', 'Create product', 'Approve and activate'];
+    $skip = ['Search', 'Apply filters', 'Add to cart', 'Update quantities'];
+    $missing = array_filter($ask, fn ($l) => confirm_message($l) === null);
+    $extra = array_filter($skip, fn ($l) => confirm_message($l) !== null);
+    return (!$missing && !$extra) ?: 'missing: ' . implode(', ', $missing) . ' / extra: ' . implode(', ', $extra);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

@@ -33,10 +33,81 @@ document.addEventListener('click', (e) => {
   document.querySelectorAll('details.menu[open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
 });
 
-// Ask before destructive one-click actions
+// Confirmation dialog for every action that changes data (the server puts data-confirm on the button or form).
+function askConfirm(message, label, tone) {
+  return new Promise((resolve) => {
+    let dlg = document.getElementById('confirm-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'confirm-dialog';
+      dlg.className = 'modal confirm-modal';
+      dlg.setAttribute('aria-labelledby', 'confirm-title');
+      dlg.innerHTML = '<div class="modal-head"><h3 id="confirm-title">Please confirm</h3></div>'
+        + '<div class="modal-body"><div class="confirm-row"><span class="confirm-icon" aria-hidden="true">!</span><p class="confirm-text"></p></div></div>'
+        + '<div class="modal-foot"><button type="button" class="btn btn-default" data-answer="no">Go back</button><button type="button" class="btn" data-answer="yes"></button></div>';
+      document.body.appendChild(dlg);
+    }
+    const yes = dlg.querySelector('[data-answer=yes]');
+    const no = dlg.querySelector('[data-answer=no]');
+    dlg.querySelector('.confirm-text').textContent = message;
+    dlg.querySelector('#confirm-title').textContent = label ? label + '?' : 'Please confirm';
+    yes.textContent = label ? 'Yes, ' + label.charAt(0).toLowerCase() + label.slice(1) : 'Yes, continue';
+    yes.className = 'btn btn-' + (tone || 'primary');
+    dlg.classList.toggle('confirm-danger', tone === 'danger');
+    const done = (answer) => { dlg.close(); yes.onclick = no.onclick = dlg.oncancel = null; resolve(answer); };
+    yes.onclick = () => done(true);
+    no.onclick = () => done(false);
+    dlg.oncancel = (ev) => { ev.preventDefault(); done(false); };
+    dlg.showModal();
+    (tone === 'danger' ? no : yes).focus();
+  });
+}
+
 document.addEventListener('submit', (e) => {
-  const msg = e.target.dataset.confirm;
-  if (msg && !window.confirm(msg)) e.preventDefault();
+  const form = e.target;
+  if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
+  const btn = e.submitter && e.submitter.form === form ? e.submitter : null;
+  let msg = (btn && btn.dataset.confirm) || form.dataset.confirm;
+  let label = (btn && btn.dataset.confirmLabel) || form.dataset.confirmLabel || '';
+  // Unticking "Active" on a product record asks a stronger question.
+  const un = form.dataset.confirmUncheck && form.querySelector(`[name="${form.dataset.confirmUncheck}"]`);
+  let tone = null;
+  if (un && un.defaultChecked && !un.checked) { msg = form.dataset.confirmUncheckMessage; label = 'Hide product'; tone = 'danger'; }
+  if (!msg) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const cls = (btn || form.querySelector('[type=submit]') || {}).className || '';
+  tone = tone || (/btn-(danger|ghost-danger)/.test(cls) ? 'danger' : /btn-success/.test(cls) ? 'success' : /btn-warning/.test(cls) ? 'warning' : 'primary');
+  askConfirm(msg, label, tone).then((ok) => {
+    if (!ok) return;
+    form.dataset.confirmed = '1';
+    if (form.requestSubmit) form.requestSubmit(btn || undefined); else form.submit();
+  });
+}, true);
+
+// Money and quantity boxes: thousands commas as you type, 2 decimals for money when you leave the box.
+function groupDigits(raw, decimals) {
+  let v = raw.replace(/[^0-9.]/g, '');
+  const dot = v.indexOf('.');
+  let int = dot >= 0 ? v.slice(0, dot) : v;
+  let frac = dot >= 0 ? v.slice(dot + 1).replace(/\./g, '').slice(0, decimals) : null;
+  int = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return frac === null || decimals === 0 ? int : int + '.' + frac;
+}
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.matches || !el.matches('[data-money],[data-number]')) return;
+  const before = el.value.slice(0, el.selectionStart).replace(/[^0-9.]/g, '').length;
+  el.value = groupDigits(el.value, el.hasAttribute('data-money') ? 2 : 3);
+  let pos = 0, seen = 0;
+  while (pos < el.value.length && seen < before) { if (/[0-9.]/.test(el.value[pos])) seen++; pos++; }
+  el.setSelectionRange(pos, pos);
+});
+document.addEventListener('focusout', (e) => {
+  const el = e.target;
+  if (!el.matches || !el.matches('[data-money]') || el.value === '') return;
+  const n = parseFloat(el.value.replace(/,/g, ''));
+  if (!isNaN(n)) el.value = n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 });
 
 // Show the reference field only for e-wallet / bank transfer at checkout
@@ -126,7 +197,7 @@ document.querySelectorAll('[data-stock-preview]').forEach((box) => {
   const qty = form.querySelector('[name=delta]');
   const update = () => {
     const out = form.querySelector('[name=direction]:checked')?.value === 'out';
-    const n = parseFloat(qty.value) || 0;
+    const n = parseFloat(qty.value.replace(/,/g, '')) || 0;
     const after = onHand + (out ? -n : n);
     qty.max = out ? onHand : '';
     box.textContent = n ? `On hand after saving: ${after.toLocaleString()} ${unit}` + (after < 0 ? ' (not allowed: below zero)' : '') : `On hand now: ${onHand.toLocaleString()} ${unit}`;
@@ -157,13 +228,4 @@ document.querySelectorAll('input[type=file][data-preview]').forEach((input) => {
     const f = input.files && input.files[0];
     if (img && f) { img.src = URL.createObjectURL(f); img.hidden = false; }
   });
-});
-
-// Ask before a save that hides a product from the catalogs (the "Active" box was ticked and is now unticked).
-document.addEventListener('submit', (e) => {
-  const form = e.target;
-  const name = form.dataset.confirmUncheck;
-  if (!name) return;
-  const cb = form.querySelector(`[name="${name}"]`);
-  if (cb && cb.defaultChecked && !cb.checked && !window.confirm(form.dataset.confirmUncheckMessage || 'Are you sure?')) e.preventDefault();
 });

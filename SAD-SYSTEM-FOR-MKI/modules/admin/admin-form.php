@@ -32,6 +32,6 @@ echo '<form method="post" class="form-grid">' . csrf_field()
     . ($u ? field('email_ro', 'Email', $u['email'], 'email', 'disabled') : field('email', 'Email', old('email'), 'email', 'required'))
     . select_field('role', 'Department role', $roleOptions, old('role', $u['role'] ?? ROLE_PURCHASING))
     . field('password', $u ? 'Reset password (leave blank to keep)' : 'Temporary password', '', 'password', ($u ? '' : 'required ') . 'minlength="8" autocomplete="new-password"')
-    . '<div class="full form-actions">' . button_link(app_url('modules/admin/admins.php'), 'Cancel') . '<button class="btn btn-primary" type="submit">' . btn_text('Save') . '</button></div></form>';
+    . '<div class="full form-actions">' . button_link(app_url('modules/admin/admins.php'), 'Cancel') . '<button class="btn btn-primary" type="submit"' . confirm_attr('Save') . '>' . btn_text('Save') . '</button></div></form>';
 card_close();
 layout_workspace_end();
