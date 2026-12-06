@@ -523,12 +523,11 @@ t('TC-43', 'Registration needs the password typed twice: a missing or different 
     return ($missing && $diff && $ok === null) ?: var_export([$missing, $diff, $ok], true);
 });
 
-t('TC-44', 'No reference typed but a receipt screenshot attached: the system creates an AUTO- reference; with neither, it is refused', function () {
-    $auto = null;
-    $e1 = attempt(function () use (&$auto) { $auto = payment_reference('', 'uploads/proof-test.png', 'missing'); });
-    $e2 = attempt(fn () => payment_reference('', null, 'missing'));
+t('TC-44', 'GCash / Maya / bank transfer need the real reference: a screenshot alone or an AUTO- reference is refused', function () {
+    $shot = attempt(fn () => payment_reference('', 'uploads/proof-test.png', 'missing'));
+    $auto = attempt(fn () => payment_reference('AUTO-261207-ACD2A1', 'uploads/proof-test.png', 'missing'));
     $typed = payment_reference(' GC-123 ', null, 'missing');
-    return ($e1 === null && is_auto_reference($auto) && preg_match('/^AUTO-\d{6}-[0-9A-F]{6}$/', $auto) && $e2 === 'missing' && $typed === 'GC-123') ?: var_export([$e1, $auto, $e2, $typed], true);
+    return ($shot === 'missing' && $auto !== null && $typed === 'GC-123') ?: var_export([$shot, $auto, $typed], true);
 });
 t('TC-45', 'Order receipts are grouped by channel (B2C, then B2B) and by receipt type (official, not yet paid, cancelled)', function () {
     $rows = [
@@ -540,6 +539,22 @@ t('TC-45', 'Order receipts are grouped by channel (B2C, then B2B) and by receipt
     $ok = count($g) === 2 && $g[0]['channel'] === 'B2C' && $g[0]['rows'][0]['order_id'] === 3 && $g[0]['rows'][1]['order_id'] === 2 && $g[1]['channel'] === 'B2B'
         && array_keys($g[0]['kinds']) === ['official', 'cancelled'];
     return $ok ?: json_encode($g);
+});
+
+t('TC-46', 'Notifications: delete one, delete read, delete all; nobody can delete another user\'s notification', function () {
+    $me = login_as('customer@demo.mki.ph');
+    $other = (int) scalar("SELECT user_id FROM users WHERE email = 'partner@demo.mki.ph'");
+    notify((int) $me['id'], 'A', 'a'); notify((int) $me['id'], 'B', 'b'); notify((int) $me['id'], 'C', 'c'); notify($other, 'X', 'x');
+    $mine = (int) scalar("SELECT notification_id FROM notifications WHERE user_id = ? AND title = 'A'", [$me['id']]);
+    $theirs = (int) scalar("SELECT notification_id FROM notifications WHERE user_id = ? AND title = 'X'", [$other]);
+    $one = delete_notification((int) $me['id'], $mine);
+    $notMine = delete_notification((int) $me['id'], $theirs);
+    exec_sql("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND title = 'B'", [$me['id']]);
+    $read = delete_notifications((int) $me['id'], 'read');
+    $all = delete_notifications((int) $me['id'], 'all');
+    $left = (int) scalar('SELECT COUNT(*) FROM notifications WHERE user_id = ?', [$me['id']]);
+    $theirsLeft = (int) scalar('SELECT COUNT(*) FROM notifications WHERE notification_id = ?', [$theirs]);
+    return ($one && !$notMine && $read === 1 && $all >= 1 && $left === 0 && $theirsLeft === 1) ?: var_export([$one, $notMine, $read, $all, $left, $theirsLeft], true);
 });
 
 // ---------- Report ----------

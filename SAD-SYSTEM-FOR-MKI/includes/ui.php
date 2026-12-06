@@ -317,13 +317,13 @@ function qty_stepper(string $name, $value, $min = 0, string $attrs = '', string 
         . '<button type="button" class="qty-btn" data-step="1" aria-label="Increase ' . e(strtolower($label)) . '"' . $off . '>' . icon('plus', 16) . '</button></span>';
 }
 
-/** A payment reference for display; system-made ones (from a receipt screenshot) are marked so Finance checks the attached proof. */
+/** A payment reference for display (— when there is none). */
 function reference_html(?string $ref): string
 {
     if ($ref === null || $ref === '') {
         return '—';
     }
-    return e($ref) . (strncmp($ref, 'AUTO-', 5) === 0 ? ' ' . badge('Auto · from screenshot', 'slate') : '');
+    return e($ref);
 }
 
 function confirm_message(string $label): ?string

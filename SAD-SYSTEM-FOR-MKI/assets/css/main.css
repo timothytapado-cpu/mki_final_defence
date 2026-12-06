@@ -508,3 +508,4 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
   .print-group { page-break-after: always; break-after: page; border: 0; margin: 0; padding-top: 40vh; text-align: center; }
   .print-group h2 { font-size: 28px; }
 }
+.notif-side { display: inline-flex; align-items: center; gap: 10px; flex: none; }

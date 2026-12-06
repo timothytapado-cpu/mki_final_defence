@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 47 of 47 passed** (last run after the B2B / B2C revisions: previous orders, auto reference, categorized receipts, pagination, quantity steppers).
+**Result: 48 of 48 passed** (last run after notifications delete and reference-only payments).
 
 ## How to run the tests yourself
 
@@ -64,8 +64,9 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-41 | Money and quantity boxes | Read typed values with peso sign and commas | "₱12,500.50", "1,200" | 12500.50 and 1200 | As expected | Pass |
 | TC-42 | Confirmation dialog | Check which buttons ask before acting | Verify, Void, Reject, Dispatch, Place order, Save, … / Search, Filter, Add to cart | All data-changing actions ask; search, filter and add to cart do not | As expected | Pass |
 | TC-43 | Registration | Register with no confirmation, a different confirmation, then the same password | Password1 / Password2 / Password1 | First two refused; third creates the account | As expected | Pass |
-| TC-44 | Payment reference | Leave the reference empty and attach a receipt screenshot; then leave both empty | Screenshot PNG | AUTO-YYMMDD-XXXXXX reference created; with neither, refused | As expected | Pass |
+| TC-44 | Payment reference | Leave the GCash / Maya / bank reference empty with only a screenshot; type an AUTO- reference; type GC-123 | Screenshot PNG | First two refused; the real reference is accepted | As expected | Pass |
 | TC-45 | Order Receipts | Group B2B unpaid, B2C cancelled, B2C paid orders | 3 orders | B2C group first (paid, then cancelled), then B2B | As expected | Pass |
+| TC-46 | Notifications | Delete one, delete read, delete all; try to delete another user's | 3 own + 1 other | Own ones deleted; the other user's stays | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -85,7 +86,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "47 of 47 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "48 of 48 passed").
 
 ## Manual checks in the browser
 
@@ -115,10 +116,11 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-22 | Create account / Register your business / Change password | Type different passwords in Password and Confirm password | "✗ The passwords do not match" under the box and the form will not submit; same passwords show "✓ Passwords match" | Pass |
 | M-23 | B2B > Previous Orders (home) | Sign in as partner@demo.mki.ph | Only the list of past purchase orders with Order again; overdue warning when a balance is overdue | Pass |
 | M-24 | B2C Shop / B2B Bulk Catalog | Open the product list | Every card has the same square photo box, names on two lines, buttons lined up at the bottom | Pass |
-| M-25 | Checkout (GCash) | Leave the reference empty, attach a screenshot, Place order | Order placed; Finance sees "AUTO-… · Auto · from screenshot" as the reference | Pass |
+| M-25 | Checkout (GCash) | Leave the reference empty, attach only a screenshot, Place order | The browser asks for the reference; the server also refuses it; with the reference typed the order is placed | Pass |
 | M-26 | Finance / Purchasing / Super Admin > Order Receipts | Open the page, then Print all | Receipts in "B2C retail receipts" and "B2B business receipts" groups with type (Official / Not yet paid / Cancelled); printed with a cover page per group; items on each receipt under category headings | Pass |
 | M-27 | Any long list (inventory, orders, payments) | Open a list with more than 10 rows | "Showing 1–10 of N" with page numbers and previous / next arrows | Pass |
 | M-28 | Product cards, cart, Quick Order | Click − and + | Quantity goes down / up, never below the minimum | Pass |
+| M-29 | B2C / B2B > Notifications | Click the trash icon on one, then Delete read, then Delete all | Each asks for confirmation first, then the notifications are removed | Pass |
 
 ## Raw output of the last run
 
@@ -168,8 +170,9 @@ TC-40  PASS Edit product record: renaming to an existing product name is refused
 TC-41  PASS Money typed with a peso sign and commas is read correctly ("₱12,500.50" = 12500.5; "1,200" pieces = 1200)
 TC-42  PASS Every action that changes data asks for confirmation; search, filter and add to cart do not
 TC-43  PASS Registration needs the password typed twice: a missing or different confirmation is refused
-TC-44  PASS No reference typed but a receipt screenshot attached: the system creates an AUTO- reference; with neither, it is refused
+TC-44  PASS GCash / Maya / bank transfer need the real reference: a screenshot alone or an AUTO- reference is refused
 TC-45  PASS Order receipts are grouped by channel (B2C, then B2B) and by receipt type (official, not yet paid, cancelled)
+TC-46  PASS Notifications: delete one, delete read, delete all; nobody can delete another user's notification
 
-47 of 47 passed (database: metro_kitchen_test, 2026-12-07 01:13)
+48 of 48 passed (database: metro_kitchen_test, 2026-12-07 01:19)
 ```
