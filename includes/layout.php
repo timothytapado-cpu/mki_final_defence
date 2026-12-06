@@ -6,7 +6,7 @@ const PORTALS = [
         'badge' => 'Business partner',
         'footer' => 'Wholesale channel<br>Approved business accounts only.',
         'nav' => [
-            ['index.php', 'Dashboard', 'chart'], ['products.php', 'Bulk Catalog', 'box'], ['quick-order.php', 'Quick Order', 'bolt'],
+            ['index.php', 'Previous Orders', 'refresh'], ['products.php', 'Bulk Catalog', 'box'], ['quick-order.php', 'Quick Order', 'bolt'],
             ['cart.php', 'Cart', 'cart'], ['orders.php', 'Purchase Orders', 'doc'], ['orders.php?scope=history', 'Order History', 'log'],
             ['balances.php', 'Outstanding Balances', 'cash'], ['payments.php', 'Payment History', 'doc'], ['documents.php', 'Account & Documents', 'shield'],
             ['profile.php', 'Business Profile', 'users'], ['notifications.php', 'Notifications', 'bell'],

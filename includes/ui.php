@@ -123,11 +123,21 @@ function notice(string $html, string $tone = 'blue'): void
 /**
  * Data table. $cols = ['Header' => fn($row) => html]. Optional $rowHref = fn($row) => url makes rows clickable.
  */
-function data_table(array $rows, array $cols, ?callable $rowHref = null, string $empty = 'Nothing to show yet.'): void
+function data_table(array $rows, array $cols, ?callable $rowHref = null, string $empty = 'Nothing to show yet.', int $perPage = 10): void
 {
     if (!$rows) {
         echo '<p class="empty">' . e($empty) . '</p>';
         return;
+    }
+    // Long lists are split into pages of $perPage rows (0 = no paging). Each table on a page gets its own ?pg / ?pg2 … parameter.
+    static $tableNo = 0;
+    $tableNo++;
+    $param = $tableNo === 1 ? 'pg' : 'pg' . $tableNo;
+    $total = count($rows);
+    $page = 1;
+    if ($perPage > 0 && $total > $perPage) {
+        $page = max(1, min((int) ceil($total / $perPage), (int) ($_GET[$param] ?? 1)));
+        $rows = array_slice(array_values($rows), ($page - 1) * $perPage, $perPage);
     }
     echo '<div class="table-wrap"><table class="table"><thead><tr>';
     foreach (array_keys($cols) as $h) {
@@ -149,6 +159,9 @@ function data_table(array $rows, array $cols, ?callable $rowHref = null, string 
         echo '</tr>';
     }
     echo '</tbody></table></div>';
+    if ($perPage > 0 && $total > $perPage) {
+        pagination($total, $page, $perPage, $param);
+    }
 }
 
 /** Definition list: [[label, html], ...] */
@@ -295,6 +308,24 @@ function number_field(string $name, string $label, $value = '', string $attrs = 
  * The question asked before a button that changes data is carried out (shown in the system's own confirmation dialog).
  * Returns null for harmless actions (search, filter, add to cart, close, print).
  */
+/** Quantity box with − on the left and + on the right. $attrs go on the <input> (e.g. form="cart-form", disabled). */
+function qty_stepper(string $name, $value, $min = 0, string $attrs = '', string $label = 'Quantity'): string
+{
+    $off = strpos($attrs, 'disabled') !== false ? ' disabled' : '';
+    return '<span class="qty-stepper"><button type="button" class="qty-btn" data-step="-1" aria-label="Decrease ' . e(strtolower($label)) . '"' . $off . '>' . icon('minus', 16) . '</button>'
+        . '<input class="qty-input" type="number" name="' . e($name) . '" min="' . e((string) (0 + $min)) . '" step="1" value="' . e((string) $value) . '" aria-label="' . e($label) . '" inputmode="numeric" ' . $attrs . '>'
+        . '<button type="button" class="qty-btn" data-step="1" aria-label="Increase ' . e(strtolower($label)) . '"' . $off . '>' . icon('plus', 16) . '</button></span>';
+}
+
+/** A payment reference for display; system-made ones (from a receipt screenshot) are marked so Finance checks the attached proof. */
+function reference_html(?string $ref): string
+{
+    if ($ref === null || $ref === '') {
+        return '—';
+    }
+    return e($ref) . (strncmp($ref, 'AUTO-', 5) === 0 ? ' ' . badge('Auto · from screenshot', 'slate') : '');
+}
+
 function confirm_message(string $label): ?string
 {
     $l = strtolower(trim($label));
@@ -380,17 +411,26 @@ function modal_button(string $id, string $label, string $variant = 'default'): s
     return '<button type="button" class="btn btn-' . e($variant) . '" data-open="' . e($id) . '">' . btn_text($label) . '</button>';
 }
 
-function pagination(int $total, int $page, int $pageSize): void
+function pagination(int $total, int $page, int $pageSize, string $param = 'page'): void
 {
     $pages = (int) ceil($total / max(1, $pageSize));
     if ($pages <= 1) {
         return;
     }
-    echo '<nav class="pagination">';
+    $url = fn (int $i) => '?' . e(http_build_query(array_merge($_GET, [$param => $i])));
+    $from = ($page - 1) * $pageSize + 1;
+    $to = min($total, $page * $pageSize);
+    echo '<nav class="pagination no-print" aria-label="Pages"><span class="page-info">Showing ' . num($from) . '–' . num($to) . ' of ' . num($total) . '</span>';
+    echo $page > 1 ? '<a href="' . $url($page - 1) . '" aria-label="Previous page">' . icon('arrow-left', 14) . '</a>' : '<span class="disabled" aria-hidden="true">' . icon('arrow-left', 14) . '</span>';
     for ($i = 1; $i <= $pages; $i++) {
-        $q = array_merge($_GET, ['page' => $i]);
-        echo '<a class="' . ($i === $page ? 'active' : '') . '" href="?' . e(http_build_query($q)) . '">' . $i . '</a>';
+        // Show the first, last and nearby pages; collapse the rest into "…".
+        if ($i === 1 || $i === $pages || abs($i - $page) <= 2) {
+            echo '<a class="' . ($i === $page ? 'active' : '') . '" href="' . $url($i) . '"' . ($i === $page ? ' aria-current="page"' : '') . '>' . $i . '</a>';
+        } elseif (abs($i - $page) === 3) {
+            echo '<span class="gap">…</span>';
+        }
     }
+    echo $page < $pages ? '<a href="' . $url($page + 1) . '" aria-label="Next page">' . icon('arrow-right', 14) . '</a>' : '<span class="disabled" aria-hidden="true">' . icon('arrow-right', 14) . '</span>';
     echo '</nav>';
 }
 
@@ -431,8 +471,10 @@ function product_card(array $p, string $href, string $channel, string $addForm =
     if (!empty($p['expiration_date'])) {
         $days = days_to_expiry($p['expiration_date']);
         echo '<p class="small ' . ($days !== null && $days <= 60 ? 'text-warn' : 'muted') . '">Best before ' . e(fmt_date($p['expiration_date'])) . '</p>';
+    } else {
+        echo '<p class="small muted">No expiry date</p>'; // keeps every card the same height
     }
-    echo $addForm . '</div></div>';
+    echo '<div class="product-actions">' . $addForm . '</div></div></div>';
 }
 
 function empty_state(string $title, string $text, string $actions = ''): void

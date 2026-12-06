@@ -523,6 +523,25 @@ t('TC-43', 'Registration needs the password typed twice: a missing or different 
     return ($missing && $diff && $ok === null) ?: var_export([$missing, $diff, $ok], true);
 });
 
+t('TC-44', 'No reference typed but a receipt screenshot attached: the system creates an AUTO- reference; with neither, it is refused', function () {
+    $auto = null;
+    $e1 = attempt(function () use (&$auto) { $auto = payment_reference('', 'uploads/proof-test.png', 'missing'); });
+    $e2 = attempt(fn () => payment_reference('', null, 'missing'));
+    $typed = payment_reference(' GC-123 ', null, 'missing');
+    return ($e1 === null && is_auto_reference($auto) && preg_match('/^AUTO-\d{6}-[0-9A-F]{6}$/', $auto) && $e2 === 'missing' && $typed === 'GC-123') ?: var_export([$e1, $auto, $e2, $typed], true);
+});
+t('TC-45', 'Order receipts are grouped by channel (B2C, then B2B) and by receipt type (official, not yet paid, cancelled)', function () {
+    $rows = [
+        ['order_id' => 1, 'channel' => 'B2B', 'status' => 'delivered', 'payment_status' => 'awaiting', 'submitted_at' => '2026-12-01'],
+        ['order_id' => 2, 'channel' => 'B2C', 'status' => 'cancelled', 'payment_status' => 'voided', 'submitted_at' => '2026-12-02'],
+        ['order_id' => 3, 'channel' => 'B2C', 'status' => 'completed', 'payment_status' => 'verified', 'submitted_at' => '2026-12-01'],
+    ];
+    $g = receipt_groups($rows);
+    $ok = count($g) === 2 && $g[0]['channel'] === 'B2C' && $g[0]['rows'][0]['order_id'] === 3 && $g[0]['rows'][1]['order_id'] === 2 && $g[1]['channel'] === 'B2B'
+        && array_keys($g[0]['kinds']) === ['official', 'cancelled'];
+    return $ok ?: json_encode($g);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

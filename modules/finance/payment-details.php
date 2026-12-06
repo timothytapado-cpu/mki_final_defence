@@ -60,7 +60,7 @@ if ($gt && $gt['provider_status'] === 'succeeded' && $p['status'] === 'pending')
 echo '<div class="two-col"><div class="stack">';
 card_open('Payment');
 detail_list([['Amount due', '<span class="strong">' . money($p['amount']) . '</span>'], ['Order', '<a class="link" href="' . e(app_url('modules/finance/order-details.php', ['id' => $p['order_id']])) . '">' . e($p['order_number']) . '</a> ' . order_badge($p['order_status'])],
-    ['Customer', e($p['billing_name'])], ['Method', e($p['method_name'])], ['Reference', e($p['external_reference'])], ['Policy', e(label_for($p['payment_policy']))],
+    ['Customer', e($p['billing_name'])], ['Method', e($p['method_name'])], ['Reference', reference_html($p['external_reference'])], ['Policy', e(label_for($p['payment_policy']))],
     ['Due on', e(fmt_date($p['credit_due_on']))], ['Submitted', e(fmt_datetime($p['created_at']))], ['Verified', e(fmt_datetime($p['confirmed_at']))],
     ['Receipt', $p['receipt_number'] ? e($p['receipt_number']) . ' ' . badge(ucfirst((string) $p['receipt_status']), $p['receipt_status'] === 'issued' ? 'green' : 'slate') : null],
     ['Proof of payment', $p['has_proof'] ? '<a class="link" target="_blank" href="' . e(app_url('modules/finance/proof.php', ['id' => $p['payment_id']])) . '">Open proof</a>' : '<span class="muted">None uploaded</span>']]);
@@ -70,7 +70,7 @@ data_table($d['items'], [
     'Item' => fn ($i) => e($i['item_name_snapshot']),
     'Qty' => fn ($i) => qty($i['quantity']) . ' ' . e($i['unit_snapshot']),
     'Price' => fn ($i) => money($i['unit_price']),
-]);
+], null, 'Nothing to show yet.', 0);
 card_close();
 if ($d['refunds']) {
     card_open('Refunds');

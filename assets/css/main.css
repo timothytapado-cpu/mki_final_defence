@@ -466,3 +466,45 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
 .pw-match { font-size: 12px; min-height: 0; }
 .pw-match.good { color: #15803d; }
 .pw-match.bad { color: var(--brand); }
+
+/* Pagination: "Showing 11–20 of 53", previous / next arrows */
+.pagination { align-items: center; margin-top: 14px; }
+.pagination .page-info { font-size: 12px; color: var(--muted); margin-right: auto; }
+.pagination span.disabled, .pagination span.gap { min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 13px; }
+.pagination span.gap { color: var(--muted); }
+
+/* Product cards: same photo box and same height on every card (B2C and B2B) */
+.products { align-items: stretch; }
+.product-img { aspect-ratio: 1 / 1; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.product-img img { width: 100%; height: 100%; object-fit: contain; padding: 12px; }
+.product-body { display: flex; flex-direction: column; gap: 3px; }
+.product-cat { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; min-height: calc(1.35em * 2); }
+.product-unit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-actions { margin-top: auto; padding-top: 8px; }
+.product-actions form, .product-actions > .btn { margin-top: 0 !important; width: 100%; }
+.chip { gap: 6px; }
+
+/* Quantity stepper: [ − ] [ 2 ] [ + ] */
+.qty-stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; height: 36px; flex: none; }
+.qty-stepper .qty-input { width: 52px; height: 100%; border: 0; border-radius: 0; text-align: center; padding: 0 4px; -moz-appearance: textfield; }
+.qty-stepper .qty-input::-webkit-outer-spin-button, .qty-stepper .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.qty-stepper .qty-input:focus { outline: 2px solid #fecdd3; outline-offset: -2px; }
+.qty-btn { width: 34px; border: 0; background: #f8fafc; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.qty-btn:first-child { border-right: 1px solid var(--line); }
+.qty-btn:last-child { border-left: 1px solid var(--line); }
+.qty-btn:hover:not(:disabled) { background: #fee2e2; color: var(--brand); }
+.qty-btn:disabled { color: #cbd5e1; cursor: not-allowed; }
+.product-actions form { flex-wrap: nowrap; }
+.product-actions form .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; }
+
+/* Receipts grouped by product category; receipt lists and prints grouped by channel and receipt type */
+.receipt-items .cat-row td, .or-items .or-cat td { background: #f8fafc; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #334155; }
+.receipt-items .cat-row td:last-child, .or-items .or-cat td.or-amount { text-align: right; }
+.print-group { margin-top: 24px; padding: 16px 20px; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; background: #fff; }
+.print-group h2 { font-size: 18px; }
+.print-cat { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+@media print {
+  .print-group { page-break-after: always; break-after: page; border: 0; margin: 0; padding-top: 40vh; text-align: center; }
+  .print-group h2 { font-size: 28px; }
+}
