@@ -88,7 +88,9 @@ def use_case() -> None:
             if rev:
                 L.append(f'  uc_{b} -> uc_{a} [style=dashed, dir=back, arrowtail=vee, label="{lab}", fontsize=9, fontname="{FONT}"];')
             else:
-                L.append(f'  uc_{a} -> uc_{b} [style=dashed, arrowhead=vee, label="{lab}", fontsize=9, fontname="{FONT}"];')
+                # rev None: keep both use cases in the same column
+                extra = ", constraint=false" if rev is None else ""
+                L.append(f'  uc_{a} -> uc_{b} [style=dashed, arrowhead=vee, label="{lab}", fontsize=9, fontname="{FONT}"{extra}];')
         L.append("}")
         (SRC / f"{fname}.dot").write_text("\n".join(L) + "\n", encoding="utf-8")
 
@@ -104,7 +106,7 @@ def use_case() -> None:
     t = p.read_text()
     t = t.replace('  }\n', f'    uc_credit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="{uc["credit"]}"];\n    uc_pay [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="{uc["pay"]}"];\n  }}\n', 1)
     p.write_text(t)
-    diagram("08-use-case-staff", "MKI Platform: staff use cases", right, links_right, [("revcan", "cancel", "«include»", False)])
+    diagram("08-use-case-staff", "MKI Platform: staff use cases", right, links_right, [("revcan", "cancel", "«include»", None)])
 
 
 def state_header(name: str) -> list[str]:
