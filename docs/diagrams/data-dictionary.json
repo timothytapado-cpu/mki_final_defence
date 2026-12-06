@@ -2216,7 +2216,7 @@
     "null": "Yes",
     "key": "",
     "default": "",
-    "description": "Reference number from GCash, Maya or the bank (AUTO-YYMMDD-XXXXXX when only a receipt screenshot is attached); cannot be reused on another non-voided payment.",
+    "description": "Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment.",
     "revision": false
    },
    {

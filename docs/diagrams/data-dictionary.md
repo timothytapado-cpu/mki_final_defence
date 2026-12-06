@@ -458,7 +458,7 @@ Payment records of an order; a rejected or voided payment is kept and a new one 
 | method_id | BIGINT | No | FK |  | References payment_methods.method_id. |
 | payment_number | VARCHAR(40) | No | UQ |  | Human-readable unique number. |
 | amount | DECIMAL(15,2) | No |  |  | Amount in pesos. Rule: amount >= 0. |
-| external_reference | VARCHAR(200) | Yes |  |  | Reference number from GCash, Maya or the bank (AUTO-YYMMDD-XXXXXX when only a receipt screenshot is attached); cannot be reused on another non-voided payment. |
+| external_reference | VARCHAR(200) | Yes |  |  | Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment. |
 | proof_object_key | VARCHAR(255) | Yes |  |  | Stored file name of the uploaded proof of payment. |
 | status | VARCHAR(24) | No |  | pending | awaiting (collect on/after delivery), pending (to verify), verified, rejected or voided. |
 | processed_externally_at | DATETIME | Yes |  |  | When the record was processed externally. |
