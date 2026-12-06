@@ -287,6 +287,59 @@ function assert_reference_unused(string $reference, ?int $orderId): void
     }
 }
 
+/** Ways a business partner can settle an outstanding balance from the portal. */
+const B2B_BALANCE_METHODS = ['BANK_TRANSFER' => 'Bank transfer / InstaPay', 'CHEQUE_AFTER_DELIVERY' => 'Cheque'];
+
+/**
+ * B2B partner pays an outstanding balance: sends the bank-transfer reference (or cheque number) and proof.
+ * The payment goes to Finance as "pending"; the balance and any overdue block clear once Finance verifies it.
+ */
+function pay_balance(array $user, int $orderId, string $methodCode, string $reference, ?string $proofKey): string
+{
+    $o = lock_order($orderId);
+    if (!$o || (int) $o['user_id'] !== (int) $user['id'] || $o['channel'] !== 'B2B') {
+        fail('Order not found.');
+    }
+    if ($o['status'] === 'cancelled') {
+        fail('This order was cancelled.');
+    }
+    $pay = one('SELECT * FROM payments WHERE order_id = ? ORDER BY payment_id DESC LIMIT 1 FOR UPDATE', [$orderId]);
+    if (!$pay || $pay['status'] === 'verified') {
+        fail('This order is already paid.');
+    }
+    if ($pay['status'] === 'pending') {
+        fail('A payment for this order is already waiting for Finance to verify it.');
+    }
+    if (!isset(B2B_BALANCE_METHODS[$methodCode])) {
+        fail('Choose bank transfer or cheque.');
+    }
+    $method = one("SELECT method_id, code, name FROM payment_methods WHERE code = ? AND is_active = 1 AND channel IN ('B2B','BOTH')", [$methodCode]);
+    if (!$method) {
+        fail('That payment method is not available.');
+    }
+    if (mb_strlen($reference) < 3 || mb_strlen($reference) > 100) {
+        fail($methodCode === 'CHEQUE_AFTER_DELIVERY' ? 'Enter the cheque number.' : 'Enter the bank transfer reference number.');
+    }
+    assert_reference_unused($reference, $orderId);
+    if ($pay['status'] === 'awaiting') {
+        exec_sql("UPDATE payments SET method_id = ?, external_reference = ?, proof_object_key = ?, status = 'pending', updated_at = NOW() WHERE payment_id = ?",
+            [$method['method_id'], $reference, $proofKey, $pay['payment_id']]);
+        $paymentId = (int) $pay['payment_id'];
+        $number = $pay['payment_number'];
+        insert_payment_history($paymentId, 'awaiting', 'pending', "Partner paid by {$method['name']}", $user['id']);
+    } else { // rejected: keep it as history and open a new payment
+        $number = next_number('payments', 'payment_number', 'TXN');
+        exec_sql("INSERT INTO payments (order_id, method_id, payment_number, amount, external_reference, proof_object_key, status, recorded_by)
+                  VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)", [$orderId, $method['method_id'], $number, $pay['amount'], $reference, $proofKey, $user['id']]);
+        $paymentId = last_id();
+        insert_payment_history($paymentId, null, 'pending', "Partner paid by {$method['name']} after {$pay['payment_number']} was rejected", $user['id']);
+    }
+    open_gateway_transaction($paymentId, $method['code'], $number, $reference);
+    audit('payment.balance_submitted', 'payments', $number, ['order' => $o['order_number'], 'method' => $method['code']]);
+    notify((int) $user['id'], "Payment for {$o['order_number']} received", 'Finance will verify it. Your balance clears once it is verified.', "order:{$orderId}");
+    return $number;
+}
+
 /** Customer sends a new reference (and proof) after Finance rejected the payment. */
 function resubmit_payment(array $user, int $orderId, string $reference, ?string $proofKey): void
 {

@@ -3,10 +3,16 @@
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 
 $user = shop_user('B2B');
+handle_post(function () use ($user) {
+    $proof = save_upload($_FILES['proof'] ?? null, UPLOAD_TYPES_DOCS, 'uploads', 'proof-');
+    $n = pay_balance($user, input_int('order_id'), (string) input('method_code'), trim((string) input('external_reference')), $proof[0] ?? null);
+    return "Payment {$n} sent to Finance. The balance clears once Finance verifies it (usually within one business day).";
+});
 $bal = balances($user['id']);
 $term = own_business_account($user)['term'];
 layout_workspace_start('Outstanding Balances', 'b2b');
 page_header('Outstanding Balances', 'Orders that still have to be paid or verified by Finance.');
+notice('<b>How to pay:</b> transfer the amount to MKI\'s bank account (printed on your delivery receipt and invoice) or prepare a cheque payable to Metro Kitchen Innovations Inc. Then click <b>Pay</b> on the order and enter the reference or cheque number with a photo of the slip. Finance verifies it and the balance clears.', 'blue');
 $credit = b2b_credit_status($user['id']);
 grid_open(4);
 metric('Outstanding', money($bal['outstanding']), count($bal['rows']) . ' order(s)', $bal['outstanding'] > 0 ? 'brand' : 'default');
@@ -24,6 +30,22 @@ data_table($bal['rows'], [
     'Amount' => fn ($o) => money($o['total']),
     'Payment' => fn ($o) => payment_badge($o['payment_status']),
     'Order' => fn ($o) => order_badge($o['status']),
+    '' => fn ($o) => in_array($o['payment_status'], ['awaiting', 'rejected'], true)
+        ? modal_button('pay-' . (int) $o['order_id'], 'Pay', 'success')
+        : '<span class="small muted">Waiting for Finance</span>',
 ], fn ($o) => app_url('modules/b2b/order-details.php', ['id' => $o['order_id']]), 'Nothing outstanding. Thank you!');
 card_close();
+foreach ($bal['rows'] as $o) {
+    if (!in_array($o['payment_status'], ['awaiting', 'rejected'], true)) {
+        continue;
+    }
+    modal_open('pay-' . (int) $o['order_id'], 'Pay ' . $o['order_number'] . ' · ' . money($o['total']));
+    echo '<input type="hidden" name="order_id" value="' . (int) $o['order_id'] . '">'
+        . ($o['payment_status'] === 'rejected' ? '<p class="small text-brand">Your last payment for this order was rejected by Finance. Send the correct details.</p>' : '')
+        . select_field('method_code', 'Payment method', B2B_BALANCE_METHODS, 'BANK_TRANSFER', 'required')
+        . field('external_reference', 'Bank reference or cheque number', '', 'text', 'required minlength="3" maxlength="100"')
+        . '<label class="field"><span>Proof of payment: deposit slip, transfer screenshot or cheque photo (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+        . '<p class="small muted">Amount due: <b>' . money($o['total']) . '</b>. Finance checks the amount against the bank or the cheque before the balance clears.</p>';
+    modal_close('Send payment', 'success');
+}
 layout_workspace_end();

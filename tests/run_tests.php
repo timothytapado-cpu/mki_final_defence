@@ -288,6 +288,36 @@ t('TC-22b', 'Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overd
     }
     return $c['limit'] === 50000.0 && $c['overdue_count'] === 1 && $e !== null && strpos($e, 'overdue') !== false ? true : json_encode($c) . ' / ' . var_export($e, true);
 });
+t('TC-32', 'Partner pays the overdue balance by bank transfer: payment goes to Finance as Pending, order still blocked until verified', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    $id = (int) scalar("SELECT order_id FROM sales_orders WHERE order_number = 'PO-2026-0001'");
+    $e = attempt(fn () => pay_balance($u, $id, 'BANK_TRANSFER', 'BDO-778899', null));
+    $again = attempt(fn () => pay_balance($u, $id, 'BANK_TRANSFER', 'BDO-778800', null));
+    $blocked = null;
+    try {
+        place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $blocked = $ex->getMessage();
+    }
+    return ($e === null && order_row($id)['payment_status'] === 'pending' && $again !== null && $blocked !== null)
+        ?: "pay: {$e}; status " . order_row($id)['payment_status'] . '; second pay: ' . var_export($again, true) . '; blocked: ' . var_export($blocked, true);
+});
+t('TC-33', 'Finance verifies the balance payment: order Completed, overdue cleared, partner can order again', function () use ($b2b, $b2bOffer) {
+    $id = (int) scalar("SELECT order_id FROM sales_orders WHERE order_number = 'PO-2026-0001'");
+    login_as('finance@mki.ph');
+    $pid = (int) scalar('SELECT MAX(payment_id) FROM payments WHERE order_id = ?', [$id]);
+    $e = attempt(fn () => verify_payment($pid, (float) scalar('SELECT amount FROM payments WHERE payment_id = ?', [$pid]), 'BDO-778899', 'Seen in BDO statement'));
+    $u = login_as($b2b);
+    $c = b2b_credit_status($u['id']);
+    $r = null;
+    try {
+        $r = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $r = $ex->getMessage();
+    }
+    return ($e === null && order_row($id)['status'] === 'completed' && $c['overdue_count'] === 0 && is_array($r))
+        ?: "verify: {$e}; status " . order_row($id)['status'] . '; ' . json_encode($c) . '; order: ' . var_export($r, true);
+});
 t('TC-23', 'B2B order within the credit limit is accepted', function () use ($b2b, $b2bOffer) {
     $u = login_as($b2b);
     exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ?', [$u['id']]); // settle the overdue state for this test
@@ -310,7 +340,8 @@ t('TC-24', 'B2B order that would exceed the credit limit is refused', function (
 t('TC-25', 'B2B partner with an overdue order cannot order', function () use ($b2b, $b2bOffer) {
     $u = login_as($b2b);
     exec_sql('UPDATE business_profiles SET credit_limit = NULL WHERE user_id = ?', [$u['id']]);
-    exec_sql("UPDATE sales_orders SET credit_due_on = CURDATE() - INTERVAL 1 DAY WHERE user_id = ? AND status <> 'cancelled' ORDER BY order_id LIMIT 1", [$u['id']]);
+    $unpaid = (int) scalar("SELECT o.order_id FROM sales_orders o " . LATEST_PAYMENT_JOIN . " WHERE o.user_id = ? AND o.status <> 'cancelled' AND p.status <> 'verified' ORDER BY o.order_id LIMIT 1", [$u['id']]);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() - INTERVAL 1 DAY WHERE order_id = ?', [$unpaid]);
     $e = null;
     try {
         place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
