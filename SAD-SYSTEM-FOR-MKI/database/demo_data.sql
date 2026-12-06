@@ -72,7 +72,7 @@ INSERT INTO customer_addresses VALUES
 (1, 5, 'Home', 'Andrea Ramos', '0917 555 0123', 'Unit 5B, 23 Wilson St., Greenhills, San Juan City, Metro Manila', true, '2026-12-04 21:35:51', '2026-12-04 21:35:51'),
 (2, 5, 'Office', 'Andrea Ramos', '0917 555 0123', '12F Ortigas Tower, Ortigas Ave., Pasig City', true, '2026-12-04 21:35:51', '2026-12-04 21:35:51');
 INSERT INTO business_profiles VALUES
-(1, 76, 'Sakura Kitchen', 'Hana Villanueva', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', '2026-12-04 21:35:51', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 100000.00),
+(1, 76, 'Sakura Kitchen', 'Hana Villanueva', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', '2026-12-04 21:35:51', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 50000.00),
 (7, 82, 'Umami Express', 'Kenji Navarro', '02 8555 0199', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', '2026-12-04 21:35:51', '234-567-891-000', '77 Katipunan Ave., Quezon City, Metro Manila 1108, Philippines', 50000.00);
 INSERT INTO business_applications VALUES
 (1, 1, 1, 'Sakura Kitchen', 'Hana Villanueva', 'partner@demo.mki.ph', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 'approved', '2025-01-10 09:00:00', 1, '2025-01-11 15:00:00', 'Documents complete', '123-456-789-000', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines'),
@@ -650,3 +650,31 @@ INSERT INTO system_settings VALUES
 ('security', '{\"session_hours\": 12, \"max_login_attempts\": 5, \"password_min_length\": 8}', 1, '2026-12-04 21:35:51'),
 ('vat', '{\"tin\": \"009-876-543-000\", \"rate\": 0.12, \"retail_prices_include_vat\": false}', 1, '2026-12-04 21:35:51');
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- One overdue B2B order for the defence demo: Sakura Kitchen (partner@demo.mki.ph) received 3 cases of honey on
+-- Oct 23, 2026 on 30-day terms and has not paid. It is past due, so the partner's next order is blocked
+-- (credit rule), and it shows on Finance > Outstanding Balances and in the receivables aging chart.
+-- Dates move forward with the other demo dates at install.
+INSERT INTO sales_orders (order_id, order_number, user_id, channel, term_id, payment_policy, status, billing_name, billing_address, delivery_fee, vat_rate, submitted_at, confirmed_at, credit_due_on, updated_at, prices_include_vat) VALUES
+(1, 'PO-2026-0001', 76, 'B2B', 1, 'post_delivery', 'delivered', 'Sakura Kitchen', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 0.00, 0.1200, '2026-10-20 10:15:00', '2026-10-20 13:00:00', '2026-11-22', '2026-10-23 15:30:00', 0);
+INSERT INTO sales_order_items (order_item_id, order_id, offer_id, sku_snapshot, item_name_snapshot, variant_snapshot, unit_snapshot, quantity, base_quantity_per_unit, unit_price, unit_discount) VALUES
+(1, 1, 70, 'FG-035', 'Honey 1L', 'Standard', 'Case of 6', 3.000000, 6.000000, 3064.29, 0.00);
+INSERT INTO order_fulfillments (fulfillment_id, order_id, method, source_address_id, recipient_name, recipient_phone, delivery_address, status, fulfilled_at, updated_at) VALUES
+(1, 1, 'delivery', NULL, 'Hana Villanueva', '02 8966 7989', '40 Shaw Blvd., Quezon City, Metro Manila 1100, Philippines', 'delivered', '2026-10-23 15:30:00', '2026-10-23 15:30:00');
+INSERT INTO fulfillment_attempts (attempt_id, fulfillment_id, attempt_no, started_at, ended_at, outcome, recorded_by) VALUES
+(1, 1, 1, '2026-10-23 09:00:00', '2026-10-23 15:30:00', 'delivered', 2);
+INSERT INTO payments (payment_id, order_id, method_id, payment_number, amount, status, recorded_by, created_at, updated_at) VALUES
+(1, 1, 5, 'TXN-2026-0001', 10296.01, 'awaiting', 76, '2026-10-20 10:15:00', '2026-10-20 10:15:00');
+INSERT INTO payment_status_history (history_id, payment_id, from_status, to_status, reason, changed_by, created_at) VALUES
+(1, 1, NULL, 'awaiting', 'Collect on/after delivery', 76, '2026-10-20 10:15:00');
+INSERT INTO order_status_history (history_id, order_id, from_status, to_status, reason, changed_by, created_at) VALUES
+(1, 1, NULL, 'pending', 'Order submitted', 76, '2026-10-20 10:15:00'),
+(2, 1, 'pending', 'confirmed', NULL, 2, '2026-10-20 13:00:00'),
+(3, 1, 'confirmed', 'preparing', NULL, 2, '2026-10-21 09:00:00'),
+(4, 1, 'preparing', 'dispatched', NULL, 2, '2026-10-23 09:00:00'),
+(5, 1, 'dispatched', 'delivered', NULL, 2, '2026-10-23 15:30:00');
+INSERT INTO stock_movements (movement_id, variant_id, order_item_id, movement_type, quantity_delta, reason, performed_by, created_at) VALUES
+(53, 35, 1, 'order_deduction', -18.000000, 'Order PO-2026-0001', 76, '2026-10-20 10:15:00');
+UPDATE finished_product_inventory SET stock_quantity = stock_quantity - 18 WHERE variant_id = 35;
+INSERT INTO invoices (invoice_id, order_id, invoice_number, issued_at) VALUES
+(1, 1, 'DR-PO-2026-0001', '2026-10-23 15:30:00');

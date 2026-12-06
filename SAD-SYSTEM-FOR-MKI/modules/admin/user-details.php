@@ -12,6 +12,12 @@ handle_post(function () use ($id) {
         set_account_status($id, (string) input('status'), require_text('reason', 5, 'Reason', 500));
         return 'Account status updated.';
     }
+    if ($action === 'unlock') {
+        require_permission('admins.manage');
+        $email = (string) scalar('SELECT email FROM users WHERE user_id = ?', [$id]);
+        unlock_login($email);
+        return 'Sign-in unlocked. The user can try again now.';
+    }
     if ($action === 'override') {
         require_permission('roles.manage');
         set_user_override($id, input_int('permission_id'), in_array(input('effect'), ['allow', 'deny', 'none'], true) ? (string) input('effect') : 'none', require_text('reason', 5, 'Reason', 500));
@@ -34,7 +40,14 @@ if (!$self && can('admins.manage')) {
 if (in_array($u['role'], STAFF_ROLES, true)) {
     $actions .= button_link(app_url('modules/admin/admin-form.php', ['id' => $u['user_id']]), 'Edit admin');
 }
+$lock = login_lock_status($u['email']);
+if ($lock['locked'] && can('admins.manage')) {
+    $actions = post_button('Unlock sign-in', ['action' => 'unlock'], 'warning', 'Unlock sign-in for this account now?') . $actions;
+}
 page_header($u['business_name'] ?: $u['display_name'], e($u['email']) . ' · ' . e($u['role_name']) . ' ' . status_badge($u['status']), ['User Management', $u['email']], $actions);
+if ($lock['locked']) {
+    notice("Sign-in is locked after {$lock['failures']} failed attempts. It unlocks by itself in {$lock['minutes_left']} minute(s), or use Unlock sign-in.", 'red');
+}
 if ($u['role'] === ROLE_B2B && $u['status'] === 'pending') {
     notice('This business account is waiting for approval. Review it in <a class="link" href="' . e(app_url('modules/admin/approvals.php')) . '">B2B Applications</a>.', 'amber');
 }

@@ -27,7 +27,7 @@ You only need **XAMPP**. There is nothing else to install and no database to imp
 
    (On a normal XAMPP install with the folder at `C:\xampp\htdocs\mki`, the address is <http://localhost/mki/>.)
 
-The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself: the demo accounts below, the product catalog and stock. It starts with no orders.
+The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself: the demo accounts below, the product catalog and stock. It starts with one order only: an overdue B2B purchase order (PO-2026-0001) for Sakura Kitchen, which shows the credit rule blocking new orders (credit limit ₱50,000).
 This takes a few seconds. After that it opens instantly.
 
 ### Demo accounts
@@ -46,7 +46,7 @@ Every demo account uses the password **`Mki@2026!`**. The login page lists them,
 
 ### Start over with fresh demo data
 
-Delete the database, then reload the site: it rebuilds `metro_kitchen_db` with the demo accounts, catalog and stock, and no orders.
+Delete the database, then reload the site: it rebuilds `metro_kitchen_db` with the demo accounts, catalog and stock, and the one overdue demo B2B order.
 If phpMyAdmin won't drop databases, run this in a terminal (use the `mysql.exe` inside your XAMPP folder):
 
 ```
@@ -103,10 +103,10 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **Delivery:** flat PHP 80 for retail; free for retail orders of PHP 1,500 or more; B2B delivery is free.
 - **Expired products** are hidden from the shop and refused at checkout.
 - **Rejected payment:** the customer can send a new reference and proof from the order page. If a prepaid order's payment stays rejected or missing for 24 hours, the order is cancelled automatically and its stock returns.
-- **Purchasing** can reject or cancel an order that is Pending, Confirmed or Failed delivery (reason required; stock returns, unpaid payment voided, verified payment refunded by Finance).
+- **Purchasing** can reject or cancel an order that is Pending, Confirmed, Preparing or Failed delivery (reason required; stock returns, unpaid payment voided, verified payment refunded by Finance).
 - **3 failed deliveries** cancel the order automatically and return its stock.
 - **B2B credit limit:** set by the Super Admin per partner. A partner with an overdue order, or whose unpaid balance plus the new order would exceed the limit, cannot order.
-- Tests: `php tests/run_tests.php` (27 automated cases). Results are in `documentation/test-cases.md`.
+- Tests: `php tests/run_tests.php` (33 automated cases). Results are in `documentation/test-cases.md`.
 - These separation rules are enforced in code (`includes/permissions.php`): even the Super Admin cannot grant a forbidden permission, and every blocked attempt is written to the audit trail.
 
 ## Folder layout

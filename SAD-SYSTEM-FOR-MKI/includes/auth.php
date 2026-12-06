@@ -105,8 +105,11 @@ function session_expired(): bool
     return $hours > 0 && (time() - $loginAt) > $hours * 3600;
 }
 
-/** One sign-in for every role. */
-function authenticate(string $email, string $password): int
+/**
+ * Sign-in lockout: failed attempts for this email in the last lockout_minutes (15), counted from the audit log,
+ * since the last successful sign-in or the last unlock by the Super Admin.
+ */
+function login_lock_status(string $email): array
 {
     $security = get_setting('security');
     $maxAttempts = max(1, (int) ($security['max_login_attempts'] ?? 5));
@@ -114,12 +117,32 @@ function authenticate(string $email, string $password): int
     $recent = one("SELECT COUNT(*) AS n, MIN(created_at) AS first_at FROM audit_logs
                     WHERE action = 'auth.login_failed' AND LOWER(entity_key) = LOWER(?)
                       AND created_at > NOW() - INTERVAL ? MINUTE
-                      AND created_at > COALESCE((SELECT MAX(a.created_at) FROM audit_logs a JOIN users x ON x.user_id = a.actor_user_id
-                                                  WHERE a.action = 'auth.login' AND LOWER(x.email) = LOWER(?)), '1970-01-01')",
-        [$email, $lockMinutes, $email]);
-    if ((int) $recent['n'] >= $maxAttempts) {
-        $left = max(1, (int) ceil(($lockMinutes * 60 - (time() - strtotime($recent['first_at']))) / 60));
-        audit('auth.login_locked', 'users', $email, ['attempts' => (int) $recent['n']], 'denied');
+                      AND created_at > GREATEST(
+                          COALESCE((SELECT MAX(a.created_at) FROM audit_logs a JOIN users x ON x.user_id = a.actor_user_id
+                                     WHERE a.action = 'auth.login' AND LOWER(x.email) = LOWER(?)), '1970-01-01'),
+                          COALESCE((SELECT MAX(created_at) FROM audit_logs WHERE action = 'auth.unlocked' AND LOWER(entity_key) = LOWER(?)), '1970-01-01'))",
+        [$email, $lockMinutes, $email, $email]);
+    $failures = (int) $recent['n'];
+    $left = $failures ? max(1, (int) ceil(($lockMinutes * 60 - (time() - strtotime($recent['first_at']))) / 60)) : 0;
+    return ['locked' => $failures >= $maxAttempts, 'failures' => $failures, 'max' => $maxAttempts, 'minutes_left' => $left];
+}
+
+/** Super Admin lifts a sign-in lock early (recorded in the audit trail). */
+function unlock_login(string $email): void
+{
+    if (!login_lock_status($email)['locked']) {
+        fail('This account is not locked.');
+    }
+    audit('auth.unlocked', 'users', strtolower($email), ['by' => 'super_admin']);
+}
+
+/** One sign-in for every role. */
+function authenticate(string $email, string $password): int
+{
+    $lock = login_lock_status($email);
+    if ($lock['locked']) {
+        $left = $lock['minutes_left'];
+        audit('auth.login_locked', 'users', $email, ['attempts' => $lock['failures']], 'denied');
         fail(sprintf('Too many failed sign-in attempts. This account is locked for %d more minute%s.', $left, $left === 1 ? '' : 's'));
     }
     $u = one('SELECT u.*, r.code AS role FROM users u JOIN roles r ON r.role_id = u.role_id WHERE LOWER(u.email) = LOWER(?)', [$email]);

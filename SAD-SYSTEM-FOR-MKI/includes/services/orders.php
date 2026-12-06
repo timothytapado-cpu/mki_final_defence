@@ -10,7 +10,7 @@ const ORDER_FLOW = ['pending', 'confirmed', 'preparing', 'dispatched', 'delivere
 const PURCHASING_TRANSITIONS = [
     'pending' => ['confirmed', 'cancelled'],
     'confirmed' => ['preparing', 'cancelled'],
-    'preparing' => ['dispatched'],
+    'preparing' => ['dispatched', 'cancelled'],
     'dispatched' => ['delivered', 'failed_delivery'],
     'failed_delivery' => ['dispatched', 'cancelled'],
 ];
@@ -86,6 +86,9 @@ function place_order(int $userId, string $channel, array $input): array
     if ($policy === 'prepaid' && $reference === '') {
         fail('Enter the reference number of your payment.');
     }
+    if ($policy === 'prepaid') {
+        assert_reference_unused($reference, null);
+    }
 
     $subtotal = 0.0;
     foreach ($lines as $l) {
@@ -105,8 +108,7 @@ function place_order(int $userId, string $channel, array $input): array
         $term = one("SELECT t.term_id, t.due_days FROM business_payment_terms t JOIN business_profiles b ON b.business_id = t.business_id
                       WHERE b.user_id = ? AND t.status = 'active' ORDER BY t.effective_at DESC LIMIT 1", [$userId]);
         if ($term) {
-            $termId = (int) $term['term_id'];
-            $creditDue = date('Y-m-d', strtotime('+' . (int) $term['due_days'] . ' days'));
+            $termId = (int) $term['term_id']; // the due date is set when the order is delivered (terms run from delivery)
         }
     }
 
@@ -227,7 +229,7 @@ function auto_cancel_unpaid_orders(): int
 {
     $hours = max(1, (int) order_settings()['payment_window_hours']);
     $stale = q("SELECT o.order_id, o.order_number, p.status AS payment_status FROM sales_orders o " . LATEST_PAYMENT_JOIN . "
-                 WHERE o.status IN ('pending','confirmed') AND o.payment_policy = 'prepaid'
+                 WHERE o.status IN ('pending','confirmed','preparing') AND o.payment_policy = 'prepaid'
                    AND p.status IN ('rejected','awaiting') AND p.updated_at < NOW() - INTERVAL ? HOUR", [$hours]);
     $prev = $GLOBALS['audit_as_system'] ?? false;
     $GLOBALS['audit_as_system'] = true;
@@ -274,6 +276,17 @@ function b2b_credit_status(int $userId): array
     return ['limit' => $limit === null ? null : (float) $limit, 'outstanding' => (float) $row['outstanding'], 'overdue_count' => (int) $row['overdue_count']];
 }
 
+/** One e-wallet / bank reference pays for one order only: refuse a reference already used on another order's payment. */
+function assert_reference_unused(string $reference, ?int $orderId): void
+{
+    $used = one("SELECT o.order_number FROM payments p JOIN sales_orders o ON o.order_id = p.order_id
+                  WHERE LOWER(p.external_reference) = LOWER(?) AND p.status <> 'voided'" . ($orderId ? ' AND p.order_id <> ?' : '') . ' LIMIT 1',
+        $orderId ? [$reference, $orderId] : [$reference]);
+    if ($used) {
+        fail('This payment reference was already used for another order. Enter the reference of this payment.');
+    }
+}
+
 /** Customer sends a new reference (and proof) after Finance rejected the payment. */
 function resubmit_payment(array $user, int $orderId, string $reference, ?string $proofKey): void
 {
@@ -294,6 +307,7 @@ function resubmit_payment(array $user, int $orderId, string $reference, ?string 
     if ($pay['external_reference'] !== null && strcasecmp($pay['external_reference'], $reference) === 0) {
         fail('That reference was already rejected. Enter the reference of a new or corrected payment.');
     }
+    assert_reference_unused($reference, $orderId);
     $method = one('SELECT code FROM payment_methods WHERE method_id = ?', [$pay['method_id']]);
     $n = next_number('payments', 'payment_number', 'TXN');
     exec_sql("INSERT INTO payments (order_id, method_id, payment_number, amount, external_reference, proof_object_key, status, recorded_by)
@@ -318,7 +332,7 @@ function set_order_status(int $orderId, string $to, ?string $reason): array
     if (!$o) {
         fail('Order not found.');
     }
-    $by = current_user()['id'] ?? null;
+    $by = !empty($GLOBALS['audit_as_system']) ? null : (current_user()['id'] ?? null);
     exec_sql("UPDATE sales_orders SET status = ?, updated_at = NOW(), confirmed_at = CASE WHEN ? = 'confirmed' THEN NOW() ELSE confirmed_at END WHERE order_id = ?",
         [$to, $to, $orderId]);
     insert_status_history($orderId, $o['status'], $to, $reason, $by);
@@ -385,6 +399,11 @@ function advance_order(int $orderId, string $to, string $reason = ''): void
         if ($failed >= $max) {
             cancel_order($orderId, "Cancelled automatically after {$failed} failed delivery attempts", 'failed_delivery_restore');
         }
+    }
+    if ($to === 'delivered' && $o['term_id']) {
+        // B2B credit terms run from delivery: due date = delivery date + the partner's term days.
+        exec_sql('UPDATE sales_orders o JOIN business_payment_terms t ON t.term_id = o.term_id
+                     SET o.credit_due_on = CURDATE() + INTERVAL t.due_days DAY WHERE o.order_id = ?', [$orderId]);
     }
     if ($to === 'delivered') {
         exec_sql('INSERT IGNORE INTO invoices (order_id, invoice_number) VALUES (?, ?)', [$orderId, 'DR-' . $o['order_number']]);
