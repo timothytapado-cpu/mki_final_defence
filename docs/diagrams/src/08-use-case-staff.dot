@@ -13,8 +13,8 @@ tries, session timeout)"];
 (payment terms, credit limit)"];
     uc_users [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage users, roles and
 permissions, unlock sign-in"];
-    uc_settings [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Configure system settings
-(VAT, delivery fee, security)"];
+    uc_settings [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Configure system settings (VAT,
+delivery fee, security, payment accounts)"];
     uc_audit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View audit trail"];
     uc_process [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Process order
 (confirm, prepare, dispatch)"];

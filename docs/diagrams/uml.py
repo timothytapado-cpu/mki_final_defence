@@ -44,7 +44,7 @@ def use_case() -> None:
         "webhook": "Confirm payment (webhook)",
         "approve": "Review B2B application\n(payment terms, credit limit)",
         "users": "Manage users, roles and\npermissions, unlock sign-in",
-        "settings": "Configure system settings\n(VAT, delivery fee, security)",
+        "settings": "Configure system settings (VAT,\ndelivery fee, security, payment accounts)",
         "audit": "View audit trail",
         "process": "Process order\n(confirm, prepare, dispatch)",
         "deliver": "Record delivery outcome\n(max 3 attempts)",
@@ -189,6 +189,8 @@ PARTS = [
 ]
 # ("msg", from, to, text, dashed) | ("frame", kind, guard) | ("else", guard) | ("end",)
 STEPS = [
+    ("msg", "C", "P", "choose GCash / Maya / bank transfer", False),
+    ("msg", "P", "C", "QR Ph code: MKI receiving account, exact total, bill reference", True),
     ("msg", "C", "P", "Place order (address, payment method, reference no., proof)", False),
     ("msg", "P", "P", "require_role(B2C or B2B), channel_of(user)", False),
     ("msg", "P", "H", "submit form", False),

@@ -2867,7 +2867,7 @@
  {
   "table": "system_settings",
   "module": "Governance",
-  "description": "JSON settings: VAT, delivery fee, security, order rules.",
+  "description": "JSON settings: VAT, delivery fee, security, order rules, payment receiving accounts (QR code).",
   "columns": [
    {
     "name": "setting_key",

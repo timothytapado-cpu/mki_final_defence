@@ -36,7 +36,8 @@ reference, proof"];
   p32 -> D7 [label="fulfillment record"];
   p32 -> p4 [label="payment record
 (pending / awaiting)", constraint=false];
-  cust -> p32 [label="order number, total", dir=back];
+  cust -> p32 [label="payment QR code,
+order number, total", dir=back];
   purch -> p33 [label="confirm, prepare", constraint=false];
   p33 -> D6 [label="status: confirmed,
 preparing"];
