@@ -350,7 +350,7 @@ def level2_checkout() -> None:
         flow("D4", "a", "expiration date", style="dashed"),
         flow("a", "b", "valid lines"),
         flow("D8", "b", "active payment methods,\nreferences already used", style="dashed"),
-        flow("b", "cust", "error: reference missing\nor already used", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
+        flow("b", "cust", "error: no reference or proof,\nor reference already used", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
         flow("b", "c", "payment policy\n(prepaid / cod / post_delivery)"),
         flow("D2", "c", "active terms,\ncredit limit", style="dashed"),
         flow("D6", "c", "open and overdue\nB2B orders", style="dashed"),
