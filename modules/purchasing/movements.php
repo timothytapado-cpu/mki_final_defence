@@ -17,6 +17,6 @@ data_table($rows, [
     'Change' => fn ($m) => '<span class="' . ((float) $m['quantity_delta'] < 0 ? 'text-brand' : 'text-ok') . '">' . ((float) $m['quantity_delta'] > 0 ? '+' : '') . qty($m['quantity_delta']) . '</span> ' . e($m['base_unit']),
     'Reason' => fn ($m) => e($m['reason']),
     'By' => fn ($m) => e($m['performed_by_role'] ?: 'System'),
-], fn ($m) => app_url('modules/purchasing/inventory-details.php', ['kind' => $m['item_type'] === 'raw_material' ? 'raw' : 'finished', 'id' => $m['variant_id']]), 'No movements.');
+], fn ($m) => app_url('modules/purchasing/inventory-details.php', ['id' => $m['variant_id']]), 'No movements.');
 card_close();
 layout_workspace_end();

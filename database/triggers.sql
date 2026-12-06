@@ -22,11 +22,4 @@ BEGIN
   END IF;
 END$$
 
-CREATE TRIGGER raw_inventory_ledger BEFORE INSERT ON raw_material_inventory FOR EACH ROW
-BEGIN
-  IF (SELECT i.item_type FROM item_variants v JOIN items i ON i.item_id = v.item_id WHERE v.variant_id = NEW.variant_id) <> 'raw_material' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only raw materials can be stored in raw_material_inventory';
-  END IF;
-END$$
-
 DELIMITER ;

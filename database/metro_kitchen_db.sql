@@ -175,7 +175,7 @@ CREATE TABLE items (
   image_url     VARCHAR(255),
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT items_type_chk CHECK (item_type IN ('finished_product','raw_material')),
+  CONSTRAINT items_type_chk CHECK (item_type IN ('finished_product')),
   FOREIGN KEY (category_id) REFERENCES item_categories(category_id),
   FOREIGN KEY (base_unit_id) REFERENCES units_of_measure(unit_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -246,7 +246,7 @@ CREATE TABLE catalog_offers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
--- INVENTORY (finished products and raw materials kept separate)
+-- INVENTORY (finished products only; MKI keeps no raw-material stock in this system)
 -- =====================================================================
 CREATE TABLE finished_product_inventory (
   variant_id          BIGINT NOT NULL PRIMARY KEY,
@@ -258,15 +258,6 @@ CREATE TABLE finished_product_inventory (
   FOREIGN KEY (variant_id) REFERENCES item_variants(variant_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE raw_material_inventory (
-  variant_id          BIGINT NOT NULL PRIMARY KEY,
-  stock_quantity      DECIMAL(18,6) NOT NULL DEFAULT 0,
-  low_stock_threshold DECIMAL(18,6) NOT NULL DEFAULT 0,
-  expiration_date     DATE NULL,
-  updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT raw_stock_chk CHECK (stock_quantity >= 0),
-  FOREIGN KEY (variant_id) REFERENCES item_variants(variant_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
 -- ORDERS

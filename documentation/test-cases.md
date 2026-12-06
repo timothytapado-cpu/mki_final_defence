@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 42 of 42 passed** (last run after the Finished Products Inventory changes).
+**Result: 42 of 42 passed** (last run after Raw Materials Inventory was removed).
 
 ## How to run the tests yourself
 
@@ -102,6 +102,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-14 | Purchasing > Finished Products Inventory | Click the green Create product button, fill the form, Create product | Opens the new product page with "Product created with SKU FG-0NN"; a mistake (e.g. duplicate name) reopens the dialog with the error and the typed values | Pass |
 | M-15 | Purchasing > a finished product > Adjust stock | Choose Remove stock and type a quantity | Type switches to Manual adjustment; "On hand after saving" updates as you type; more than on hand is blocked | Pass |
 | M-16 | Purchasing > a finished product > Edit product record | Untick Active and save | Asks "Hide … from the B2C and B2B catalogs?"; after saving, an amber "inactive" notice shows | Pass |
+| M-17 | Purchasing sidebar and dashboard | Sign in as Purchasing | No "Raw Materials Inventory" link; Low stock items counts finished products only; an older database loses `raw_material_inventory` on the next page load | Pass |
 
 ## Raw output of the last run
 
@@ -149,5 +150,5 @@ TC-38  PASS Create product refuses a duplicate name, a zero price, a past expira
 TC-39  PASS Adjust stock: removing more than on hand and "Receiving" with a negative quantity are refused; a valid removal is logged
 TC-40  PASS Edit product record: renaming to an existing product name is refused; deactivating hides it from the B2C catalog
 
-42 of 42 passed (database: metro_kitchen_test, 2026-12-07 00:27)
+42 of 42 passed (database: metro_kitchen_test, 2026-12-07 00:36)
 ```

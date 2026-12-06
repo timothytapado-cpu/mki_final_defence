@@ -1,10 +1,10 @@
 <?php
-/** Finished products and raw materials are separate ledgers. */
+/** Finished Products Inventory: stock, prices and expiration of every product sold on the B2C and B2B catalogs. */
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 
 $user = require_role(ROLE_PURCHASING);
 require_permission('inventory.view');
-$kind = ($_GET['kind'] ?? 'finished') === 'raw' ? 'raw' : 'finished';
+$kind = 'finished';
 $search = trim((string) ($_GET['search'] ?? ''));
 $low = !empty($_GET['low']);
 handle_post(function () {
@@ -25,10 +25,10 @@ handle_post(function () {
         'message' => 'Product created with SKU ' . scalar('SELECT sku FROM item_variants WHERE variant_id = ?', [$variantId]) . '. It is now on the catalogs you chose.'];
 });
 $rows = list_stock($kind, $search, $low);
-$title = $kind === 'raw' ? 'Raw Materials Inventory' : 'Finished Products Inventory';
+$title = 'Finished Products Inventory';
 layout_workspace_start($title, 'purchasing');
-$canCreate = $kind === 'finished' && can('inventory.manage') && can('catalog.manage');
-page_header($title, $kind === 'raw' ? 'Ingredients and packaging. Not sold to customers.' : 'Products sold on the B2C and B2B catalogs. Click a row to adjust its stock, expiration date or record.',
+$canCreate = can('inventory.manage') && can('catalog.manage');
+page_header($title, 'Products sold on the B2C and B2B catalogs. Click a row to adjust its stock, expiration date or record.',
     [], $canCreate ? modal_button('create-product', 'Create product', 'success') : '');
 filter_bar(field('search', 'Name or SKU', $search, 'search') . checkbox_field('low', 'Low stock only', $low));
 card_open(null, 'mt');

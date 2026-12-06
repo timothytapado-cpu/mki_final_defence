@@ -1,9 +1,8 @@
 <?php
-/** Inventory: finished_product_inventory and raw_material_inventory are separate ledgers; stock_movements is the trail. */
+/** Inventory: finished_product_inventory holds the stock of every product sold; stock_movements is the trail. */
 
 const LEDGER = [
     'finished' => ['table' => 'finished_product_inventory', 'item_type' => 'finished_product'],
-    'raw' => ['table' => 'raw_material_inventory', 'item_type' => 'raw_material'],
 ];
 
 function ledger(string $kind): array
@@ -120,34 +119,23 @@ function set_expiration_date(string $kind, int $variantId, ?string $date): void
 /** Stock that expires within $days days (or has expired), soonest first. */
 function expiring_items(int $days = 60): array
 {
-    return q("SELECT * FROM (
-                SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.expiration_date
-                  FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-                 WHERE inv.expiration_date IS NOT NULL AND inv.expiration_date <= CURDATE() + INTERVAL ? DAY
-                UNION ALL
-                SELECT 'raw', v.variant_id, v.sku, i.name, uom.code, inv.stock_quantity, inv.expiration_date
-                  FROM raw_material_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-                 WHERE inv.expiration_date IS NOT NULL AND inv.expiration_date <= CURDATE() + INTERVAL ? DAY) x
-              ORDER BY expiration_date", [$days, $days]);
+    return q("SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.expiration_date
+                FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
+               WHERE inv.expiration_date IS NOT NULL AND inv.expiration_date <= CURDATE() + INTERVAL ? DAY
+               ORDER BY inv.expiration_date", [$days]);
 }
 
 function low_stock_items(): array
 {
-    return q("SELECT * FROM (
-                SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at
-                  FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-                 WHERE inv.stock_quantity <= inv.low_stock_threshold
-                UNION ALL
-                SELECT 'raw', v.variant_id, v.sku, i.name, uom.code, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at
-                  FROM raw_material_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-                 WHERE inv.stock_quantity <= inv.low_stock_threshold) x
-              ORDER BY (stock_quantity / NULLIF(low_stock_threshold, 0))");
+    return q("SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at
+                FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
+               WHERE inv.stock_quantity <= inv.low_stock_threshold
+               ORDER BY (inv.stock_quantity / NULLIF(inv.low_stock_threshold, 0))");
 }
 
-function low_stock_counts(): array
+function low_stock_count(): int
 {
-    return one('SELECT (SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= low_stock_threshold) AS finished,
-                       (SELECT COUNT(*) FROM raw_material_inventory WHERE stock_quantity <= low_stock_threshold) AS raw') ?? ['finished' => 0, 'raw' => 0];
+    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= low_stock_threshold');
 }
 
 function list_movements(string $type = 'all', string $search = ''): array
