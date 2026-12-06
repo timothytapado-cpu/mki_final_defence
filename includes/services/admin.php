@@ -196,7 +196,7 @@ function permission_matrix(): array
     foreach (q('SELECT role_id, permission_id FROM role_permissions') as $g) {
         $grants[$g['role_id'] . ':' . $g['permission_id']] = true;
     }
-    return ['roles' => q('SELECT role_id, code, name FROM roles ORDER BY role_id'), 'permissions' => q('SELECT * FROM permissions ORDER BY code'), 'grants' => $grants];
+    return ['roles' => q('SELECT role_id, code, name FROM roles WHERE code IN (' . implode(',', array_fill(0, count(STAFF_ROLES), '?')) . ') ORDER BY role_id', STAFF_ROLES), 'permissions' => q('SELECT * FROM permissions ORDER BY code'), 'grants' => $grants];
 }
 
 function user_overrides(int $userId): array

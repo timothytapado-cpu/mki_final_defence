@@ -547,6 +547,6 @@ function handle_password_post(): ?string
     if (input('action') !== 'password') {
         return null;
     }
-    change_password((string) ($_POST['current_password'] ?? ''), (string) ($_POST['new_password'] ?? ''));
+    change_password((string) ($_POST['current_password'] ?? ''), (string) ($_POST['new_password'] ?? ''), isset($_POST['confirm_password']) ? (string) $_POST['confirm_password'] : null);
     return 'Password updated.';
 }

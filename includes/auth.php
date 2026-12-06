@@ -167,6 +167,30 @@ function sign_out(): void
     session_destroy();
 }
 
+/** Change the signed-in account's email (sign-in name). Requires the current password. */
+function change_email(string $newEmail, string $currentPassword): void
+{
+    $user = current_user();
+    $newEmail = strtolower(trim($newEmail));
+    if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL)) {
+        fail('Enter a valid email address.');
+    }
+    $hash = scalar('SELECT password_hash FROM users WHERE user_id = ?', [$user['id']]);
+    if (!$hash || !verify_password($currentPassword, $hash)) {
+        audit('auth.email_change_failed', 'users', $user['id'], null, 'failure');
+        fail('Your current password is incorrect.');
+    }
+    if (strcasecmp($newEmail, $user['email']) === 0) {
+        fail('That is already your email address.');
+    }
+    if (email_exists($newEmail)) {
+        fail('Another account already uses that email address.');
+    }
+    exec_sql('UPDATE users SET email = ?, updated_at = NOW() WHERE user_id = ?', [$newEmail, $user['id']]);
+    audit('auth.email_changed', 'users', $user['id'], ['from' => $user['email'], 'to' => $newEmail]);
+    current_user(true);
+}
+
 function password_min_length(): int
 {
     return (int) (get_setting('security')['password_min_length'] ?? 8);
@@ -196,15 +220,24 @@ function upsert_customer_profile(int $userId, string $fullName, ?string $phone):
         [$userId, $fullName, $phone]);
 }
 
-function change_password(string $current, string $next): void
+function change_password(string $current, string $next, ?string $confirm = null): void
 {
     $user = current_user();
     $hash = scalar('SELECT password_hash FROM users WHERE user_id = ?', [$user['id']]);
     if (!$hash || !verify_password($current, $hash)) {
         fail('Your current password is incorrect.');
     }
+    if ($confirm !== null && $next !== $confirm) {
+        fail('The new passwords do not match.');
+    }
     if (mb_strlen($next) < password_min_length()) {
         fail('Use at least ' . password_min_length() . ' characters for your new password.');
+    }
+    if ($user['role'] === ROLE_SUPER_ADMIN && !(preg_match('/[A-Z]/', $next) && preg_match('/[a-z]/', $next) && preg_match('/\d/', $next) && preg_match('/[^A-Za-z0-9]/', $next))) {
+        fail('Use upper- and lower-case letters, a number and a symbol in the new password.');
+    }
+    if (verify_password($next, $hash)) {
+        fail('The new password must be different from the current one.');
     }
     exec_sql('UPDATE users SET password_hash = ?, updated_at = NOW() WHERE user_id = ?', [hash_password($next), $user['id']]);
     audit('auth.password_changed', 'users', $user['id']);

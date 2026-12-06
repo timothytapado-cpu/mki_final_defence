@@ -80,6 +80,11 @@ function set_role_permission(int $roleId, int $permissionId, bool $granted): voi
     if (!$role || !$perm) {
         fail('Role or permission not found.');
     }
+    if (!in_array($role['code'], STAFF_ROLES, true)) {
+        // Customer and partner roles have a fixed set of shop permissions; they are not managed in the matrix.
+        audit('permission.customer_role_blocked', 'role_permissions', "{$role['code']}:{$perm['code']}", null, 'denied');
+        fail('Customer and business partner permissions are fixed and cannot be changed.');
+    }
     if ($granted && is_forbidden_combo($role['code'], $perm['code'])) {
         audit('permission.grant_blocked', 'role_permissions', "{$role['code']}:{$perm['code']}", null, 'denied');
         fail("Separation of duties: {$role['code']} cannot hold {$perm['code']}.");

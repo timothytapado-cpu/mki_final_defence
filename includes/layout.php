@@ -19,7 +19,7 @@ const PORTALS = [
             ['index.php', 'Super Admin Dashboard', 'chart'], ['users.php', 'User Management', 'users'], ['admins.php', 'Admin Accounts', 'user'],
             ['approvals.php', 'B2B Applications', 'doc'], ['roles.php', 'Role Management', 'shield'], ['permissions.php', 'Permission Matrix', 'grid'],
             ['audit.php', 'Audit Trail', 'log'], ['settings.php', 'System Settings', 'cog'], ['settings.php?section=vat', 'VAT Configuration', 'percent'],
-            ['settings.php?section=security', 'Security Settings', 'key'], ['oversight.php', 'Portal Oversight', 'eye'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
+            ['settings.php?section=security', 'Account & Security', 'key'], ['oversight.php', 'Portal Oversight', 'eye'], ['order-receipts.php', 'Order Receipts', 'print'], ['profile.php', 'Profile', 'user'],
         ],
     ],
     'purchasing' => [

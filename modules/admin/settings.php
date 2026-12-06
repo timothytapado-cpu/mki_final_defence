@@ -6,11 +6,19 @@ require_role(ROLE_SUPER_ADMIN);
 require_permission('settings.manage');
 $section = in_array($_GET['section'] ?? '', ['vat', 'security'], true) ? $_GET['section'] : 'general';
 handle_post(function () {
+    if (input('action') === 'email') {
+        change_email((string) input('new_email'), (string) ($_POST['email_password'] ?? ''));
+        return ['redirect' => 'modules/admin/settings.php', 'query' => ['section' => 'security'], 'message' => 'Email address changed. Use the new address the next time you sign in.'];
+    }
+    if (input('action') === 'password') {
+        change_password((string) ($_POST['current_password'] ?? ''), (string) ($_POST['new_password'] ?? ''), (string) ($_POST['confirm_password'] ?? ''));
+        return ['redirect' => 'modules/admin/settings.php', 'query' => ['section' => 'security'], 'message' => 'Password changed.'];
+    }
     $key = (string) input('setting');
     update_setting($key, $_POST);
     return 'Settings saved.';
 });
-$titles = ['general' => 'System Settings', 'vat' => 'VAT Configuration', 'security' => 'Security Settings'];
+$titles = ['general' => 'System Settings', 'vat' => 'VAT Configuration', 'security' => 'Account & Security'];
 layout_workspace_start($titles[$section], 'admin');
 page_header($titles[$section], 'Changes apply immediately and are recorded in the audit trail.');
 $form = function (string $key, string $title, string $fields) {
@@ -39,8 +47,30 @@ if ($section === 'general') {
         . '<div class="full">' . checkbox_field('retail_prices_include_vat', 'Retail (B2C) prices already include VAT', !empty($v['retail_prices_include_vat'])) . '</div>'
         . '<p class="full small muted">B2B prices are always before VAT. Leave the box unticked to follow the Top Tokyo Grocers store, where retail prices are before VAT and VAT is added at checkout. Existing orders keep the rate and rule they were placed with.</p>');
 } else {
+    $me = current_user();
+    $min = password_min_length();
+    $lastPw = scalar("SELECT MAX(created_at) FROM audit_logs WHERE action = 'auth.password_changed' AND entity_key = ?", [(string) $me['id']]);
+    echo '<div class="two-col mt">';
+    card_open('Account access');
+    detail_list([['Email address (sign-in)', '<span class="strong">' . e($me['email']) . '</span>'], ['Role', e(ROLE_LABEL[$me['role']] ?? $me['role'])],
+        ['Password last changed', $lastPw ? e(fmt_datetime($lastPw)) : 'Not changed yet']]);
+    echo '<h3 class="mt" style="font-size:15px">Change email</h3>'
+        . '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="email">'
+        . field('new_email', 'New email address', old('new_email'), 'email', 'required autocomplete="email"')
+        . field('email_password', 'Current password (to confirm it is you)', '', 'password', 'required autocomplete="current-password"')
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Change email') . '</button></div></form>';
+    card_close();
+    card_open('Change password');
+    echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="password">'
+        . '<div class="full">' . field('current_password', 'Current password', '', 'password', 'required autocomplete="current-password"') . '</div>'
+        . field('new_password', 'New password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
+        . field('confirm_password', 'Confirm new password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
+        . '<p class="full small muted">At least ' . $min . ' characters, with upper- and lower-case letters, a number and a symbol. It must differ from the current password.</p>'
+        . '<div class="full form-actions"><button class="btn btn-primary" type="submit">' . btn_text('Change password') . '</button></div></form>';
+    card_close();
+    echo '</div>';
     $s = get_setting('security');
-    $form('security', 'Sign-in and passwords', field('password_min_length', 'Minimum password length', old('password_min_length', $s['password_min_length'] ?? 8), 'number', 'min="8" max="64" required')
+    $form('security', 'Sign-in rules (all accounts)', field('password_min_length', 'Minimum password length', old('password_min_length', $s['password_min_length'] ?? 8), 'number', 'min="8" max="64" required')
         . field('session_hours', 'Session length (hours)', old('session_hours', $s['session_hours'] ?? 12), 'number', 'min="1" max="72" required')
         . field('max_login_attempts', 'Max login attempts (account locks for 15 minutes)', old('max_login_attempts', $s['max_login_attempts'] ?? 5), 'number', 'min="3" max="20" required'));
 }

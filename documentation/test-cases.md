@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 35 of 35 passed** (re-run after the review fixes and the balance payment feature on 2026-12-06).
+**Result: 38 of 38 passed** (last run after the Super Admin workspace changes).
 
 ## How to run the tests yourself
 
@@ -54,6 +54,9 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-29 | Auto-cancel | Prepaid order in Preparing, payment rejected 25 h ago, rule runs while a customer is signed in | — | Order cancelled; history shows System (changed_by empty), not the customer | As expected | Pass |
 | TC-30 | B2B due date | Place a B2B order on 30-day terms, then deliver it | — | No due date before delivery; due date = delivery date + 30 days | As expected | Pass |
 | TC-31 | Login lockout | Lock marketing@mki.ph, Super Admin clicks Unlock sign-in | — | Unlocked (audited as auth.unlocked); correct password works right away | As expected | Pass |
+| TC-34 | Permission matrix | Open the matrix; try to grant a permission to the B2C role | orders.view_all → B2C | Only the 4 staff roles are listed; the change is refused and logged | As expected | Pass |
+| TC-35 | Account & Security | Change the Super Admin email with a wrong password, to an email in use, then correctly | Admin2@MKI.ph | First two refused; then changed (saved in lower case) and sign-in works with the new email | As expected | Pass |
+| TC-36 | Account & Security | Change the Super Admin password: mismatch, weak, then strong | Strong#Pass1 | Mismatch and weak refused; strong accepted and works for sign-in | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -73,7 +76,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "35 of 35 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "38 of 38 passed").
 
 ## Manual checks in the browser
 
@@ -131,6 +134,9 @@ TC-28  PASS A reference already used on another order is refused on resubmit
 TC-29  PASS Auto-cancel also covers Preparing orders and is recorded as System, not the signed-in customer
 TC-30  PASS B2B due date is set at delivery: delivery date + payment-term days
 TC-31  PASS Super Admin can unlock a locked account; the user can sign in right away
+TC-34  PASS Permission matrix lists staff roles only and refuses changes to customer / partner roles
+TC-35  PASS Super Admin changes email: wrong password refused, duplicate refused, then changed and can sign in with it
+TC-36  PASS Super Admin changes password: mismatch and weak passwords refused, strong one accepted
 
-35 of 35 passed (database: metro_kitchen_test, 2026-12-06 18:21)
+38 of 38 passed (database: metro_kitchen_test, 2026-12-07 00:14)
 ```
