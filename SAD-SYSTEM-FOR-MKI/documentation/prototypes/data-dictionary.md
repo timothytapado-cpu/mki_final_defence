@@ -579,7 +579,7 @@ Append-only audit trail of user and system actions (triggers block UPDATE/DELETE
 
 ### system_settings
 
-JSON settings: VAT, delivery fee, security, order rules.
+JSON settings: VAT, delivery fee, security, order rules, payment receiving accounts (QR code).
 
 | Column | Data type | Null | Key | Default | Description |
 |---|---|---|---|---|---|

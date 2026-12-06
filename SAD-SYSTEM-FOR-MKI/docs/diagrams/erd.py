@@ -64,7 +64,7 @@ TABLE_DESC = {
     "invoices": "Delivery receipts / invoices issued when an order is delivered.",
     "refunds": "Refunds owed after a paid order is cancelled; completed by Finance.",
     "audit_logs": "Append-only audit trail of user and system actions (triggers block UPDATE/DELETE).",
-    "system_settings": "JSON settings: VAT, delivery fee, security, order rules.",
+    "system_settings": "JSON settings: VAT, delivery fee, security, order rules, payment receiving accounts (QR code).",
     "notifications": "In-app notifications shown to customers and partners.",
 }
 

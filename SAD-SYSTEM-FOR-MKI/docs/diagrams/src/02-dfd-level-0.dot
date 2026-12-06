@@ -85,8 +85,8 @@ receivables aging", dir=back];
   p5 -> purch [label="delivery rate,
 status funnel", constraint=false];
   admin -> p6 [label="settings"];
-  p6 -> D11 [label="VAT, delivery fee,
-security settings"];
+  p6 -> D11 [label="VAT, delivery fee, security,
+payment accounts"];
   p6 -> D9 [label="audit entries", style=dashed, dir=back];
   admin -> p6 [label="audit trail,
 oversight", dir=back];
