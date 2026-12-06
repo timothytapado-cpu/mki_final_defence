@@ -76,6 +76,25 @@ function mark_notifications_read(int $userId): void
     exec_sql('UPDATE notifications SET is_read = 1 WHERE user_id = ?', [$userId]);
 }
 
+/** Delete one of your own notifications. Returns false when it is not yours (or already gone). */
+function delete_notification(int $userId, int $notificationId): bool
+{
+    return exec_sql('DELETE FROM notifications WHERE notification_id = ? AND user_id = ?', [$notificationId, $userId]) > 0;
+}
+
+/** Delete your read notifications ('read') or all of them ('all'). Returns how many were deleted. */
+function delete_notifications(int $userId, string $which): int
+{
+    if ($which === 'read') {
+        return exec_sql('DELETE FROM notifications WHERE user_id = ? AND is_read = 1', [$userId]);
+    }
+    if ($which === 'all') {
+        return exec_sql('DELETE FROM notifications WHERE user_id = ?', [$userId]);
+    }
+    fail('Choose which notifications to delete.');
+    return 0;
+}
+
 /** Notification links are stored portal-neutral ("order:12"); turn them into a URL for this user's portal. */
 function notification_url(?string $link, string $portal): ?string
 {
