@@ -145,6 +145,19 @@ function fail(string $message): void
     throw new AppError($message);
 }
 
+/** The password typed twice must match (registration, new passwords). */
+function require_password_confirmation(string $field = 'password', string $confirmField = 'password_confirm'): string
+{
+    $p = (string) ($_POST[$field] ?? '');
+    if (!array_key_exists($confirmField, $_POST) || (string) $_POST[$confirmField] === '') {
+        fail('Type the password again in "Confirm password".');
+    }
+    if ($p !== (string) $_POST[$confirmField]) {
+        fail('The passwords do not match. Type the same password in both boxes.');
+    }
+    return $p;
+}
+
 function require_text(string $key, int $min, string $label, int $max = 2000): string
 {
     $v = (string) input($key, '');

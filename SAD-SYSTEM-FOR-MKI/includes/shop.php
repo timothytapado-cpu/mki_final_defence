@@ -538,6 +538,7 @@ function password_card(): void
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="password">'
         . field('current_password', 'Current password', '', 'password', 'required autocomplete="current-password"')
         . field('new_password', 'New password', '', 'password', 'required autocomplete="new-password" minlength="' . password_min_length() . '"')
+        . field('confirm_password', 'Confirm new password', '', 'password', 'required autocomplete="new-password" data-match="f_new_password" minlength="' . password_min_length() . '"')
         . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Update password') . '>' . btn_text('Update password') . '</button></div></form>';
     card_close();
 }
@@ -547,6 +548,6 @@ function handle_password_post(): ?string
     if (input('action') !== 'password') {
         return null;
     }
-    change_password((string) ($_POST['current_password'] ?? ''), (string) ($_POST['new_password'] ?? ''), isset($_POST['confirm_password']) ? (string) $_POST['confirm_password'] : null);
+    change_password((string) ($_POST['current_password'] ?? ''), (string) ($_POST['new_password'] ?? ''), (string) ($_POST['confirm_password'] ?? ''));
     return 'Password updated.';
 }

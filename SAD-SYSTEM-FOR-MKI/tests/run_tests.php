@@ -512,6 +512,17 @@ t('TC-42', 'Every action that changes data asks for confirmation; search, filter
     return (!$missing && !$extra) ?: 'missing: ' . implode(', ', $missing) . ' / extra: ' . implode(', ', $extra);
 });
 
+t('TC-43', 'Registration needs the password typed twice: a missing or different confirmation is refused', function () {
+    $_POST = ['full_name' => 'Ana Cruz', 'email' => 'ana.test@example.com', 'phone' => '09171234567', 'password' => 'Password1', 'agree' => '1'];
+    $missing = attempt(fn () => register_retail());
+    $_POST['password_confirm'] = 'Password2';
+    $diff = attempt(fn () => register_retail());
+    $_POST['password_confirm'] = 'Password1';
+    $ok = attempt(fn () => register_retail());
+    $_POST = [];
+    return ($missing && $diff && $ok === null) ?: var_export([$missing, $diff, $ok], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

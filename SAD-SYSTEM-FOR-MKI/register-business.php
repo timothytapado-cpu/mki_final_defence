@@ -27,7 +27,9 @@ layout_public_start('Register your business');
     <h2 class="form-section">Your login</h2>
     <div class="form-grid">
       <?= field('email', 'Email (used to log in)', old('email'), 'email', 'required') ?>
-      <?= field('password', 'Password', '', 'password', 'required minlength="' . password_min_length() . '"') ?>
+      <?= field('password', 'Password', '', 'password', 'required autocomplete="new-password" minlength="' . password_min_length() . '"') ?>
+      <?= field('password_confirm', 'Confirm password', '', 'password', 'required autocomplete="new-password" data-match="f_password" minlength="' . password_min_length() . '"') ?>
+      <p class="small muted full">At least <?= password_min_length() ?> characters. Use the eye button to check what you typed.</p>
     </div>
     <div>
       <h2 class="form-section">Business documents (optional)</h2>

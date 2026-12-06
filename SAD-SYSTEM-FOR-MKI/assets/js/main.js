@@ -229,3 +229,35 @@ document.querySelectorAll('input[type=file][data-preview]').forEach((input) => {
     if (img && f) { img.src = URL.createObjectURL(f); img.hidden = false; }
   });
 });
+
+// Eye button inside password boxes: show / hide the password.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pw-toggle]');
+  if (!btn) return;
+  e.preventDefault();
+  const input = document.getElementById(btn.dataset.pwToggle);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.querySelector('.pw-show').hidden = show;
+  btn.querySelector('.pw-hide').hidden = !show;
+  const label = show ? 'Hide password' : 'Show password';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.setAttribute('aria-pressed', String(show));
+  input.focus();
+});
+
+// "Confirm password" boxes: say right away whether the two passwords match, and block submit if they don't.
+document.querySelectorAll('input[data-match]').forEach((confirmBox) => {
+  const original = document.getElementById(confirmBox.dataset.match);
+  const hint = confirmBox.closest('label').querySelector('.pw-match');
+  const check = () => {
+    const mismatch = confirmBox.value !== '' && confirmBox.value !== original.value;
+    confirmBox.setCustomValidity(mismatch ? 'The passwords do not match.' : '');
+    if (!hint) return;
+    hint.textContent = confirmBox.value === '' ? '' : mismatch ? '✗ The passwords do not match' : '✓ Passwords match';
+    hint.className = 'pw-match ' + (mismatch ? 'bad' : 'good');
+  };
+  confirmBox.addEventListener('input', check);
+  original.addEventListener('input', check);
+});

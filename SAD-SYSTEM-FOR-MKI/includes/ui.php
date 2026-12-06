@@ -225,6 +225,13 @@ function post_button(string $label, array $fields, string $variant = 'default', 
 function field(string $name, string $label, $value = '', string $type = 'text', string $attrs = ''): string
 {
     $id = 'f_' . preg_replace('/[^a-z0-9_]/i', '_', $name);
+    if ($type === 'password') {
+        // Eye button on the right of every password box: show / hide what was typed.
+        return '<label class="field" for="' . $id . '"><span>' . e($label) . '</span><span class="input-affix pw-box"><input id="' . $id . '" name="' . e($name)
+            . '" type="password" value="" ' . $attrs . '><button type="button" class="pw-toggle" data-pw-toggle="' . $id . '" aria-label="Show password" title="Show password" aria-pressed="false">'
+            . '<span class="pw-show">' . icon('eye', 18) . '</span><span class="pw-hide" hidden>' . icon('eye-off', 18) . '</span></button></span>'
+            . (strpos($attrs, 'data-match') !== false ? '<small class="pw-match" aria-live="polite"></small>' : '') . '</label>';
+    }
     return '<label class="field" for="' . $id . '"><span>' . e($label) . '</span><input id="' . $id . '" name="' . e($name) . '" type="' . e($type)
         . '" value="' . e($value) . '" ' . $attrs . '></label>';
 }

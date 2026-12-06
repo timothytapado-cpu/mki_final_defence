@@ -456,3 +456,13 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
 .confirm-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #eff6ff; color: #1d4ed8; }
 .confirm-danger .confirm-icon { background: #fef2f2; color: var(--brand); }
 .confirm-text { font-size: 14px; line-height: 1.5; color: #1e293b; }
+
+/* Password boxes: eye button on the right, match hint under "Confirm password" */
+.pw-box input { padding-left: 12px; padding-right: 44px; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 32px; border: 0; background: none; color: #475569; border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+.pw-toggle:hover { background: #f1f5f9; color: var(--ink); }
+.pw-toggle:focus-visible { outline: 2px solid var(--brand); }
+.pw-toggle [hidden] { display: none; }
+.pw-match { font-size: 12px; min-height: 0; }
+.pw-match.good { color: #15803d; }
+.pw-match.bad { color: var(--brand); }
