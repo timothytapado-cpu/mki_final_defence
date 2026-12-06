@@ -127,7 +127,7 @@ function layout_retail_start(string $title): void
     $unread = unread_notifications($user['id']);
     $here = basename(current_path());
     $link = fn ($file, $label) => '<a href="' . e(app_url('modules/b2c/' . $file)) . '" class="' . ($here === $file ? 'active' : '') . '">' . e($label) . '</a>';
-    echo '<div class="topstrip"><div class="wrap"><span>TOP TOKYO GROCERS / RETAIL BY METRO KITCHEN</span><span class="hide-sm">Tax-inclusive prices • Delivered with care</span></div></div>'
+    echo '<div class="topstrip"><div class="wrap"><span>TOP TOKYO GROCERS / RETAIL BY METRO KITCHEN</span><span class="hide-sm">' . (prices_include_vat('B2C') ? 'Prices include VAT' : 'Prices before VAT') . ' • Free delivery on orders ' . money0(order_settings()['free_delivery_threshold']) . '+</span></div></div>'
         . '<header class="retail-header"><div class="wrap retail-header-inner">'
         . '<a href="' . e(app_url('modules/b2c/index.php')) . '" class="retail-brand">Top Tokyo Grocers</a>'
         . '<nav class="retail-nav">' . $link('index.php', 'Home') . $link('products.php', 'Categories') . $link('orders.php', 'My Orders') . '</nav>'

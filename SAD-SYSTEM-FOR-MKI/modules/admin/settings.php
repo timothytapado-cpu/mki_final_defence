@@ -28,6 +28,10 @@ if ($section === 'general') {
         . '<div class="full">' . checkbox_field('maintenance_mode', 'Maintenance mode (informational banner)', !empty($g['maintenance_mode'])) . '</div>');
     $form('delivery_fee', 'Delivery fees', field('B2C', 'Retail (B2C) delivery fee ₱', old('B2C', $fee['B2C'] ?? 0), 'number', 'step="0.01" min="0" required')
         . field('B2B', 'Business (B2B) delivery fee ₱', old('B2B', $fee['B2B'] ?? 0), 'number', 'step="0.01" min="0" required'));
+    $os = order_settings();
+    $form('orders', 'Order rules', field('free_delivery_threshold', 'Free B2C delivery from ₱ (0 = off)', old('free_delivery_threshold', $os['free_delivery_threshold']), 'number', 'step="0.01" min="0" required')
+        . field('payment_window_hours', 'Hours to fix a rejected or missing payment before auto-cancel', old('payment_window_hours', $os['payment_window_hours']), 'number', 'min="1" max="168" required')
+        . field('max_delivery_attempts', 'Failed deliveries before auto-cancel', old('max_delivery_attempts', $os['max_delivery_attempts']), 'number', 'min="1" max="10" required'));
 } elseif ($section === 'vat') {
     $v = get_setting('vat');
     $form('vat', 'Value-added tax', field('rate_percent', 'VAT rate (%)', old('rate_percent', round((float) ($v['rate'] ?? 0.12) * 100, 2)), 'number', 'step="0.01" min="0" max="50" required')
@@ -38,6 +42,6 @@ if ($section === 'general') {
     $s = get_setting('security');
     $form('security', 'Sign-in and passwords', field('password_min_length', 'Minimum password length', old('password_min_length', $s['password_min_length'] ?? 8), 'number', 'min="8" max="64" required')
         . field('session_hours', 'Session length (hours)', old('session_hours', $s['session_hours'] ?? 12), 'number', 'min="1" max="72" required')
-        . field('max_login_attempts', 'Max login attempts', old('max_login_attempts', $s['max_login_attempts'] ?? 5), 'number', 'min="3" max="20" required'));
+        . field('max_login_attempts', 'Max login attempts (account locks for 15 minutes)', old('max_login_attempts', $s['max_login_attempts'] ?? 5), 'number', 'min="3" max="20" required'));
 }
 layout_workspace_end();

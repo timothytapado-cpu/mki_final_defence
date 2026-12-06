@@ -144,7 +144,14 @@ function cart_totals_html(array $cart): string
     $html = '<div class="totals"><div><span>Subtotal' . ($cart['vat_inclusive'] ? ' (VAT included)' : '') . '</span><span>' . money($cart['subtotal']) . '</span></div>';
     $html .= '<div class="muted"><span>VAT ' . num($cart['vat_rate'] * 100) . '%' . ($cart['vat_inclusive'] ? ' (included)' : '') . '</span><span>' . money($cart['vat']) . '</span></div>';
     $html .= '<div><span>Delivery fee</span><span>' . ((float) $cart['delivery_fee'] > 0 ? money($cart['delivery_fee']) : 'Free') . '</span></div>';
-    return $html . '<div class="grand"><span>Total</span><span>' . money($cart['total']) . '</span></div></div>';
+    $html .= '<div class="grand"><span>Total</span><span>' . money($cart['total']) . '</span></div></div>';
+    $free = (float) ($cart['free_delivery_threshold'] ?? 0);
+    if ($free > 0) {
+        $html .= (float) $cart['subtotal'] >= $free
+            ? '<p class="small text-ok mt">You qualify for free delivery (orders of ' . money($free) . ' or more).</p>'
+            : '<p class="small muted mt">Add ' . money($free - (float) $cart['subtotal']) . ' more for free delivery (orders of ' . money($free) . ' or more).</p>';
+    }
+    return $html;
 }
 
 function shop_cart_page(string $channel): void
@@ -184,7 +191,8 @@ function shop_cart_page(string $channel): void
     echo '<div class="two-col"><section class="card"><form method="post" id="cart-form">' . csrf_field() . '<input type="hidden" name="action" value="update"></form>';
     data_table($cart['items'], [
         'Product' => fn ($i) => '<span class="strong">' . e($i['name']) . '</span><br><span class="small muted">' . e($i['sku']) . ' · ' . e($i['unit_name']) . '</span>'
-            . ($channel === 'B2B' && (float) $i['quantity'] < (float) $i['min_order_qty'] ? '<br><span class="small text-brand">Minimum ' . qty($i['min_order_qty']) . '</span>' : ''),
+            . ($channel === 'B2B' && (float) $i['quantity'] < (float) $i['min_order_qty'] ? '<br><span class="small text-brand">Minimum ' . qty($i['min_order_qty']) . '</span>' : '')
+            . (!empty($i['expiration_date']) && $i['expiration_date'] < date('Y-m-d') ? '<br>' . badge('Expired: remove before checkout', 'red') : ''),
         'Price' => fn ($i) => money($i['unit_price']),
         'Quantity' => fn ($i) => '<input form="cart-form" class="qty-input" type="number" min="0" step="1" name="qty[' . (int) $i['cart_item_id'] . ']" value="' . e(qty($i['quantity'])) . '">',
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
@@ -309,6 +317,11 @@ function shop_order_page(string $channel): void
             request_cancellation($user, $id, require_text('reason', 5, 'Reason', 500));
             return 'Cancellation requested. Purchasing will review it.';
         }
+        if ($action === 'resubmit_payment') {
+            $proof = save_upload($_FILES['proof'] ?? null, UPLOAD_TYPES_DOCS, 'uploads', 'proof-');
+            resubmit_payment($user, $id, trim((string) input('external_reference')), $proof[0] ?? null);
+            return 'New payment reference sent. Finance will verify it shortly.';
+        }
         if ($action === 'reorder') {
             $o = own_order($user, $id);
             $skipped = cart_reorder($user['id'], $channel, $o['items']);
@@ -364,15 +377,25 @@ function shop_order_page(string $channel): void
     card_close();
     echo '</div><div class="stack">';
     card_open('Payment');
-    foreach ($o['payments'] as $p) {
+    foreach ($o['payments'] as $pi => $p) {
+        echo $pi ? '<hr class="divider">' : '';
         detail_list([['Payment', e($p['payment_number'])], ['Method', e($p['method_name'])], ['Amount', money($p['amount'])], ['Status', payment_badge($p['status'])],
             ['Reference', e($p['external_reference'])], ['Confirmed', e(fmt_datetime($p['confirmed_at']))]]);
     }
     if ($o['credit_due_on']) {
         echo '<p class="small mt">Payment due on <span class="strong">' . e(fmt_date($o['credit_due_on'])) . '</span></p>';
     }
-    if ($o['payment_status'] === 'rejected') {
-        notice('Finance could not verify this payment. Please contact us with your proof of payment.', 'red');
+    if (in_array($o['payment_status'], ['rejected', 'awaiting'], true) && $o['payment_policy'] === 'prepaid' && $o['status'] !== 'cancelled') {
+        $last = end($o['payments']);
+        $why = $o['payment_status'] === 'rejected' ? scalar("SELECT reason FROM payment_status_history WHERE payment_id = ? AND to_status = 'rejected' ORDER BY history_id DESC LIMIT 1", [$last['payment_id']]) : null;
+        $hours = (int) order_settings()['payment_window_hours'];
+        $deadline = date('M j, Y g:i A', strtotime((string) $last['updated_at']) + $hours * 3600);
+        notice(($o['payment_status'] === 'rejected' ? 'Finance could not verify this payment' . ($why ? ': ' . e($why) : '') . '. ' : 'This order has no payment yet. ')
+            . 'Send a corrected reference and proof of payment by <b>' . e($deadline) . '</b>, or the order is cancelled automatically.', 'red');
+        echo '<form method="post" enctype="multipart/form-data" class="stack mt">' . csrf_field() . '<input type="hidden" name="action" value="resubmit_payment">'
+            . field('external_reference', 'New reference number', '', 'text', 'required maxlength="100"')
+            . '<label class="field"><span>Proof of payment (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+            . '<button class="btn btn-primary" type="submit">Resubmit payment</button></form>';
     }
     card_close();
     card_open('Status history');

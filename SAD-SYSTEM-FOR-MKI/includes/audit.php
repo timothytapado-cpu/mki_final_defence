@@ -4,7 +4,7 @@
 /** Every status change, verification, override and denial writes an audit_logs row with the acting role. */
 function audit(string $action, ?string $entityName = null, $entityKey = null, $changes = null, string $outcome = 'success', bool $asSystem = false): void
 {
-    $u = $asSystem ? null : current_user();
+    $u = ($asSystem || !empty($GLOBALS['audit_as_system'])) ? null : current_user();
     $ip = $_SERVER['REMOTE_ADDR'] ?? null;
     $row = [$u['id'] ?? null, $u['role_id'] ?? null, $u ? 'user' : 'system', $action, $entityName,
         $entityKey !== null ? (string) $entityKey : null, $outcome,
@@ -70,8 +70,19 @@ function vat_note(string $channel): string
     return prices_include_vat($channel) ? 'VAT included' : '+ ' . num(vat_rate() * 100) . '% VAT at checkout';
 }
 
-function delivery_fee(string $channel): float
+/** Order rules: payment window, delivery attempts, free-delivery threshold (B2C). */
+function order_settings(): array
 {
+    return get_setting('orders') + ['payment_window_hours' => 24, 'max_delivery_attempts' => 3, 'free_delivery_threshold' => 1500];
+}
+
+/** Flat fee per channel; B2C orders whose subtotal reaches the free-delivery threshold ship free. */
+function delivery_fee(string $channel, ?float $subtotal = null): float
+{
+    $threshold = (float) (order_settings()['free_delivery_threshold'] ?? 0);
+    if ($channel === 'B2C' && $subtotal !== null && $threshold > 0 && $subtotal >= $threshold) {
+        return 0.0;
+    }
     return (float) (get_setting('delivery_fee')[$channel] ?? 0);
 }
 
@@ -118,6 +129,21 @@ function update_setting(string $key, array $in): void
                 fail('Login attempts must be between 3 and 20.');
             }
             $value = ['password_min_length' => $min, 'session_hours' => $hours, 'max_login_attempts' => $attempts];
+            break;
+        case 'orders':
+            $window = input_int('payment_window_hours');
+            $attempts = input_int('max_delivery_attempts');
+            $free = input_float('free_delivery_threshold');
+            if ($window < 1 || $window > 168) {
+                fail('Payment window must be between 1 and 168 hours.');
+            }
+            if ($attempts < 1 || $attempts > 10) {
+                fail('Delivery attempts must be between 1 and 10.');
+            }
+            if ($free === null || $free < 0) {
+                fail('Free-delivery threshold must be zero (off) or more.');
+            }
+            $value = ['payment_window_hours' => $window, 'max_delivery_attempts' => $attempts, 'free_delivery_threshold' => $free];
             break;
         default:
             fail('Unknown setting.');

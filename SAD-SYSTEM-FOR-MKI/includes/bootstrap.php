@@ -25,3 +25,4 @@ require_once __DIR__ . '/partner_views.php';
 require_once __DIR__ . '/staff_views.php';
 
 start_secure_session();
+run_order_housekeeping();

@@ -31,6 +31,25 @@ foreach (array_slice($cancels, 0, 6) as $cr) {
 echo '</ul>';
 card_close();
 echo '</div>';
+echo '<div class="grid grid-3 mt">';
+$del = delivery_outcomes(90);
+card_open('Delivery success rate (last 90 days)');
+if ($del['total']) {
+    echo '<p class="metric-value">' . e(num($del['success_rate'])) . '%</p><p class="small muted">' . num($del['delivered']) . ' delivered · ' . num($del['failed']) . ' failed of ' . num($del['total']) . ' attempts</p>';
+    share_bar([['Delivered', $del['delivered'], '#15803d'], ['Failed', $del['failed'], '#c8102e']]);
+} else {
+    echo '<p class="empty">No completed delivery attempts yet.</p>';
+}
+card_close();
+card_open('Items expiring soon', '', button_link(app_url('modules/purchasing/low-stock.php'), 'View'));
+$exp = expiry_buckets();
+array_sum(array_column($exp, 'Products')) ? hbar_chart(array_map(fn ($r) => [$r['label'], $r['Products']], $exp), false, '#d97706') : print('<p class="empty">No stock expires in the next 90 days.</p>');
+echo '<p class="small muted mt">Products in stock, by days until their expiration date. Expired items are hidden from the shop.</p>';
+card_close();
+card_open('Order status funnel (last 90 days)');
+hbar_chart(order_status_funnel(90), false, '#1d4ed8');
+card_close();
+echo '</div>';
 card_open('Needs action', 'mt', button_link(app_url('modules/purchasing/orders.php', ['mode' => 'incoming']), 'All incoming'));
 data_table($needs, purchasing_order_cols(), fn ($o) => app_url('modules/purchasing/order-details.php', ['id' => $o['order_id']]), 'Nothing waiting. Nice work!');
 card_close();

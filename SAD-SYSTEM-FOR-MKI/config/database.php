@@ -68,8 +68,22 @@ function get_pdo_connection(): PDO
         }
     }
 
+    upgrade_database($server);
+
     $connection = $server;
     return $connection;
+}
+
+/** Small in-place upgrades so an existing database picks up new columns and settings without a reset. */
+function upgrade_database(PDO $pdo): void
+{
+    $has = $pdo->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+                          AND table_name = 'business_profiles' AND column_name = 'credit_limit'")->fetchColumn();
+    if (!(int) $has) {
+        $pdo->exec('ALTER TABLE business_profiles ADD COLUMN credit_limit DECIMAL(15,2) NULL');
+    }
+    $pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
+        ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 1500}')");
 }
 
 /** The database is ready once setup has finished: the triggers are the last thing it adds. */
