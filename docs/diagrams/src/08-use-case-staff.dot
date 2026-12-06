@@ -25,7 +25,8 @@ permissions, unlock sign-in"];
     uc_revcan [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Review cancellation request"];
     uc_inv [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage inventory
 (adjust stock, expiry dates)"];
-    uc_prices [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage catalog prices"];
+    uc_prices [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Create products, edit
+product records and prices"];
     uc_verify [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Verify or reject payment"];
     uc_void [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Void payment with reason"];
     uc_refund [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Complete refund"];

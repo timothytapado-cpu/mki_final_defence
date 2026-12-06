@@ -176,9 +176,9 @@ def level0() -> None:
         flow("p1", "D2", "profile, application,\npayment terms, credit limit"),
         flow("D1", "p1", "account, failed-login count", style="dashed"),
         # 2.0 catalog / inventory
-        flow("purch", "p2", "prices, stock adjustments,\nexpiry dates"),
-        flow("p2", "D3", "catalog offers"),
-        flow("p2", "D4", "stock levels, movements"),
+        flow("purch", "p2", "new products, photos, prices,\nstock adjustments, expiry dates"),
+        flow("p2", "D3", "items, variants, selling\nunits, catalog offers"),
+        flow("p2", "D4", "opening stock, adjustments,\nmovements"),
         flow("p2", "purch", "low-stock and\nexpiring items"),
         # 3.0 orders
         flow("b2c", "p3", "cart items, checkout,\ncancellation request"),
