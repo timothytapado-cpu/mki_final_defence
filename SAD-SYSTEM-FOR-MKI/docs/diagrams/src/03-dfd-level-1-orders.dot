@@ -45,8 +45,8 @@ failed + reason", constraint=false];
   p34 -> D8 [label="prepaid payment
 verified?", style=dashed, dir=back];
   p34 -> D7 [label="attempt no., outcome"];
-  p34 -> D6 [label="status: dispatched,
-delivered, failed_delivery"];
+  p34 -> D6 [label="status: dispatched, delivered,
+failed_delivery; B2B due date"];
   p34 -> p35 [label="3rd failed attempt", constraint=false];
   p34 -> p36 [label="delivered", constraint=false];
   cust -> p35 [label="cancellation request"];

@@ -21,7 +21,8 @@ B2B Partner"];
   D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
   p3 -> p41 [label="new order total, method", constraint=false];
   cust -> p41 [label="reference no., proof
-(new or resubmitted)"];
+(new or resubmitted;
+must not be reused)"];
   p41 -> D8 [label="payment: pending / awaiting,
 gateway transaction"];
   gw -> p42 [label="signed webhook event"];
@@ -42,7 +43,7 @@ refund completion"];
 reopened balance, refund"];
   p44 -> D9 [label="reversal audit entry"];
   p45 -> D6 [label="delivered B2B orders,
-credit due dates", style=dashed, dir=back];
+due dates (delivery + terms)", style=dashed, dir=back];
   p45 -> D8 [label="open balances", style=dashed, dir=back];
   p45 -> D2 [label="credit limit, terms", style=dashed, dir=back];
   fin -> p45 [label="receivables aging

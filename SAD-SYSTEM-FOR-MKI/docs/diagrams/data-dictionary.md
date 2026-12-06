@@ -342,7 +342,7 @@ Customer and partner orders (header).
 | submitted_at | DATETIME | No |  | CURRENT_TIMESTAMP | When it was submitted. |
 | confirmed_at | DATETIME | Yes |  |  | When it was confirmed. |
 | payment_deadline_at | DATETIME | Yes |  |  | Time by which a prepaid payment must be verified before auto-cancel. |
-| credit_due_on | DATE | Yes |  |  | B2B due date computed from the active payment terms. |
+| credit_due_on | DATE | Yes |  |  | B2B due date: set when the order is delivered, delivery date + payment term days (empty until then). |
 | updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
 | prices_include_vat | TINYINT(1) | No |  | 0 | 1 if VAT is inside the prices, 0 if added on top. |
 
@@ -470,7 +470,7 @@ Payment records of an order; a rejected or voided payment is kept and a new one 
 | method_id | BIGINT | No | FK |  | References payment_methods.method_id. |
 | payment_number | VARCHAR(40) | No | UQ |  | Human-readable unique number. |
 | amount | DECIMAL(15,2) | No |  |  | Amount in pesos. Rule: amount >= 0. |
-| external_reference | VARCHAR(200) | Yes |  |  | Reference number from GCash, Maya or the bank. |
+| external_reference | VARCHAR(200) | Yes |  |  | Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment. |
 | proof_object_key | VARCHAR(255) | Yes |  |  | Stored file name of the uploaded proof of payment. |
 | status | VARCHAR(24) | No |  | pending | awaiting (collect on/after delivery), pending (to verify), verified, rejected or voided. |
 | processed_externally_at | DATETIME | Yes |  |  | When the record was processed externally. |

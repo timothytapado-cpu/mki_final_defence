@@ -3,7 +3,7 @@ digraph dfd2_checkout {
   node [fontname="Helvetica", fontsize=11];
   edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
   a [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.1</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Validate Cart Lines<BR/>(channel, active, min qty,<BR/>not expired)</TD></TR></TABLE>>];
-  b [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Validate Payment<BR/>Method and Reference</TD></TR></TABLE>>];
+  b [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Validate Payment Method<BR/>and Reference (not<BR/>used on another payment)</TD></TR></TABLE>>];
   c [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.3</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Check B2B Credit Limit<BR/>and Payment Terms</TD></TR></TABLE>>];
   d [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.4</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Create Order with<BR/>Price and VAT Snapshot</TD></TR></TABLE>>];
   e [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2.5</B></FONT></TD></TR><HR/><TR><TD WIDTH="165">Deduct Stock and<BR/>Record Movement</TD></TR></TABLE>>];
@@ -27,7 +27,10 @@ B2B Partner"];
   a -> D3 [label="offer, channel, min qty", style=dashed, dir=back];
   a -> D4 [label="expiration date", style=dashed, dir=back];
   a -> b [label="valid lines", constraint=false];
-  b -> D8 [label="active payment methods", style=dashed, dir=back];
+  b -> D8 [label="active payment methods,
+references already used", style=dashed, dir=back];
+  cust -> b [label="error: reference missing
+or already used", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
   b -> c [label="payment policy
 (prepaid / cod / post_delivery)", constraint=false];
   c -> D2 [label="active terms,

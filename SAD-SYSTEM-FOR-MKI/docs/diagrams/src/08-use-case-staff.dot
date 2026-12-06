@@ -11,8 +11,8 @@ digraph usecase {
 tries, session timeout)"];
     uc_approve [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Review B2B application
 (payment terms, credit limit)"];
-    uc_users [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage users, roles
-and permissions"];
+    uc_users [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage users, roles and
+permissions, unlock sign-in"];
     uc_settings [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Configure system settings
 (VAT, delivery fee, security)"];
     uc_audit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View audit trail"];
