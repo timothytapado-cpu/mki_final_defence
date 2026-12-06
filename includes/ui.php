@@ -269,3 +269,13 @@ function empty_state(string $title, string $text, string $actions = ''): void
 {
     echo '<div class="empty-state"><p class="empty-title">' . e($title) . '</p><p class="muted">' . e($text) . '</p>' . ($actions ? '<div class="empty-actions">' . $actions . '</div>' : '') . '</div>';
 }
+
+/** Co-branding panel used on the landing pages: MKI logo and Top Tokyo Grocers logo side by side. */
+function brand_logos_panel(string $class = ''): string
+{
+    return '<div class="brand-panel ' . e($class) . '"><div class="brand-panel-logos">'
+        . '<img class="brand-panel-mki" src="' . e(app_url('assets/images/logos/mkilogo.jpg')) . '" alt="Metro Kitchen Innovations Inc. logo">'
+        . '<span class="brand-panel-divider" aria-hidden="true"></span>'
+        . '<img class="brand-panel-ttg" src="' . e(app_url('assets/images/logos/toptokyologo.png')) . '" alt="Top Tokyo Grocers logo">'
+        . '</div><p class="brand-panel-caption"><b>Metro Kitchen Innovations Inc.</b><span>Home of Top Tokyo Grocers</span></p></div>';
+}

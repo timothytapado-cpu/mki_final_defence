@@ -16,7 +16,7 @@ flash_messages();
     <p style="color:#cbd5e1">Prices include VAT. Pay with GCash, Maya, bank transfer or cash on delivery.</p>
     <div class="row"><?= button_link(app_url('modules/b2c/products.php'), 'Shop now', 'primary') ?><?= button_link(app_url('modules/b2c/orders.php'), 'Track my orders') ?></div>
   </div>
-  <img src="<?= e(app_url('assets/images/banners/hero.png')) ?>" alt="">
+  <?= brand_logos_panel('retail-hero-brand') ?>
 </section>
 <?php if ($active): $o = $active[0]; ?>
   <div class="notice notice-blue row between"><span>Your order <strong><?= e($o['order_number']) ?></strong> is <?= e(strtolower(order_status_label($o['status']))) ?><?= count($active) > 1 ? ' (+' . (count($active) - 1) . ' more active)' : '' ?>.</span>

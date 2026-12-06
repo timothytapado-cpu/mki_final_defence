@@ -38,7 +38,7 @@ layout_public_start('Log in');
 ?>
 <div class="wrap">
   <div class="auth-wrap">
-    <div class="auth-side"><div class="auth-side-text"><h2>One account, the right workspace.</h2><p>Customers, business partners and Metro Kitchen staff all sign in here.</p></div></div>
+    <div class="auth-side"><?= brand_logos_panel() ?><div class="auth-side-text"><h2>One account, the right workspace.</h2><p>Customers, business partners and Metro Kitchen staff all sign in here.</p></div></div>
     <form method="post" class="auth-form" id="login-form">
       <?= csrf_field() ?>
       <input type="hidden" name="next" value="<?= e((string) ($_GET['next'] ?? $_POST['next'] ?? '')) ?>">

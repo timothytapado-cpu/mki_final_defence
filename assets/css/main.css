@@ -208,14 +208,16 @@ a.metric:hover { border-color: #fecdd3; color: inherit; }
 .hero-copy { font-size: 17px; color: var(--muted); margin-top: 20px; max-width: 560px; }
 .hero-actions { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
 .hero-img { width: 100%; height: 440px; object-fit: cover; border-radius: 18px; }
+.brand-panel.hero-img { height: 440px; }
 .brand-strip { display: flex; gap: 36px; align-items: center; flex-wrap: wrap; padding: 18px 0 8px; opacity: .8; }
 .brand-strip img { height: 34px; width: auto; object-fit: contain; filter: grayscale(30%); }
 .section-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 40px 0 18px; }
 .section-title h2 { font-size: 22px; font-weight: 700; }
 .auth-wrap { max-width: 980px; margin: 48px auto; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.auth-side { background: var(--ink) url("../images/banners/hero.png") center / cover; position: relative; min-height: 520px; }
-.auth-side::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30, 41, 59, .1), rgba(30, 41, 59, .85)); }
-.auth-side-text { position: absolute; z-index: 1; bottom: 28px; left: 28px; right: 28px; color: #fff; }
+.auth-side { background: #fff; border-right: 1px solid var(--line); position: relative; min-height: 520px; display: flex; flex-direction: column; }
+.auth-side .brand-panel { flex: 1; border: 0; border-radius: 0; background: transparent; }
+.auth-side-text { padding: 0 28px 28px; color: var(--ink); }
+.auth-side-text p { color: var(--muted); }
 .auth-side-text h2 { font-size: 24px; }
 .auth-form { padding: 40px; display: grid; gap: 16px; align-content: start; }
 .auth-form h1 { font-size: 26px; }
@@ -263,6 +265,21 @@ a.metric:hover { border-color: #fecdd3; color: inherit; }
 .retail-hero > div { padding: 40px; display: grid; gap: 14px; align-content: center; }
 .retail-hero h1 { font-size: 34px; line-height: 1.15; }
 .retail-hero img { width: 100%; height: 100%; object-fit: cover; min-height: 260px; }
+.retail-hero .brand-panel { border-radius: 0; border: 0; min-height: 260px; }
+.retail-hero .brand-panel img { min-height: 0; width: auto; object-fit: contain; }
+.retail-hero .brand-panel-mki { height: 90px; }
+.retail-hero .brand-panel-ttg { height: 96px; }
+/* Narrow panels (login side, retail hero): stack the two logos with a horizontal divider */
+.auth-side .brand-panel-logos, .retail-hero .brand-panel-logos { flex-direction: column; gap: 18px; }
+.auth-side .brand-panel-divider, .retail-hero .brand-panel-divider { width: 96px; height: 1px; }
+/* Co-branding panel (MKI + Top Tokyo Grocers logos) on landing pages */
+.brand-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 32px; text-align: center; }
+.brand-panel-logos { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; }
+.brand-panel-mki { height: 110px; width: auto; }
+.brand-panel-ttg { height: 120px; width: auto; max-width: 100%; }
+.brand-panel-divider { width: 1px; height: 96px; background: var(--line); }
+.brand-panel-caption { display: grid; gap: 2px; color: var(--muted); font-size: 13px; }
+.brand-panel-caption b { color: var(--ink); font-size: 15px; }
 
 /* ---------- Workspace (sidebar) ---------- */
 .ws { display: flex; min-height: 100vh; }
