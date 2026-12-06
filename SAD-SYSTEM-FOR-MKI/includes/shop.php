@@ -57,9 +57,12 @@ function add_to_cart_form(string $channel, array $p, bool $large = false): strin
         return '<button class="btn btn-default' . ($large ? '' : ' btn-sm') . '" disabled>Out of stock</button>';
     }
     $min = $channel === 'B2B' ? (float) $p['min_order_qty'] : 1;
-    return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px">' . csrf_field()
+    $anchor = 'add-' . (int) $p['offer_id'];
+    $back = preg_replace('/#.*$/', '', (string) ($_SERVER['REQUEST_URI'] ?? '')) . '#' . $anchor;
+    // With JavaScript the item is added in place (no reload); without it the page returns to this same product.
+    return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px;scroll-margin-top:120px" id="' . $anchor . '" data-ajax-cart>' . csrf_field()
         . '<input type="hidden" name="action" value="add"><input type="hidden" name="offer_id" value="' . (int) $p['offer_id'] . '">'
-        . '<input type="hidden" name="back" value="' . e($_SERVER['REQUEST_URI'] ?? '') . '">'
+        . '<input type="hidden" name="back" value="' . e($back) . '">'
         . '<input class="qty-input" type="number" name="quantity" min="' . e(qty($min)) . '" step="1" value="' . e(qty($min)) . '" aria-label="Quantity">'
         . '<button class="btn btn-primary' . ($large ? '' : ' btn-sm') . '" type="submit">Add to cart</button></form>';
 }
@@ -157,6 +160,22 @@ function cart_totals_html(array $cart): string
 function shop_cart_page(string $channel): void
 {
     $user = shop_user($channel);
+    // Add to cart from a product card without reloading the page (assets/js/main.js sends this).
+    if (is_post() && input('action') === 'add' && (input('ajax') === '1' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch')) {
+        header('Content-Type: application/json');
+        try {
+            verify_csrf();
+            tx(fn () => cart_add($user['id'], $channel, input_int('offer_id'), (float) input_float('quantity', 1)));
+            $name = (string) scalar('SELECT i.name FROM catalog_offers o JOIN item_selling_units su ON su.selling_unit_id = o.selling_unit_id
+                                       JOIN item_variants v ON v.variant_id = su.variant_id JOIN items i ON i.item_id = v.item_id WHERE o.offer_id = ?', [input_int('offer_id')]);
+            echo json_encode(['ok' => true, 'message' => ($name ?: 'Item') . ' added to your cart.', 'count' => cart_count($user['id']),
+                'cart_url' => shop_url($channel, 'cart.php')]);
+        } catch (AppError $e) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'message' => $e->getMessage()]);
+        }
+        exit;
+    }
     handle_post(function () use ($user, $channel) {
         $action = (string) input('action');
         if ($action === 'add') {
