@@ -6,6 +6,7 @@ and the **Super Admin, Purchasing, Finance and Marketing** departments each have
 
 **Stack:** native PHP 8 (no framework), MySQL / MariaDB through PDO, HTML, CSS and JavaScript, served by Apache in XAMPP.
 No Composer, no Node.js, no internet connection needed. Charts are drawn by the server, so everything works offline.
+E-payment QR codes (QR Ph format) are drawn in the browser by `assets/js/vendor/qrcode.js` (QR Code Generator by Kazuhiko Arase, MIT license), included in the project.
 
 ---
 
