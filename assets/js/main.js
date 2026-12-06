@@ -321,3 +321,22 @@ if (document.querySelector('.pay-qr-box[data-wallet-status]')) {
   pollWalletPayments();
   setInterval(() => { if (!document.hidden) pollWalletPayments(); }, 3000);
 }
+
+// Stock limit on quantity boxes: warn as soon as more than the available stock is typed, and block the form
+// (the browser refuses to send a box with a custom error). The + button stops at the stock.
+function checkStockLimit(input) {
+  const field = input.closest('.qty-field');
+  if (!field || input.max === '') return;
+  const max = parseFloat(input.max);
+  const n = parseFloat(String(input.value).replace(/,/g, '')) || 0;
+  const over = n > max;
+  const warn = field.querySelector('.qty-warn');
+  const msg = max <= 0 ? 'Out of stock.' : `Only ${max.toLocaleString()} available. Please lower the quantity.`;
+  input.setCustomValidity(over ? msg : '');
+  field.classList.toggle('is-over', over);
+  if (warn) { warn.textContent = over ? msg : ''; warn.hidden = !over; }
+  const plus = field.querySelector('.qty-btn[data-step="1"]');
+  if (plus && !input.disabled) plus.disabled = n >= max;
+}
+document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('.qty-field .qty-input')) checkStockLimit(e.target); });
+document.querySelectorAll('.qty-field .qty-input').forEach(checkStockLimit);

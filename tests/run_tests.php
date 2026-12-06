@@ -589,6 +589,27 @@ t('TC-49', 'Order paid on the simulated wallet: the provider confirms it automat
     return ($pay['provider_status'] === 'succeeded' && $pay['status'] === 'pending' && $linked === (int) $pay['payment_id']) ?: var_export([$pay, $linked], true);
 });
 
+t('TC-50', 'Cart refuses more than the available stock (adding, adding again, and changing the quantity); checkout still refuses it too', function () use ($b2c, $cheap) {
+    $u = login_as($b2c);
+    exec_sql('DELETE FROM cart_items WHERE cart_id = ?', [cart_id_for($u['id'])]);
+    $offer = catalog_offer('B2C', (int) $cheap['offer_id']);
+    $avail = (float) $offer['available_units'];
+    $tooMany = attempt(fn () => cart_add($u['id'], 'B2C', (int) $cheap['offer_id'], $avail + 1));
+    $okAll = attempt(fn () => cart_add($u['id'], 'B2C', (int) $cheap['offer_id'], $avail));
+    $oneMore = attempt(fn () => cart_add($u['id'], 'B2C', (int) $cheap['offer_id'], 1));
+    $itemId = (int) scalar('SELECT cart_item_id FROM cart_items WHERE cart_id = ?', [cart_id_for($u['id'])]);
+    $setOver = attempt(fn () => cart_set_quantity($u['id'], $itemId, $avail + 5));
+    $over = cart_over_stock(cart_view($u['id'], 'B2C'));
+    exec_sql('UPDATE cart_items SET quantity = ? WHERE cart_item_id = ?', [$avail + 1, $itemId]); // stock fell after it was added
+    $flagged = count(cart_over_stock(cart_view($u['id'], 'B2C')));
+    $checkout = attempt(fn () => checkout($u, 'B2C', ['method_code' => 'COD', 'external_reference' => '', 'address_id' => null,
+        'recipient_name' => 'T', 'recipient_phone' => '09170000000', 'delivery_address' => '1 Test St., Quezon City']));
+    exec_sql('DELETE FROM cart_items WHERE cart_id = ?', [cart_id_for($u['id'])]);
+    $ok = $tooMany && strpos($tooMany, 'Only') === 0 && $okAll === null && $oneMore && strpos($oneMore, 'already have') !== false
+        && $setOver && !$over && $flagged === 1 && $checkout && strpos($checkout, 'Not enough stock') === 0;
+    return $ok ?: var_export([$tooMany, $okAll, $oneMore, $setOver, $flagged, $checkout], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {
