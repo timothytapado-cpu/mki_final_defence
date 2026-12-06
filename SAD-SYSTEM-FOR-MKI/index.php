@@ -21,7 +21,7 @@ layout_public_start('Welcome');
         <?= button_link(app_url('login.php'), 'Log in', 'ghost') ?>
       </div>
     </div>
-    <img class="hero-img" src="<?= e(app_url('assets/images/banners/hero.png')) ?>" alt="Japanese dishes prepared with Top Tokyo Grocers products">
+    <?= brand_logos_panel('hero-img') ?>
   </section>
   <div class="brand-strip" aria-label="Brands we carry">
     <?php foreach (['kikkoman', 'kewpie', 'mizkan', 'suntory', 'bulldog', 'mt-fuji'] as $b): ?>

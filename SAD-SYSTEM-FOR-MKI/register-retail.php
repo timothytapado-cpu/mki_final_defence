@@ -16,7 +16,7 @@ layout_public_start('Create a customer account');
 ?>
 <div class="wrap">
   <div class="auth-wrap">
-    <div class="auth-side"><div class="auth-side-text"><h2>Top Tokyo Grocers</h2><p>Retail prices with VAT included, delivered to your door. Pay by GCash, Maya, bank transfer or cash on delivery.</p></div></div>
+    <div class="auth-side"><?= brand_logos_panel() ?><div class="auth-side-text"><h2>Top Tokyo Grocers</h2><p>Retail prices with VAT included, delivered to your door. Pay by GCash, Maya, bank transfer or cash on delivery.</p></div></div>
     <form method="post" class="auth-form">
       <?= csrf_field() ?>
       <div><h1>Create your account</h1><p class="muted">For personal and household orders.</p></div>
