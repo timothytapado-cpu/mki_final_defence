@@ -43,7 +43,7 @@ def use_case() -> None:
         "bal": "View balances and due dates",
         "webhook": "Confirm payment (webhook)",
         "approve": "Review B2B application\n(payment terms, credit limit)",
-        "users": "Manage users, roles\nand permissions",
+        "users": "Manage users, roles and\npermissions, unlock sign-in",
         "settings": "Configure system settings\n(VAT, delivery fee, security)",
         "audit": "View audit trail",
         "process": "Process order\n(confirm, prepare, dispatch)",
@@ -131,7 +131,7 @@ def order_state() -> None:
         ("pending", "confirmed", "Purchasing confirms"),
         ("confirmed", "preparing", "Purchasing starts preparing"),
         ("preparing", "dispatched", "Purchasing dispatches\n[prepaid: payment verified]\n/ open delivery attempt n"),
-        ("dispatched", "delivered", "delivery succeeded\n/ issue invoice"),
+        ("dispatched", "delivered", "delivery succeeded\n/ issue invoice,\nset B2B due date"),
         ("dispatched", "failed_delivery", "delivery failed\n[reason recorded]"),
         ("delivered", "completed", "[payment verified\nby Finance]"),
         ("completed", "end", ""),
@@ -144,7 +144,7 @@ def order_state() -> None:
         '  completed -> delivered [label="Finance voids payment\\n[reason >= 10 chars]\\n/ open new payment", constraint=false, style=dashed];',
         '  pending -> cancelled [label="Purchasing cancels [reason],\\napproves customer request, or\\nprepaid payment rejected and not\\nresubmitted, or never received,\\nwithin 24 h (automatic)", color="#B22222", fontcolor="#B22222"];',
         '  confirmed -> cancelled [label="Purchasing cancels [reason],\\napproves request, or\\npayment window\\nexpired (automatic)", color="#B22222", fontcolor="#B22222"];',
-        '  preparing -> cancelled [label="Purchasing approves\\ncustomer request", color="#B22222", fontcolor="#B22222"];',
+        '  preparing -> cancelled [label="Purchasing cancels [reason],\\napproves request, or\\npayment window expired\\n(automatic)", color="#B22222", fontcolor="#B22222"];',
         '  failed_delivery -> cancelled [label="Purchasing cancels [reason]\\nor 3rd failed attempt\\n(automatic)", color="#B22222", fontcolor="#B22222"];',
         "  { rank=same; failed_delivery; delivered; }",
         "}",
@@ -197,9 +197,9 @@ STEPS = [
     ("frame", "loop", "each cart line"),
     ("msg", "O", "O", "same channel? active offer? >= minimum? not expired?", False),
     ("end",),
-    ("msg", "O", "DB", "SELECT active payment method for the channel", False),
-    ("frame", "alt", "prepaid method and no reference number"),
-    ("msg", "O", "H", "AppError: Enter the reference number", True),
+    ("msg", "O", "DB", "SELECT active payment method; is the reference on another payment?", False),
+    ("frame", "alt", "prepaid method and no reference, or reference already used"),
+    ("msg", "O", "H", "AppError: enter a (new) reference number", True),
     ("end",),
     ("frame", "opt", "channel = B2B"),
     ("msg", "O", "DB", "payment terms, credit_limit, open balance, overdue orders", False),
@@ -207,7 +207,7 @@ STEPS = [
     ("msg", "O", "H", "AppError: credit limit exceeded / overdue balance", True),
     ("end",),
     ("end",),
-    ("msg", "O", "DB", "INSERT sales_orders (pending, VAT rate, delivery fee, due date)", False),
+    ("msg", "O", "DB", "INSERT sales_orders (pending, VAT rate, delivery fee)", False),
     ("frame", "loop", "each cart line"),
     ("msg", "O", "DB", "INSERT sales_order_items (price and name snapshot)", False),
     ("msg", "O", "DB", "SELECT stock_quantity ... FOR UPDATE", False),
@@ -319,6 +319,63 @@ def sequence() -> None:
     (SRC / "11-checkout-sequence.svg").write_text("\n".join(svg), encoding="utf-8")
 
 
+def architecture() -> None:
+    def box(nid, title, body, fill, color="#7A1F1F"):
+        b = "<BR/>".join(body)
+        return (f'  {nid} [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="{color}" BGCOLOR="{fill}" STYLE="ROUNDED">'
+                f'<TR><TD><B>{title}</B></TD></TR><TR><TD><FONT POINT-SIZE="10">{b}</FONT></TD></TR></TABLE>>];')
+    L = ["digraph architecture {",
+         f'  graph [rankdir=TB, fontname="{FONT}", nodesep=0.5, ranksep=0.55, pad=0.3, compound=true];',
+         f'  node [fontname="{FONT}", fontsize=12];', f'  edge [fontname="{FONT}", fontsize=10, color="#333333"];']
+    L.append(box("browser", "Web browser (HTML, CSS, JavaScript)",
+                 ["B2C customers (Top Tokyo Grocers), B2B partners,", "Super Admin, Purchasing, Finance, Marketing"], "#E8EEF7", "#1F3B70"))
+    L.append(box("provider", "Payment providers (simulated)", ["GCash, Maya, InstaPay"], "#E8EEF7", "#1F3B70"))
+    L.append('  subgraph cluster_xampp { label=<<B>XAMPP server: Apache + PHP 8</B>>; fontsize=14; style="rounded"; color="#555555";')
+    L.append(box("apache", "Apache web server", [".htaccess blocks config/, database/, includes/, storage/, tools/, *.sql"], "#FFFFFF", "#555555"))
+    L.append(box("pres", "Presentation layer", [
+        "index.php, login.php, register-retail.php, register-business.php, pages/",
+        "modules/b2c, b2b, admin, purchasing, finance, marketing",
+        "includes/layout.php, ui.php, shop.php, charts.php (inline SVG charts)",
+        "handle_post(): CSRF check, one transaction per action, Post/Redirect/Get"], "#FFF7F5"))
+    L.append(box("webhook", "api/gateway-webhook.php", ["HMAC-SHA256 signed events,", "stored once in gateway_events"], "#FFF7F5"))
+    L.append(box("access", "Access control", [
+        "auth.php: sign-in, lockout after 5 failed tries in 15 min",
+        "(Super Admin can unlock an account)",
+        "session.php: secure session, timeout after session_hours",
+        "permissions.php: role grants, user allow/deny, separation-of-duty rules",
+        "audit.php: append-only audit trail"], "#FDF3E7", "#8A5A00"))
+    L.append(box("svc", "Business rules: includes/services/", [
+        "orders.php (checkout, status flow, cancel, auto-cancel, credit check)",
+        "payments.php, gateway.php, inventory.php, catalog.php, cart.php",
+        "partners.php, accounts.php, admin.php, reporting.php, storage.php",
+        "run_order_housekeeping(): time-based rules on page load"], "#FFF7F5"))
+    L.append(box("dal", "Data access: config/database.php", [
+        "one PDO connection, prepared statements",
+        "q(), one(), scalar(), exec_sql(), tx()",
+        "creates the database and demo data on first load, upgrade_database()"], "#E9F6F6", "#1F5E5E"))
+    L.append("  { rank=same; access; svc; }")
+    L.append("  { rank=same; pres; webhook; }")
+    L.append("  }")
+    L.append(box("db", "MySQL / MariaDB: metro_kitchen_db", [
+        "42 tables in 7 modules: Access, Business, Catalog,", "Inventory, Orders, Finance, Governance",
+        "order_totals view; triggers keep audit_logs append-only", "and inventory ledgers separate"], "#E9F6F6", "#1F5E5E"))
+    L.append(box("storage", "storage/ (file system)", ["business documents and payment proofs,", "streamed only after a permission check"], "#F2F2F2", "#555555"))
+    L += [
+        '  browser -> apache [label="HTTP requests (forms, pages)", dir=both];',
+        '  provider -> apache [label="signed webhook POST"];',
+        '  apache -> pres; apache -> webhook;',
+        '  pres -> access [label="require_role(), require_permission()"];',
+        '  pres -> svc [label="calls service functions (pages hold no SQL)"];',
+        '  webhook -> svc;',
+        '  access -> dal [label="users, permissions, audit_logs"]; svc -> dal [weight=4];',
+        '  svc -> storage [label="uploads (5 MB, type-checked)"];',
+        '  dal -> db [label="PDO / SQL"];',
+        "  { rank=same; db; storage; }",
+        "}",
+    ]
+    (SRC / "12-architecture.dot").write_text("\n".join(L) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
     SRC.mkdir(exist_ok=True)
     actor_icon()
@@ -326,3 +383,4 @@ if __name__ == "__main__":
     order_state()
     payment_state()
     sequence()
+    architecture()

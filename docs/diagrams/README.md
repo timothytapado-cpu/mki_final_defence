@@ -6,6 +6,7 @@ expired-product block, B2B credit limit, login lockout and session timeout).
 
 | File | What it is |
 |---|---|
+| `png/12-architecture.png` | System architecture (layers on XAMPP) |
 | `png/01-context-diagram.png` | Context diagram |
 | `png/00-dfd-legend.png` | DFD legend (Gane-Sarson) |
 | `png/02-dfd-level-0.png` | DFD Level 0 |
@@ -24,7 +25,7 @@ expired-product block, B2B credit limit, login lockout and session timeout).
 ## Regenerating
 
 Sources are Python scripts that write Graphviz (`src/*.dot`) and SVG files: `dfd.py` (context and DFDs), `erd.py` (ERD and data
-dictionary, parsed from the SQL schema, so a schema change shows up on the next run), `uml.py` (use case, state and sequence).
+dictionary, parsed from the SQL schema, so a schema change shows up on the next run), `uml.py` (use case, state, sequence and architecture).
 `make-docx.js` builds the Word file.
 
 ```bash

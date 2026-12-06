@@ -1582,7 +1582,7 @@
     "null": "Yes",
     "key": "",
     "default": "",
-    "description": "B2B due date computed from the active payment terms.",
+    "description": "B2B due date: set when the order is delivered, delivery date + payment term days (empty until then).",
     "revision": false
    },
    {
@@ -2268,7 +2268,7 @@
     "null": "Yes",
     "key": "",
     "default": "",
-    "description": "Reference number from GCash, Maya or the bank.",
+    "description": "Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment.",
     "revision": false
    },
    {

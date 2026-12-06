@@ -261,7 +261,7 @@ def level1_orders() -> None:
         flow("purch", "p34", "dispatch, delivered,\nfailed + reason"),
         flow("D8", "p34", "prepaid payment\nverified?", style="dashed"),
         flow("p34", "D7", "attempt no., outcome"),
-        flow("p34", "D6", "status: dispatched,\ndelivered, failed_delivery"),
+        flow("p34", "D6", "status: dispatched, delivered,\nfailed_delivery; B2B due date"),
         flow("p34", "p35", "3rd failed attempt"),
         flow("p34", "p36", "delivered"),
         flow("cust", "p35", "cancellation request"),
@@ -301,7 +301,7 @@ def level1_payments() -> None:
         L.append(store(d))
     L += [
         flow("p3", "p41", "new order total, method"),
-        flow("cust", "p41", "reference no., proof\n(new or resubmitted)"),
+        flow("cust", "p41", "reference no., proof\n(new or resubmitted;\nmust not be reused)"),
         flow("p41", "D8", "payment: pending / awaiting,\ngateway transaction"),
         flow("gw", "p42", "signed webhook event"),
         flow("p42", "D8", "gateway event,\nprovider status"),
@@ -314,7 +314,7 @@ def level1_payments() -> None:
         flow("fin", "p44", "void reason (10+ chars),\nrefund completion"),
         flow("p44", "D8", "voided payment, voided receipt,\nreopened balance, refund"),
         flow("p44", "D9", "reversal audit entry"),
-        flow("D6", "p45", "delivered B2B orders,\ncredit due dates", style="dashed"),
+        flow("D6", "p45", "delivered B2B orders,\ndue dates (delivery + terms)", style="dashed"),
         flow("D8", "p45", "open balances", style="dashed"),
         flow("D2", "p45", "credit limit, terms", style="dashed"),
         flow("p45", "fin", "receivables aging\n(current, 1-30, 31-60, 60+)"),
@@ -330,7 +330,7 @@ def level2_checkout() -> None:
     L = header("dfd2_checkout", "LR", 'ranksep=1.2, nodesep=0.35')
     procs = [
         ("a", "3.2.1", "Validate Cart Lines\n(channel, active, min qty,\nnot expired)"),
-        ("b", "3.2.2", "Validate Payment\nMethod and Reference"),
+        ("b", "3.2.2", "Validate Payment Method\nand Reference (not\nused on another payment)"),
         ("c", "3.2.3", "Check B2B Credit Limit\nand Payment Terms"),
         ("d", "3.2.4", "Create Order with\nPrice and VAT Snapshot"),
         ("e", "3.2.5", "Deduct Stock and\nRecord Movement"),
@@ -349,7 +349,8 @@ def level2_checkout() -> None:
         flow("D3", "a", "offer, channel, min qty", style="dashed"),
         flow("D4", "a", "expiration date", style="dashed"),
         flow("a", "b", "valid lines"),
-        flow("D8", "b", "active payment methods", style="dashed"),
+        flow("D8", "b", "active payment methods,\nreferences already used", style="dashed"),
+        flow("b", "cust", "error: reference missing\nor already used", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
         flow("b", "c", "payment policy\n(prepaid / cod / post_delivery)"),
         flow("D2", "c", "active terms,\ncredit limit", style="dashed"),
         flow("D6", "c", "open and overdue\nB2B orders", style="dashed"),

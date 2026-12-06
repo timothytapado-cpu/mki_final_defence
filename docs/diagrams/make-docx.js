@@ -84,18 +84,25 @@ function grid(headers, widths, rows, rowStyle = () => ({})) {
 const intro = [
   new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun('System Diagrams, ERD and Data Dictionary')] }),
   p('Web-Based Dual-Channel Ordering and Distribution Platform for Metro Kitchen Innovations Inc. (Top Tokyo Grocers)', { run: { bold: true, size: 24 } }),
-  p('These diagrams describe the PHP 8 / MySQL system in the SAD-SYSTEM-FOR-MKI folder of the project repository. They were drawn from the actual schema (database/metro_kitchen_db.sql, 42 tables) and the service code (includes/services/*.php), including the December 2026 revisions: Purchasing may cancel an order with a reason, a delivery is attempted at most 3 times, prepaid orders whose payment was rejected and not resubmitted, or never received, are cancelled automatically after the 24-hour payment window (payments waiting for Finance are never auto-cancelled), rejected payments can be resubmitted, expired products are blocked at checkout, B2B orders are checked against a credit limit, sign-in locks after 5 failed attempts and sessions expire after the configured hours.'),
+  p('These diagrams describe the PHP 8 / MySQL system in the SAD-SYSTEM-FOR-MKI folder of the project repository. They were drawn from the actual schema (database/metro_kitchen_db.sql, 42 tables) and the service code (includes/services/*.php), including the December 2026 revisions: Purchasing may cancel an order with a reason, a delivery is attempted at most 3 times, prepaid orders whose payment was rejected and not resubmitted, or never received, are cancelled automatically after the 24-hour payment window (payments waiting for Finance are never auto-cancelled), rejected payments can be resubmitted, expired products are blocked at checkout, B2B orders are checked against a credit limit, sign-in locks after 5 failed attempts (the Super Admin can unlock it), sessions expire after the configured hours, a payment reference cannot be reused on another payment, and a B2B due date is counted from delivery.'),
   p('Notation: data flow diagrams use Gane-Sarson symbols (numbered rounded process boxes, shaded external entity boxes, open-ended data stores with a D-number). The ERD uses crow\'s foot notation. Use case, state and sequence diagrams follow UML 2. The editable sources and the script that regenerates every figure are in docs/diagrams/ in the repository.'),
   new TableOfContents('Contents', { hyperlink: true, headingStyleRange: '1-2' }),
   new Paragraph({ children: [new PageBreak()] }),
 ];
 
+const architecture = [
+  h1('1. System Architecture'),
+  p('The system is a layered PHP application served by Apache on XAMPP. Pages only read the request, check the role and permission, call service functions and render HTML; they contain no SQL. Business rules live in includes/services/, and config/database.php is the only place that talks to MySQL. Uploaded files are kept in storage/, which Apache never serves directly.'),
+  ...figure('12-architecture.png', 'System architecture of the MKI platform (PHP 8, MySQL, XAMPP)'),
+  new Paragraph({ children: [new PageBreak()] }),
+];
+
 const dfd = [
-  h1('1. Context Diagram'),
+  h1('2. Context Diagram'),
   p('The context diagram shows the whole platform as a single process (0) and the seven external entities that exchange data with it: the two customer channels, the four MKI departments and the payment providers that confirm e-wallet and bank payments through a signed webhook.'),
   ...figure('01-context-diagram.png', 'Context diagram of the MKI Dual-Channel Ordering and Distribution Platform'),
   new Paragraph({ children: [new PageBreak()] }),
-  h1('2. Data Flow Diagrams'),
+  h1('3. Data Flow Diagrams'),
   p('The symbols used in the data flow diagrams are shown below. A dashed flow only reads from a data store; a solid flow writes to it or carries data between a process and an entity.'),
   ...figure('00-dfd-legend.png', 'DFD legend (Gane-Sarson notation)', 420, 120),
   p('The data stores group the 42 database tables as follows.'),
@@ -114,42 +121,42 @@ const dfd = [
     ['D11', 'System Settings', 'system_settings'],
   ]),
   new Paragraph({ children: [new PageBreak()] }),
-  h2('2.1 DFD Level 0'),
+  h2('3.1 DFD Level 0'),
   p('Level 0 breaks the platform into six major processes. External entities are on the left, processes in the middle and data stores on the right.'),
   ...figure('02-dfd-level-0.png', 'DFD Level 0'),
   new Paragraph({ children: [new PageBreak()] }),
-  h2('2.2 DFD Level 1: Process 3.0 Process Orders and Fulfillment'),
+  h2('3.2 DFD Level 1: Process 3.0 Process Orders and Fulfillment'),
   p('Process 3.0 covers the order from cart to completion. Cancellation (3.5) is reached in four ways: a customer request approved by Purchasing, a direct cancellation by Purchasing with a reason, the third failed delivery attempt, and the automatic cancellation of a prepaid order whose payment was rejected and not resubmitted, or never received, within the 24-hour payment window. A payment still waiting for Finance is never auto-cancelled. Every cancellation restores stock and voids the payment or records a refund.'),
   ...figure('03-dfd-level-1-orders.png', 'DFD Level 1 of Process 3.0 Process Orders and Fulfillment'),
   new Paragraph({ children: [new PageBreak()] }),
-  h2('2.3 DFD Level 1: Process 4.0 Manage Payments and Receivables'),
+  h2('3.3 DFD Level 1: Process 4.0 Manage Payments and Receivables'),
   p('Process 4.0 records what the customer submits, receives provider confirmations, and lets Finance verify, reject or void payments. A provider confirmation never verifies a payment by itself; Finance always does. Process 4.5 produces the receivables aging and supplies the credit check used at checkout.'),
   ...figure('04-dfd-level-1-payments.png', 'DFD Level 1 of Process 4.0 Manage Payments and Receivables'),
   new Paragraph({ children: [new PageBreak()] }),
-  h2('2.4 DFD Level 2: Process 3.2 Place Order (Checkout)'),
+  h2('3.4 DFD Level 2: Process 3.2 Place Order (Checkout)'),
   p('Checkout runs as one database transaction. Any failed check (red dotted flows) rolls back the whole order, so no order, stock deduction or payment is saved.'),
   ...figure('05-dfd-level-2-checkout.png', 'DFD Level 2 of Process 3.2 Place Order (Checkout)'),
 ];
 
 const modules = ['Access', 'Business', 'Catalog', 'Inventory', 'Orders', 'Finance', 'Governance'];
 const erdLandscape = [
-  h1('3. Entity Relationship Diagram'),
+  h1('4. Entity Relationship Diagram'),
   p('The database has 42 tables in seven modules. The overview shows every table with its primary and foreign keys. For readability it leaves out the foreign keys that only record which staff member performed an action (recorded_by, reviewed_by, changed_by and similar, all referencing users); the module diagrams that follow show every column and every relationship.'),
   ...figure('06-erd-overview.png', 'ERD overview: all 42 tables by module (keys only)', 864, 520),
 ];
 const erdModules = [];
 modules.forEach((m, i) => {
-  erdModules.push(h2(`3.${i + 1} ${m} module`));
+  erdModules.push(h2(`4.${i + 1} ${m} module`));
   const tables = dict.filter((t) => t.module === m).map((t) => t.table).join(', ');
   erdModules.push(p(`Tables: ${tables}. Grey dashed boxes are tables from other modules that this module references.`, { keepNext: true }));
   erdModules.push(...figure(`07-erd-${i + 1}-${m.toLowerCase()}.png`, `ERD of the ${m} module`, 624, 700));
 });
 erdModules.push(p('Relationship symbols: a crow\'s foot marks the "many" side, a bar marks "one", and a circle marks an optional (nullable) side. Columns shown in red with * (business_profiles.credit_limit) are added by the December 2026 revision.', { run: { size: 20 } }));
 
-const dd = [new Paragraph({ children: [new PageBreak()] }), h1('4. Data Dictionary'),
+const dd = [new Paragraph({ children: [new PageBreak()] }), h1('5. Data Dictionary'),
   p('Key: PK = primary key, FK = foreign key, UQ = unique. Null = Yes means the column may be empty. All tables use the InnoDB engine and utf8mb4 encoding. Columns marked * are added by the December 2026 revision.')];
 modules.forEach((m, i) => {
-  dd.push(h2(`4.${i + 1} ${m} module`));
+  dd.push(h2(`5.${i + 1} ${m} module`));
   dict.filter((t) => t.module === m).forEach((t) => {
     dd.push(h3(t.table));
     dd.push(p(t.description));
@@ -165,37 +172,37 @@ const transitions = [
   ['pending', 'confirmed', 'Purchasing', '-'],
   ['confirmed', 'preparing', 'Purchasing', '-'],
   ['preparing', 'dispatched', 'Purchasing', 'Prepaid orders only after Finance verifies the payment. Opens delivery attempt n.'],
-  ['dispatched', 'delivered', 'Purchasing', 'Closes the attempt as delivered; issues the invoice (DR-...).'],
+  ['dispatched', 'delivered', 'Purchasing', 'Closes the attempt as delivered; issues the invoice (DR-...); sets the B2B due date (delivery date + term days).'],
   ['dispatched', 'failed_delivery', 'Purchasing', 'Failure reason required.'],
   ['failed_delivery', 'dispatched', 'Purchasing', 'Retry, only while fewer than 3 attempts were made.'],
   ['delivered', 'completed', 'System (Finance action)', 'Automatic when the payment is verified.'],
   ['completed', 'delivered', 'Finance', 'Payment voided with a reason of at least 10 characters; a new payment is opened.'],
   ['pending, confirmed', 'cancelled', 'Purchasing', 'Direct cancellation with a reason, or approval of a customer request.'],
-  ['preparing', 'cancelled', 'Purchasing', 'Approval of a customer cancellation request.'],
+  ['preparing', 'cancelled', 'Purchasing / System', 'Cancellation with a reason, approval of a customer request, or automatic when the payment window expires.'],
   ['failed_delivery', 'cancelled', 'Purchasing / System', 'Cancellation with a reason, or automatic after the 3rd failed attempt.'],
-  ['pending, confirmed', 'cancelled', 'System', 'Prepaid payment rejected and not resubmitted, or never received, within the 24-hour payment window (not while it waits for Finance).'],
+  ['pending, confirmed, preparing', 'cancelled', 'System', 'Prepaid payment rejected and not resubmitted, or never received, within the 24-hour payment window (not while it waits for Finance).'],
 ];
 
 const uml = [
   new Paragraph({ children: [new PageBreak()] }),
-  h1('5. Use Case Diagrams'),
+  h1('6. Use Case Diagrams'),
   p('The use cases are split into two diagrams for readability: what customers, partners and the payment provider do, and what the four MKI departments do. Every user signs in through the same login page.'),
   ...figure('08-use-case-customers.png', 'Use case diagram: B2C customer, B2B partner and payment provider'),
   new Paragraph({ children: [new PageBreak()] }),
   ...figure('08-use-case-staff.png', 'Use case diagram: Super Admin, Purchasing, Finance and Marketing', 624, 800),
   new Paragraph({ children: [new PageBreak()] }),
-  h1('6. State Diagrams'),
-  h2('6.1 Order status'),
+  h1('7. State Diagrams'),
+  h2('7.1 Order status'),
   p('The order status is stored in sales_orders.status and every change is written to order_status_history with the user and the reason.'),
   ...figure('09-order-state.png', 'State diagram of an order (sales_orders.status)'),
   tableCaption('Order status transitions'),
   grid(['From', 'To', 'Done by', 'Condition / effect'], [1700, 1500, 1900, 4260], transitions),
   new Paragraph({ children: [new PageBreak()] }),
-  h2('6.2 Payment status'),
+  h2('7.2 Payment status'),
   p('A payment row is never edited back to an earlier state. When a payment is rejected or voided the row is kept for the audit trail and a new payment row is created.'),
   ...figure('10-payment-state.png', 'State diagram of a payment (payments.status)', 560, 600),
   new Paragraph({ children: [new PageBreak()] }),
-  h1('7. Checkout Sequence Diagram'),
+  h1('8. Checkout Sequence Diagram'),
   p('The sequence follows modules/b2c/checkout.php and modules/b2b/checkout.php into checkout() and place_order() in includes/services/orders.php. The whole sequence runs inside one database transaction.'),
   ...figure('11-checkout-sequence.png', 'Sequence diagram of checkout (place order)', 624, 820),
 ];
@@ -216,7 +223,7 @@ const section = (children, size) => ({ properties: { page: { size, margin: MARGI
 const doc = new Document({
   creator: 'MKI capstone team', title: 'MKI System Diagrams, ERD and Data Dictionary', styles, features: { updateFields: true },
   sections: [
-    section([...intro, ...dfd], PORTRAIT),
+    section([...intro, ...architecture, ...dfd], PORTRAIT),
     section(erdLandscape, LANDSCAPE),
     section([...erdModules, ...dd, ...uml], PORTRAIT),
   ],

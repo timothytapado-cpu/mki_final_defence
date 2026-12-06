@@ -22,7 +22,8 @@ digraph order_state {
 [prepaid: payment verified]
 / open delivery attempt n"];
   dispatched -> delivered [label="delivery succeeded
-/ issue invoice"];
+/ issue invoice,
+set B2B due date"];
   dispatched -> failed_delivery [label="delivery failed
 [reason recorded]"];
   delivered -> completed [label="[payment verified
@@ -33,7 +34,7 @@ by Finance]"];
   completed -> delivered [label="Finance voids payment\n[reason >= 10 chars]\n/ open new payment", constraint=false, style=dashed];
   pending -> cancelled [label="Purchasing cancels [reason],\napproves customer request, or\nprepaid payment rejected and not\nresubmitted, or never received,\nwithin 24 h (automatic)", color="#B22222", fontcolor="#B22222"];
   confirmed -> cancelled [label="Purchasing cancels [reason],\napproves request, or\npayment window\nexpired (automatic)", color="#B22222", fontcolor="#B22222"];
-  preparing -> cancelled [label="Purchasing approves\ncustomer request", color="#B22222", fontcolor="#B22222"];
+  preparing -> cancelled [label="Purchasing cancels [reason],\napproves request, or\npayment window expired\n(automatic)", color="#B22222", fontcolor="#B22222"];
   failed_delivery -> cancelled [label="Purchasing cancels [reason]\nor 3rd failed attempt\n(automatic)", color="#B22222", fontcolor="#B22222"];
   { rank=same; failed_delivery; delivered; }
 }

@@ -9,7 +9,7 @@
 <rect x="50" y="479" width="1410" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M50,479 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="56" y="492" class="h">alt</text>
-<text x="106" y="492" class="g">[prepaid method and no reference number]</text>
+<text x="106" y="492" class="g">[prepaid method and no reference, or reference already used]</text>
 <rect x="50" y="547" width="1410" height="126" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M50,547 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="56" y="560" class="h">opt</text>
@@ -85,15 +85,15 @@
 <path d="M745,407 h40 v18 h-40" fill="none" stroke="#333" marker-end="url(#arr)"/>
 <text x="791" y="411" class="m">9. same channel? active offer? &gt;= minimum? not expired?</text>
 <line x1="745" y1="457" x2="1360" y2="457" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="452" class="m">10. SELECT active payment method for the channel</text>
+<text x="753" y="452" class="m">10. SELECT active payment method; is the reference on another payment?</text>
 <line x1="745" y1="513" x2="540" y2="513" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="548" y="508" class="m">11. AppError: Enter the reference number</text>
+<text x="548" y="508" class="m">11. AppError: enter a (new) reference number</text>
 <line x1="745" y1="581" x2="1360" y2="581" stroke="#333" marker-end="url(#arr)"/>
 <text x="753" y="576" class="m">12. payment terms, credit_limit, open balance, overdue orders</text>
 <line x1="745" y1="637" x2="540" y2="637" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
 <text x="548" y="632" class="m">13. AppError: credit limit exceeded / overdue balance</text>
 <line x1="745" y1="691" x2="1360" y2="691" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="686" class="m">14. INSERT sales_orders (pending, VAT rate, delivery fee, due date)</text>
+<text x="753" y="686" class="m">14. INSERT sales_orders (pending, VAT rate, delivery fee)</text>
 <line x1="745" y1="747" x2="1360" y2="747" stroke="#333" marker-end="url(#arr)"/>
 <text x="753" y="742" class="m">15. INSERT sales_order_items (price and name snapshot)</text>
 <line x1="745" y1="777" x2="1360" y2="777" stroke="#333" marker-end="url(#arr)"/>
