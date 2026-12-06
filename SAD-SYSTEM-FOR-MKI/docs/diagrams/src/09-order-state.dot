@@ -1,0 +1,39 @@
+digraph order_state {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.7, ranksep=0.7, pad=0.3];
+  node [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#FFF7F5", color="#7A1F1F", penwidth=1.4, margin="0.25,0.12"];
+  edge [fontname="Helvetica", fontsize=9.5, color="#333333", arrowsize=0.8];
+  start [shape=circle, style=filled, fillcolor=black, width=0.25, label=""];
+  end [shape=doublecircle, style=filled, fillcolor=black, width=0.18, label=""];
+  pending [label="Pending"];
+  confirmed [label="Confirmed"];
+  preparing [label="Preparing"];
+  dispatched [label="Out for delivery
+(dispatched)"];
+  delivered [label="Delivered"];
+  failed_delivery [label="Failed delivery"];
+  completed [label="Paid / Completed
+(completed)"];
+  cancelled [label=<<B>Cancelled</B><BR/><FONT POINT-SIZE="9">entry / restore stock<BR/>entry / void payment or record refund</FONT>>, fillcolor="#EEEEEE", color="#555555"];
+  start -> pending [label="customer places order
+/ stock deducted"];
+  pending -> confirmed [label="Purchasing confirms"];
+  confirmed -> preparing [label="Purchasing starts preparing"];
+  preparing -> dispatched [label="Purchasing dispatches
+[prepaid: payment verified]
+/ open delivery attempt n"];
+  dispatched -> delivered [label="delivery succeeded
+/ issue invoice"];
+  dispatched -> failed_delivery [label="delivery failed
+[reason recorded]"];
+  delivered -> completed [label="[payment verified
+by Finance]"];
+  completed -> end [label=""];
+  cancelled -> end [label=""];
+  failed_delivery -> dispatched [label="retry\n[attempts < 3]", constraint=false];
+  completed -> delivered [label="Finance voids payment\n[reason >= 10 chars]\n/ open new payment", constraint=false, style=dashed];
+  pending -> cancelled [label="Purchasing cancels [reason],\napproves customer request, or\nprepaid payment rejected and not\nresubmitted, or never received,\nwithin 24 h (automatic)", color="#B22222", fontcolor="#B22222"];
+  confirmed -> cancelled [label="Purchasing cancels [reason],\napproves request, or\npayment window\nexpired (automatic)", color="#B22222", fontcolor="#B22222"];
+  preparing -> cancelled [label="Purchasing approves\ncustomer request", color="#B22222", fontcolor="#B22222"];
+  failed_delivery -> cancelled [label="Purchasing cancels [reason]\nor 3rd failed attempt\n(automatic)", color="#B22222", fontcolor="#B22222"];
+  { rank=same; failed_delivery; delivered; }
+}

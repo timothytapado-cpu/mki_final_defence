@@ -1,0 +1,11 @@
+digraph legend {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=0.4];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  e [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="External entity"];
+  p [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>n.n</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Process</TD></TR></TABLE>>];
+  Dn [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>Dn</B></TD><TD SIDES="TB" ALIGN="LEFT">Data store</TD></TR></TABLE>>];
+  x [shape=point, width=0.01]; y [shape=point, width=0.01];
+  x -> y [label="data flow  (dashed = read only)"];
+  e -> p -> Dn [style=invis];
+}
