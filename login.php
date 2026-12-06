@@ -30,10 +30,6 @@ handle_post(function () {
     return ['redirect' => $parts[0], 'query' => $q];
 });
 
-$demo = [
-    ['Super Admin', 'superadmin@mki.ph'], ['Purchasing', 'purchasing@mki.ph'], ['Finance', 'finance@mki.ph'], ['Marketing', 'marketing@mki.ph'],
-    ['Retail customer (B2C)', 'customer@demo.mki.ph'], ['Business partner (B2B)', 'partner@demo.mki.ph'], ['Pending business application', 'hello@umamiexpress.ph'],
-];
 layout_public_start('Log in');
 ?>
 <div class="wrap">
@@ -49,12 +45,6 @@ layout_public_start('Log in');
       <div class="row between small"><a class="link" href="<?= e(app_url('forgot-password.php')) ?>">Forgot password?</a></div>
       <button class="btn btn-primary" type="submit"><?= btn_text('Log in') ?></button>
       <p class="small muted">New here? <a class="link" href="<?= e(app_url('register-retail.php')) ?>">Create a customer account</a> or <a class="link" href="<?= e(app_url('register-business.php')) ?>">register your business</a>.</p>
-      <div class="demo-accounts">
-        <p class="strong">Demo accounts (password <code><?= e(DEMO_PASSWORD) ?></code>) — click one to fill in the form</p>
-        <?php foreach ($demo as [$label, $email]): ?>
-          <div><button type="button" data-demo-email="<?= e($email) ?>" data-demo-password="<?= e(DEMO_PASSWORD) ?>"><?= e($label) ?> · <?= e($email) ?></button></div>
-        <?php endforeach; ?>
-      </div>
     </form>
   </div>
 </div>

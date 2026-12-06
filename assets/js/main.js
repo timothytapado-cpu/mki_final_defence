@@ -21,14 +21,6 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // Fill the login form from the demo account list
-  const demo = e.target.closest('[data-demo-email]');
-  if (demo) {
-    const form = document.querySelector('#login-form');
-    form.querySelector('[name=email]').value = demo.dataset.demoEmail;
-    form.querySelector('[name=password]').value = demo.dataset.demoPassword;
-  }
-
   // Close open dropdown menus when clicking elsewhere
   document.querySelectorAll('details.menu[open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
 });
