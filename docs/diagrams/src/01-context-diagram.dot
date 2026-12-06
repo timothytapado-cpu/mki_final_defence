@@ -1,0 +1,46 @@
+digraph context {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=2.2, nodesep=0.6];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  p0 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>0</B></FONT></TD></TR><HR/><TR><TD WIDTH="210">Metro Kitchen Innovations<BR/>Dual-Channel Ordering and<BR/>Distribution Platform</TD></TR></TABLE>>];
+  b2c [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2C Customer
+(Top Tokyo Grocers)"];
+  b2b [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2B Partner"];
+  gw [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Payment Provider
+(GCash / Maya / InstaPay)"];
+  admin [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Super Admin"];
+  purch [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Purchasing"];
+  fin [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Finance"];
+  mkt [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Marketing"];
+  { rank=same; b2c; b2b; gw; }
+  { rank=same; admin; purch; fin; mkt; }
+  b2c -> p0 [label="registration details, login credentials,
+cart items, checkout details,
+payment reference and proof,
+cancellation request"];
+  b2b -> p0 [label="business application and documents,
+purchase orders, payment reference and proof,
+cancellation request"];
+  gw -> p0 [label="signed payment confirmation
+(webhook)"];
+  b2c -> p0 [label="retail catalog and prices,\norder confirmation and status,\nofficial receipt, notifications", dir=back];
+  b2b -> p0 [label="application decision and payment terms,\nwholesale catalog, order status,\ninvoice, receipt, balances due", dir=back];
+  p0 -> admin [label="pending B2B applications,
+audit trail, oversight dashboard"];
+  p0 -> admin [label="application decisions, user and role
+changes, permissions, system settings", dir=back];
+  p0 -> purch [label="order queue, cancellation requests,
+low-stock and expiring alerts,
+delivery and funnel charts"];
+  p0 -> purch [label="order status updates, cancellation decisions,
+stock adjustments, expiry dates,
+catalog prices, delivery outcomes", dir=back];
+  p0 -> fin [label="payment verification queue,
+receivables aging, collection reports"];
+  p0 -> fin [label="payment verification or rejection,
+voids with reason, refund completion,
+payment method settings", dir=back];
+  p0 -> mkt [label="aggregated sales, channel,
+product and customer analytics"];
+  p0 -> mkt [label="report period and filters", dir=back];
+}

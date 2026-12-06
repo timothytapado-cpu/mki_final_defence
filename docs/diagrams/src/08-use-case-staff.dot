@@ -1,0 +1,57 @@
+digraph usecase {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.15, ranksep=1.8, pad=0.3, imagepath="/home/user/repo/SAD-SYSTEM-FOR-MKI/docs/diagrams/src"];
+  node [fontname="Helvetica", fontsize=11];
+  edge [arrowhead=none, color="#555555"];
+  admin [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>Super Admin</TD></TR></TABLE>>];
+  pur [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>Purchasing</TD></TR></TABLE>>];
+  fin [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>Finance</TD></TR></TABLE>>];
+  mkt [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>Marketing</TD></TR></TABLE>>];
+  subgraph cluster_sys { label=<<B>MKI Platform: staff use cases</B>>; fontsize=15; style=rounded; color="#7A1F1F"; penwidth=1.6;
+    uc_login [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Sign in (lockout after 5 failed
+tries, session timeout)"];
+    uc_approve [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Review B2B application
+(payment terms, credit limit)"];
+    uc_users [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage users, roles and
+permissions, unlock sign-in"];
+    uc_settings [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Configure system settings
+(VAT, delivery fee, security)"];
+    uc_audit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View audit trail"];
+    uc_process [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Process order
+(confirm, prepare, dispatch)"];
+    uc_deliver [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Record delivery outcome
+(max 3 attempts)"];
+    uc_cancel [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Cancel order with reason
+(restore stock)"];
+    uc_revcan [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Review cancellation request"];
+    uc_inv [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage inventory
+(adjust stock, expiry dates)"];
+    uc_prices [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage catalog prices"];
+    uc_verify [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Verify or reject payment"];
+    uc_void [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Void payment with reason"];
+    uc_refund [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Complete refund"];
+    uc_aging [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View receivables aging
+and collection reports"];
+    uc_analytics [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View aggregated sales
+and channel analytics"];
+  }
+  admin -> uc_login;
+  admin -> uc_approve;
+  admin -> uc_users;
+  admin -> uc_settings;
+  admin -> uc_audit;
+  pur -> uc_login;
+  pur -> uc_process;
+  pur -> uc_deliver;
+  pur -> uc_cancel;
+  pur -> uc_revcan;
+  pur -> uc_inv;
+  pur -> uc_prices;
+  fin -> uc_login;
+  fin -> uc_verify;
+  fin -> uc_void;
+  fin -> uc_refund;
+  fin -> uc_aging;
+  mkt -> uc_login;
+  mkt -> uc_analytics;
+  uc_revcan -> uc_cancel [style=dashed, arrowhead=vee, label="«include»", fontsize=9, fontname="Helvetica"];
+}

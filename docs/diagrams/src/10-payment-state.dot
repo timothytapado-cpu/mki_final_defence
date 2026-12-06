@@ -1,0 +1,24 @@
+digraph payment_state {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.7, ranksep=0.7, pad=0.3];
+  node [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#E9F6F6", color="#1F5E5E", penwidth=1.4, margin="0.25,0.12"];
+  edge [fontname="Helvetica", fontsize=9.5, color="#333333", arrowsize=0.8];
+  start [shape=circle, style=filled, fillcolor=black, width=0.25, label=""];
+  end [shape=doublecircle, style=filled, fillcolor=black, width=0.18, label=""];
+  pending [label="Pending verification
+(pending)"];
+  awaiting [label="Awaiting collection
+(awaiting)"];
+  verified [label="Verified"];
+  rejected [label="Rejected"];
+  voided [label="Voided"];
+  start -> pending [label="prepaid order (GCash, Maya, bank):\nreference + proof submitted,\nor resubmitted after rejection"];
+  start -> awaiting [label="COD, cash or cheque\nafter delivery"];
+  pending -> verified [label="Finance verifies\n[amount matches]\n/ issue official receipt"];
+  awaiting -> verified [label="Finance verifies\n[order delivered]\n/ issue official receipt"];
+  pending -> rejected [label="Finance rejects [reason]\n/ notify customer"];
+  rejected -> end [label="row kept as history;\ncustomer resubmits on a new\npayment row (starts as pending)"];
+  verified -> voided [label="Finance voids [reason >= 10 chars]\n/ void receipt, open new\nawaiting payment"];
+  pending -> voided [label="order cancelled", color="#B22222", fontcolor="#B22222"];
+  awaiting -> voided [label="order cancelled", color="#B22222", fontcolor="#B22222"];
+  verified -> end; voided -> end;
+}
