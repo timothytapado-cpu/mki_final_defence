@@ -100,7 +100,7 @@ COLUMN_DESC = {
     "fulfillment_attempts.stock_returned_at": "When stock was returned after a failed attempt.",
     "payment_methods.channel": "B2B, B2C or BOTH.",
     "payments.status": "awaiting (collect on/after delivery), pending (to verify), verified, rejected or voided.",
-    "payments.external_reference": "Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment.",
+    "payments.external_reference": "Reference number from GCash, Maya or the bank (AUTO-YYMMDD-XXXXXX when only a receipt screenshot is attached); cannot be reused on another non-voided payment.",
     "payments.proof_object_key": "Stored file name of the uploaded proof of payment.",
     "gateway_transactions.idempotency_key": "Unique key that stops a transaction being opened twice.",
     "gateway_events.external_event_id": "Provider's event id; with provider, prevents duplicate processing.",
