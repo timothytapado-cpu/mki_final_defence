@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 51 of 51 passed** (last run after the simulated e-wallet and the lower delivery fee).
+**Result: 52 of 52 passed** (last run after the stock limit on quantity boxes).
 
 ## How to run the tests yourself
 
@@ -70,6 +70,7 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-47 | E-payment QR | Build the GCash QR for ₱2,007.04 and order RT-2026-0009; ask for a COD QR | GCASH / COD | QR Ph text with account, amount 2007.04, PHP, order number and a valid CRC; COD refused | As expected | Pass |
 | TC-48 | Simulated e-wallet | Make a QR link for ₱512.50; change its amount; pay twice | GCASH | Changed link refused; one 13-digit reference, same on the second tap | As expected | Pass |
 | TC-49 | Simulated e-wallet | Pay the exact total on the Maya screen, then place the order with that reference | MAYA | Provider status Succeeded, payment still Pending for Finance, wallet row linked to the payment | As expected | Pass |
+| TC-50 | Stock limit | Add stock + 1; add all; add 1 more; change the cart line above stock; stock falls, then checkout | B2C | Each over-stock step refused ("Only N … available"); cart flags the line; checkout still says "Not enough stock" | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -89,7 +90,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "51 of 51 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "52 of 52 passed").
 
 ## Manual checks in the browser
 
@@ -129,6 +130,8 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-32 | Super Admin > System Settings > E-payment accounts | Change the bank to BDO and save | Saved and audited; the QR and account shown to customers use the new details | Pass |
 | M-33 | Checkout (phone) | Choose GCash, scan the QR with a phone camera, tap Pay | The GCash (simulation) screen shows the amount and a reference; within 3 seconds the checkout shows "Payment received" and fills in the reference | Pass |
 | M-34 | Checkout | Click "Can't scan? Open the payment screen on this computer" and pay there | Same result without a phone | Pass |
+| M-35 | Product page / cart / Quick Order | Type 20 when only 19 are available | Red "Only 19 available. Please lower the quantity." under the box at once; + stops at 19; Add to cart / Update quantities does nothing until lowered | Pass |
+| M-36 | Cart and checkout | Stock drops below a quantity already in the cart | Line shows "Only N available"; Proceed to checkout and Place order are disabled with a red note | Pass |
 
 ## Raw output of the last run
 
@@ -184,6 +187,7 @@ TC-46  PASS Notifications: delete one, delete read, delete all; nobody can delet
 TC-47  PASS E-payment QR (QR Ph format) carries the receiving account, the exact amount and the order number, with a valid CRC
 TC-48  PASS Simulated e-wallet: the QR link is signed (a changed amount is refused) and paying twice gives the same reference
 TC-49  PASS Order paid on the simulated wallet: the provider confirms it automatically, but the payment still waits for Finance
+TC-50  PASS Cart refuses more than the available stock (adding, adding again, and changing the quantity); checkout still refuses it too
 
-51 of 51 passed (database: mki_t51, 2026-12-07 01:43)
+52 of 52 passed (database: mki_t52, 2026-12-07 02:29)
 ```

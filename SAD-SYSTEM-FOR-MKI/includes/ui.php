@@ -309,9 +309,17 @@ function number_field(string $name, string $label, $value = '', string $attrs = 
  * Returns null for harmless actions (search, filter, add to cart, close, print).
  */
 /** Quantity box with − on the left and + on the right. $attrs go on the <input> (e.g. form="cart-form", disabled). */
-function qty_stepper(string $name, $value, $min = 0, string $attrs = '', string $label = 'Quantity'): string
+/**
+ * − / + quantity box. $max (the stock available) stops the + button there and shows a warning right away when a
+ * larger number is typed; the form can't be sent until it is lowered. The server checks the stock again.
+ */
+function qty_stepper(string $name, $value, $min = 0, string $attrs = '', string $label = 'Quantity', ?float $max = null): string
 {
     $off = strpos($attrs, 'disabled') !== false ? ' disabled' : '';
+    if ($max !== null) {
+        $attrs .= ' max="' . e((string) (0 + max(0, floor($max)))) . '"';
+        return '<span class="qty-field">' . qty_stepper($name, $value, $min, $attrs, $label) . '<span class="qty-warn" role="alert" hidden></span></span>';
+    }
     return '<span class="qty-stepper"><button type="button" class="qty-btn" data-step="-1" aria-label="Decrease ' . e(strtolower($label)) . '"' . $off . '>' . icon('minus', 16) . '</button>'
         . '<input class="qty-input" type="number" name="' . e($name) . '" min="' . e((string) (0 + $min)) . '" step="1" value="' . e((string) $value) . '" aria-label="' . e($label) . '" inputmode="numeric" ' . $attrs . '>'
         . '<button type="button" class="qty-btn" data-step="1" aria-label="Increase ' . e(strtolower($label)) . '"' . $off . '>' . icon('plus', 16) . '</button></span>';

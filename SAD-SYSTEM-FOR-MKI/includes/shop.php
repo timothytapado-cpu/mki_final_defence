@@ -63,7 +63,7 @@ function add_to_cart_form(string $channel, array $p, bool $large = false): strin
     return '<form method="post" action="' . e(shop_url($channel, 'cart.php')) . '" class="row" style="margin-top:8px;scroll-margin-top:120px" id="' . $anchor . '" data-ajax-cart>' . csrf_field()
         . '<input type="hidden" name="action" value="add"><input type="hidden" name="offer_id" value="' . (int) $p['offer_id'] . '">'
         . '<input type="hidden" name="back" value="' . e($back) . '">'
-        . qty_stepper('quantity', qty($min), $min)
+        . qty_stepper('quantity', qty($min), $min, '', 'Quantity', (float) $p['available_units'])
         . '<button class="btn btn-primary' . ($large ? '' : ' btn-sm') . '" type="submit"' . confirm_attr('Add to cart') . '>' . btn_text('Add to cart') . '</button></form>';
 }
 
@@ -211,15 +211,17 @@ function shop_cart_page(string $channel): void
     data_table($cart['items'], [
         'Product' => fn ($i) => '<span class="strong">' . e($i['name']) . '</span><br><span class="small muted">' . e($i['sku']) . ' · ' . e($i['unit_name']) . '</span>'
             . ($channel === 'B2B' && (float) $i['quantity'] < (float) $i['min_order_qty'] ? '<br><span class="small text-brand">Minimum ' . qty($i['min_order_qty']) . '</span>' : '')
-            . (!empty($i['expiration_date']) && $i['expiration_date'] < date('Y-m-d') ? '<br>' . badge('Expired: remove before checkout', 'red') : ''),
+            . (!empty($i['expiration_date']) && $i['expiration_date'] < date('Y-m-d') ? '<br>' . badge('Expired: remove before checkout', 'red') : '')
+            . ((float) $i['quantity'] > max(0, (float) $i['available_units']) ? '<br>' . badge((float) $i['available_units'] > 0 ? 'Only ' . qty($i['available_units']) . ' available' : 'Out of stock', 'red') : ''),
         'Price' => fn ($i) => money($i['unit_price']),
-        'Quantity' => fn ($i) => qty_stepper('qty[' . (int) $i['cart_item_id'] . ']', qty($i['quantity']), 0, 'form="cart-form"'),
+        'Quantity' => fn ($i) => qty_stepper('qty[' . (int) $i['cart_item_id'] . ']', qty($i['quantity']), 0, 'form="cart-form"', 'Quantity', (float) $i['available_units']),
         'Line total' => fn ($i) => money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])),
         '' => fn ($i) => post_button('Remove', ['action' => 'remove', 'cart_item_id' => $i['cart_item_id']], 'ghost-danger'),
     ], shop_product_href($channel), 'Nothing to show yet.', 0);
     echo '<div class="form-actions"><button class="btn btn-default" form="cart-form" type="submit"' . confirm_attr('Update quantities') . '>' . btn_text('Update quantities') . '</button></div></section>';
     echo '<section class="card"><h2 style="font-size:16px">Order summary</h2>' . cart_totals_html($cart)
-        . '<div class="mt">' . button_link(shop_url($channel, 'checkout.php'), 'Proceed to checkout', 'primary', 'style="width:100%"') . '</div>'
+        . (($over = cart_over_stock($cart)) ? '<p class="notice notice-red mt">' . e(stock_problem_text($over)) . '</p><div class="mt"><button class="btn btn-primary" style="width:100%" type="button" disabled>' . btn_text('Proceed to checkout') . '</button></div>'
+            : '<div class="mt">' . button_link(shop_url($channel, 'checkout.php'), 'Proceed to checkout', 'primary', 'style="width:100%"') . '</div>')
         . '<p class="small muted mt">' . ($channel === 'B2B' ? 'VAT is added to wholesale prices.' : (prices_include_vat('B2C') ? 'All prices include VAT.' : 'VAT is added to the prices at checkout.')) . '</p></section></div>';
     shop_end($channel);
 }
@@ -297,7 +299,9 @@ function shop_checkout_page(string $channel): void
     foreach ($cart['items'] as $i) {
         echo '<li><span>' . e($i['name']) . ' <span class="muted">× ' . qty($i['quantity']) . '</span></span><span>' . money((float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount'])) . '</span></li>';
     }
-    echo '</ul>' . cart_totals_html($cart) . '<button class="btn btn-success mt" style="width:100%" type="submit"' . confirm_attr('Place order') . '>' . btn_text('Place order') . '</button>'
+    $over = cart_over_stock($cart);
+    echo '</ul>' . cart_totals_html($cart) . ($over ? '<p class="notice notice-red mt">' . e(stock_problem_text($over)) . ' <a class="link" href="' . e(shop_url($channel, 'cart.php')) . '">Go to cart</a></p>' : '')
+        . '<button class="btn btn-success mt" style="width:100%" type="submit"' . ($over ? ' disabled' : confirm_attr('Place order')) . '>' . btn_text('Place order') . '</button>'
         . '<p class="small muted mt">By placing this order you agree to our <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '">terms</a>.</p></section></form>';
     shop_end($channel);
 }
@@ -349,7 +353,7 @@ function shop_order_page(string $channel): void
             $o = own_order($user, $id);
             $skipped = cart_reorder($user['id'], $channel, $o['items']);
             return ['redirect' => 'modules/' . portal_of($channel) . '/cart.php',
-                'message' => 'Items added to your cart.' . ($skipped ? ' Not available anymore: ' . implode(', ', $skipped) . '.' : '')];
+                'message' => 'Items added to your cart.' . ($skipped ? ' Out of stock or not available anymore: ' . implode(', ', $skipped) . '.' : '')];
         }
         return null;
     });

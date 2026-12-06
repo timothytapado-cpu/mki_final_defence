@@ -40,10 +40,13 @@ function cart_add(int $userId, string $channel, int $offerId, float $quantity, s
     if ($quantity <= 0) {
         fail('Enter a quantity.');
     }
-    if (!catalog_offer($channel, $offerId)) {
+    $offer = catalog_offer($channel, $offerId);
+    if (!$offer) {
         fail('Product not found in your catalog.');
     }
     $cartId = cart_id_for($userId);
+    $inCart = $mode === 'add' ? (float) scalar('SELECT quantity FROM cart_items WHERE cart_id = ? AND offer_id = ?', [$cartId, $offerId]) : 0.0;
+    stock_check($offer, $inCart + $quantity, $inCart);
     $update = $mode === 'add' ? 'quantity = quantity + VALUES(quantity)' : 'quantity = VALUES(quantity)';
     exec_sql("INSERT INTO cart_items (cart_id, offer_id, quantity) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE {$update}, updated_at = NOW()",
         [$cartId, $offerId, $quantity]);
@@ -55,7 +58,13 @@ function cart_set_quantity(int $userId, int $cartItemId, float $quantity): void
         cart_remove($userId, $cartItemId);
         return;
     }
-    exec_sql('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ? AND cart_id = ?', [$quantity, $cartItemId, cart_id_for($userId)]);
+    $cartId = cart_id_for($userId);
+    $offerId = scalar('SELECT offer_id FROM cart_items WHERE cart_item_id = ? AND cart_id = ?', [$cartItemId, $cartId]);
+    $channel = $offerId ? scalar('SELECT channel FROM catalog_offers WHERE offer_id = ?', [$offerId]) : null;
+    if ($channel && ($offer = catalog_offer((string) $channel, (int) $offerId))) {
+        stock_check($offer, $quantity);
+    }
+    exec_sql('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ? AND cart_id = ?', [$quantity, $cartItemId, $cartId]);
 }
 
 function cart_remove(int $userId, int $cartItemId): void
@@ -63,16 +72,45 @@ function cart_remove(int $userId, int $cartItemId): void
     exec_sql('DELETE FROM cart_items WHERE cart_item_id = ? AND cart_id = ?', [$cartItemId, cart_id_for($userId)]);
 }
 
-/** Put a past order's items back in the cart; items no longer offered are skipped. */
+/** Refuses a cart quantity above the stock available now ($inCart: how many are already in the cart). */
+function stock_check(array $offer, float $wanted, float $inCart = 0.0): void
+{
+    $available = max(0.0, (float) ($offer['available_units'] ?? 0));
+    if ($wanted <= $available + 1e-9) {
+        return;
+    }
+    if ($available <= 0) {
+        fail("{$offer['name']} is out of stock.");
+    }
+    fail("Only " . qty($available) . " of {$offer['name']} available" . ($inCart > 0 ? ' (you already have ' . qty($inCart) . ' in your cart)' : '') . '. Please lower the quantity.');
+}
+
+/** Lines in a cart view whose quantity is above the stock available now. */
+function cart_over_stock(array $cart): array
+{
+    return array_values(array_filter($cart['items'], fn ($i) => (float) $i['quantity'] > max(0.0, (float) $i['available_units']) + 1e-9));
+}
+
+/** One sentence naming the cart lines that are above the stock. */
+function stock_problem_text(array $over): string
+{
+    $parts = array_map(fn ($i) => (float) $i['available_units'] > 0 ? "{$i['name']} (only " . qty($i['available_units']) . ' available)' : "{$i['name']} (out of stock)", $over);
+    return 'Not enough stock for ' . implode(', ', $parts) . '. Lower the quantity in your cart to continue.';
+}
+
+/** Put a past order's items back in the cart; items no longer offered or out of stock are skipped, others are capped at the stock. */
 function cart_reorder(int $userId, string $channel, array $items): array
 {
     $skipped = [];
     foreach ($items as $it) {
-        if (!catalog_offer($channel, (int) $it['offer_id'])) {
+        $offer = catalog_offer($channel, (int) $it['offer_id']);
+        $inCart = (float) scalar('SELECT quantity FROM cart_items WHERE cart_id = ? AND offer_id = ?', [cart_id_for($userId), (int) $it['offer_id']]);
+        $room = $offer ? max(0.0, (float) $offer['available_units'] - $inCart) : 0.0;
+        if ($room <= 0) {
             $skipped[] = $it['item_name_snapshot'];
             continue;
         }
-        cart_add($userId, $channel, (int) $it['offer_id'], (float) $it['quantity']);
+        cart_add($userId, $channel, (int) $it['offer_id'], min((float) $it['quantity'], $room));
     }
     return $skipped;
 }
