@@ -54,5 +54,5 @@ and channel analytics"];
   fin -> uc_aging;
   mkt -> uc_login;
   mkt -> uc_analytics;
-  uc_revcan -> uc_cancel [style=dashed, arrowhead=vee, label="«include»", fontsize=9, fontname="Helvetica"];
+  uc_revcan -> uc_cancel [style=dashed, arrowhead=vee, label="«include»", fontsize=9, fontname="Helvetica", constraint=false];
 }
