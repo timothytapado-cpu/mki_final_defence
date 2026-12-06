@@ -40,6 +40,18 @@ if ($section === 'general') {
     $form('orders', 'Order rules', money_field('free_delivery_threshold', 'Free B2C delivery from (0 = off)', old('free_delivery_threshold', $os['free_delivery_threshold']), 'required')
         . field('payment_window_hours', 'Hours to fix a rejected or missing payment before auto-cancel', old('payment_window_hours', $os['payment_window_hours']), 'number', 'min="1" max="168" required')
         . field('max_delivery_attempts', 'Failed deliveries before auto-cancel', old('max_delivery_attempts', $os['max_delivery_attempts']), 'number', 'min="1" max="10" required'));
+    $acc = payment_accounts();
+    $accFields = '';
+    foreach (QR_METHODS as $code) {
+        $a = $acc[$code];
+        $accFields .= '<h3 class="full form-section">' . e($a['label']) . '</h3>'
+            . field("{$code}_account_name", 'Account name', old("{$code}_account_name", $a['account_name']), 'text', 'required maxlength="60"')
+            . field("{$code}_account_number", $code === 'BANK_TRANSFER' ? 'Bank account number' : 'Mobile number', old("{$code}_account_number", $a['account_number']), 'text', 'required pattern="[0-9 \-]{8,19}"')
+            . ($code === 'BANK_TRANSFER' ? field("{$code}_label", 'Bank name shown to customers', old("{$code}_label", $a['label']), 'text', 'required maxlength="30"')
+                . field("{$code}_bank_code", 'Bank code (SWIFT/BIC)', old("{$code}_bank_code", $a['bank_code']), 'text', 'required maxlength="11"') : '');
+    }
+    $form('payment_accounts', 'E-payment accounts (shown in the payment QR codes)', $accFields
+        . '<p class="full small muted">Customers scan a QR with these details and the exact amount at checkout, on unpaid orders and when partners pay a balance.</p>');
 } elseif ($section === 'vat') {
     $v = get_setting('vat');
     $form('vat', 'Value-added tax', field('rate_percent', 'VAT rate (%)', old('rate_percent', round((float) ($v['rate'] ?? 0.12) * 100, 2)), 'number', 'step="0.01" min="0" max="50" required')

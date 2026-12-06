@@ -107,6 +107,24 @@ function update_setting(string $key, array $in): void
             $value = ['rate' => round($rate / 100, 4), 'retail_prices_include_vat' => !empty($in['retail_prices_include_vat']),
                 'tin' => require_text('tin', 5, 'TIN', 30)];
             break;
+        case 'payment_accounts':
+            $value = [];
+            foreach (payment_accounts() as $code => $a) {
+                $num = preg_replace('/[^0-9]/', '', (string) input("{$code}_account_number"));
+                if (strlen($num) < 8 || strlen($num) > 19) {
+                    fail($a['label'] . ': enter an account number of 8 to 19 digits.');
+                }
+                $value[$code] = ['account_name' => require_text("{$code}_account_name", 2, $a['label'] . ' account name', 60), 'account_number' => $num];
+                if ($code === 'BANK_TRANSFER') {
+                    $value[$code]['label'] = require_text("{$code}_label", 2, 'Bank name', 30);
+                    $bic = strtoupper(trim((string) input("{$code}_bank_code")));
+                    if (!preg_match('/^[A-Z0-9]{8}([A-Z0-9]{3})?$/', $bic)) {
+                        fail('Enter the bank code (SWIFT/BIC) with 8 or 11 letters and numbers.');
+                    }
+                    $value[$code]['bank_code'] = $bic;
+                }
+            }
+            break;
         case 'delivery_fee':
             $b2c = input_float('B2C');
             $b2b = input_float('B2B');

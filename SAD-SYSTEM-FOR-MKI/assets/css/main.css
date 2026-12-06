@@ -509,3 +509,13 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
   .print-group h2 { font-size: 28px; }
 }
 .notif-side { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+
+/* QR code for e-payments */
+.pay-qr-box { display: grid; grid-template-columns: 180px 1fr; gap: 18px; align-items: start; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 4px; }
+.pay-qr-box[hidden] { display: none; }
+.pay-qr { width: 180px; height: 180px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; }
+.pay-qr svg { width: 100%; height: 100%; display: block; }
+.pay-qr-info { display: grid; gap: 6px; }
+.pay-qr-amount { font-size: 22px; font-weight: 800; }
+.pay-qr-steps { padding-left: 18px; margin: 0; }
+@media (max-width: 640px) { .pay-qr-box { grid-template-columns: 1fr; justify-items: center; text-align: center; } }

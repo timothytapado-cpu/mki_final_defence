@@ -116,7 +116,7 @@ function html_head(string $title, string $bodyClass = ''): void
         . '<title>' . e($title) . ' | ' . e(APP_SHORT_NAME) . '</title>'
         . '<link rel="icon" href="' . e(app_url('assets/images/logos/mkilogo.jpg')) . '">'
         . '<link rel="stylesheet" href="' . e(asset('css/main.css')) . '">'
-        . '<script src="' . e(asset('js/main.js')) . '" defer></script></head><body class="' . e($bodyClass) . '">';
+        . '<script src="' . e(asset('js/vendor/qrcode.js')) . '" defer></script><script src="' . e(asset('js/main.js')) . '" defer></script></head><body class="' . e($bodyClass) . '">';
 }
 
 function layout_public_start(string $title): void

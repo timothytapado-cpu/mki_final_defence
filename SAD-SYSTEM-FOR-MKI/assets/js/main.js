@@ -120,6 +120,8 @@ function syncPaymentFields() {
   prepaid.querySelectorAll('[data-required-if-prepaid]').forEach((i) => { i.required = !!isPrepaid; });
   const hint = document.querySelector('[data-pay-hint]');
   if (hint && checked) hint.textContent = checked.dataset.hint || '';
+  // Show the QR code of the chosen e-payment method only.
+  prepaid.querySelectorAll('[data-qr-method]').forEach((box) => { box.hidden = !checked || box.dataset.qrMethod !== checked.value; });
 }
 document.addEventListener('change', (e) => {
   // "Same as billing address" hides the shipping address fields
@@ -277,4 +279,22 @@ document.addEventListener('click', (e) => {
   input.value = String(Math.min(max, Math.max(min, next)));
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
+});
+
+// QR codes for e-payments: the server writes the QR Ph text in data-qr; draw it as a crisp SVG (works when printed too).
+function drawPaymentQrs() {
+  if (typeof qrcode !== 'function') return;
+  document.querySelectorAll('.pay-qr[data-qr]:not([data-drawn])').forEach((el) => {
+    const qr = qrcode(0, 'M');
+    qr.addData(el.dataset.qr);
+    qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    el.dataset.drawn = '1';
+  });
+}
+drawPaymentQrs();
+// B2B Pay dialog: show the bank-transfer QR only when Bank transfer is chosen (no QR for cheques).
+document.addEventListener('change', (e) => {
+  if (!e.target.matches || !e.target.matches('select[data-qr-select]')) return;
+  e.target.closest('form').querySelectorAll('[data-qr-method]').forEach((box) => { box.hidden = box.dataset.qrMethod !== e.target.value; });
 });

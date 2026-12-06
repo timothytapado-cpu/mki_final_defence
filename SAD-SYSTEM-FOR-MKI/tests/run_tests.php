@@ -557,6 +557,16 @@ t('TC-46', 'Notifications: delete one, delete read, delete all; nobody can delet
     return ($one && !$notMine && $read === 1 && $all >= 1 && $left === 0 && $theirsLeft === 1) ?: var_export([$one, $notMine, $read, $all, $left, $theirsLeft], true);
 });
 
+t('TC-47', 'E-payment QR (QR Ph format) carries the receiving account, the exact amount and the order number, with a valid CRC', function () {
+    $p = qr_payment_payload('GCASH', 2007.04, 'RT-2026-0009');
+    $body = substr($p, 0, -4);
+    $acc = payment_accounts()['GCASH'];
+    $ok = strpos($p, '000201') === 0 && strpos($p, '54072007.04') !== false && strpos($p, '5303608') !== false && strpos($p, 'RT-2026-0009') !== false
+        && strpos($p, $acc['account_number']) !== false && substr($body, -4) === '6304' && substr($p, -4) === emv_crc16($body) && emv_crc16('123456789') === '29B1';
+    $none = attempt(fn () => qr_payment_payload('COD', 100, 'X'));
+    return ($ok && $none !== null) ?: $p;
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

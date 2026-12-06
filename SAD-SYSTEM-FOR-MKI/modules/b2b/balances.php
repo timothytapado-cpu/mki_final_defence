@@ -42,7 +42,8 @@ foreach ($bal['rows'] as $o) {
     modal_open('pay-' . (int) $o['order_id'], 'Pay ' . $o['order_number'] . ' · ' . money($o['total']));
     echo '<input type="hidden" name="order_id" value="' . (int) $o['order_id'] . '">'
         . ($o['payment_status'] === 'rejected' ? '<p class="small text-brand">Your last payment for this order was rejected by Finance. Send the correct details.</p>' : '')
-        . select_field('method_code', 'Payment method', B2B_BALANCE_METHODS, 'BANK_TRANSFER', 'required')
+        . select_field('method_code', 'Payment method', B2B_BALANCE_METHODS, 'BANK_TRANSFER', 'required data-qr-select')
+        . qr_payment_panel('BANK_TRANSFER', (float) $o['total'], $o['order_number'], 'data-qr-method="BANK_TRANSFER"')
         . field('external_reference', 'Bank reference or cheque number', '', 'text', 'required minlength="3" maxlength="100"')
         . '<label class="field"><span>Proof of payment: deposit slip, transfer screenshot or cheque photo (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
         . '<p class="small muted full">Bank transfer: type the reference number from your bank app. Cheque: type the cheque number. The deposit slip or photo is optional and helps Finance check it faster.</p>'

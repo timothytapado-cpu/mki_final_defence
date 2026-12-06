@@ -6,9 +6,9 @@
  */
 
 const PAY_HINTS = [
-    'GCASH' => 'Send the total to GCash 0917 555 0142 (Metro Kitchen Innovations), then enter the reference number. (Simulated, no real money moves.)',
-    'MAYA' => 'Send the total to Maya 0918 555 0199 (Metro Kitchen Innovations), then enter the reference number. (Simulated, no real money moves.)',
-    'BANK_TRANSFER' => 'Transfer to BPI 1234-5678-90, Metro Kitchen Innovations Inc., then enter the transfer reference. (Simulated.)',
+    'GCASH' => 'Scan the QR code below with your GCash app, pay the exact total, then type the GCash reference number.',
+    'MAYA' => 'Scan the QR code below with your Maya app, pay the exact total, then type the Maya reference number.',
+    'BANK_TRANSFER' => 'Scan the QR code below with your bank app (InstaPay QR) or transfer to the account shown, then type the transfer reference number.',
     'COD' => 'Pay the rider in cash when your order arrives.',
     'CASH_AFTER_DELIVERY' => 'Pay in cash within your payment terms after delivery.',
     'CHEQUE_AFTER_DELIVERY' => 'Issue a cheque within your payment terms after delivery.',
@@ -283,7 +283,10 @@ function shop_checkout_page(string $channel): void
             . e($prepaid ? 'Pay now, then Finance verifies your payment' : ($m['code'] === 'COD' ? 'Pay when your order arrives' : 'Pay after delivery within your terms')) . '</span></span></label>';
     }
     echo '</div><p class="notice notice-blue mt" data-pay-hint>' . e(PAY_HINTS[$chosen] ?? '') . '</p>'
-        . '<div data-prepaid-fields class="form-grid">' . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890" maxlength="100"')
+        . '<div data-prepaid-fields class="form-grid"><div class="full">' . implode('', array_map(
+            fn ($m) => qr_payment_panel($m['code'], (float) $cart['total'], 'CART-' . $user['id'] . '-' . date('ymdHi'), 'data-qr-method="' . e($m['code']) . '"' . ($chosen === $m['code'] ? '' : ' hidden')),
+            array_filter($methods, fn ($m) => in_array($m['code'], QR_METHODS, true)))) . '</div>'
+        . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890" maxlength="100"')
         . '<label class="field"><span>Screenshot of your receipt (optional, JPG, PNG or PDF)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label>'
         . '<p class="small muted full">Type the reference number exactly as shown in your GCash, Maya or bank app. The screenshot is optional and helps Finance check it faster.</p></div>';
     if ($channel === 'B2B') {
@@ -416,6 +419,7 @@ function shop_order_page(string $channel): void
         notice(($o['payment_status'] === 'rejected' ? 'Finance could not verify this payment' . ($why ? ': ' . e($why) : '') . '. ' : 'This order has no payment yet. ')
             . 'Send a corrected reference and proof of payment by <b>' . e($deadline) . '</b>, or the order is cancelled automatically.', 'red');
         echo '<form method="post" enctype="multipart/form-data" class="stack mt">' . csrf_field() . '<input type="hidden" name="action" value="resubmit_payment">'
+            . (in_array($last['method_code'] ?? '', QR_METHODS, true) ? qr_payment_panel($last['method_code'], (float) $last['amount'], $o['order_number']) : '')
             . field('external_reference', 'New reference number', '', 'text', 'required maxlength="100"')
             . '<label class="field"><span>Screenshot of your receipt (optional, JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
             . '<p class="small muted full">Type the reference number exactly as shown in your GCash, Maya or bank app. The screenshot is optional and helps Finance check it faster.</p>'

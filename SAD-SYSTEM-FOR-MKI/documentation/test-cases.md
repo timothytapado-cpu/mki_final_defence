@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 48 of 48 passed** (last run after notifications delete and reference-only payments).
+**Result: 49 of 49 passed** (last run after the e-payment QR codes).
 
 ## How to run the tests yourself
 
@@ -67,6 +67,7 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-44 | Payment reference | Leave the GCash / Maya / bank reference empty with only a screenshot; type an AUTO- reference; type GC-123 | Screenshot PNG | First two refused; the real reference is accepted | As expected | Pass |
 | TC-45 | Order Receipts | Group B2B unpaid, B2C cancelled, B2C paid orders | 3 orders | B2C group first (paid, then cancelled), then B2B | As expected | Pass |
 | TC-46 | Notifications | Delete one, delete read, delete all; try to delete another user's | 3 own + 1 other | Own ones deleted; the other user's stays | As expected | Pass |
+| TC-47 | E-payment QR | Build the GCash QR for ₱2,007.04 and order RT-2026-0009; ask for a COD QR | GCASH / COD | QR Ph text with account, amount 2007.04, PHP, order number and a valid CRC; COD refused | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -86,7 +87,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "48 of 48 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "49 of 49 passed").
 
 ## Manual checks in the browser
 
@@ -121,6 +122,9 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-27 | Any long list (inventory, orders, payments) | Open a list with more than 10 rows | "Showing 1–10 of N" with page numbers and previous / next arrows | Pass |
 | M-28 | Product cards, cart, Quick Order | Click − and + | Quantity goes down / up, never below the minimum | Pass |
 | M-29 | B2C / B2B > Notifications | Click the trash icon on one, then Delete read, then Delete all | Each asks for confirmation first, then the notifications are removed | Pass |
+| M-30 | Checkout | Choose GCash, then Maya, then Bank transfer, then Cash on delivery | A QR with the exact total appears for the chosen e-payment and changes with the method; none for COD. Scanning it (checked with a QR reader) gives the payment details | Pass |
+| M-31 | B2B > Outstanding Balances > Pay | Open the dialog; switch to Cheque | Bank-transfer QR for the balance and PO number; it hides for Cheque | Pass |
+| M-32 | Super Admin > System Settings > E-payment accounts | Change the bank to BDO and save | Saved and audited; the QR and account shown to customers use the new details | Pass |
 
 ## Raw output of the last run
 
@@ -173,6 +177,7 @@ TC-43  PASS Registration needs the password typed twice: a missing or different 
 TC-44  PASS GCash / Maya / bank transfer need the real reference: a screenshot alone or an AUTO- reference is refused
 TC-45  PASS Order receipts are grouped by channel (B2C, then B2B) and by receipt type (official, not yet paid, cancelled)
 TC-46  PASS Notifications: delete one, delete read, delete all; nobody can delete another user's notification
+TC-47  PASS E-payment QR (QR Ph format) carries the receiving account, the exact amount and the order number, with a valid CRC
 
-48 of 48 passed (database: metro_kitchen_test, 2026-12-07 01:19)
+49 of 49 passed (database: metro_kitchen_test, 2026-12-07 01:26)
 ```
