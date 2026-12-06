@@ -87,7 +87,28 @@ function upgrade_database(PDO $pdo): void
     $pdo->exec('DROP TABLE IF EXISTS raw_material_inventory');
     $pdo->exec("UPDATE permissions SET description = 'View finished-product inventory' WHERE code = 'inventory.view'");
     $pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
-        ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 1500}')");
+        ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 999}')");
+    // Simulated e-wallet (scan the payment QR with a phone).
+    $pdo->exec("CREATE TABLE IF NOT EXISTS wallet_simulations (
+        sim_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, bill_ref VARCHAR(40) NOT NULL, method_code VARCHAR(40) NOT NULL,
+        amount DECIMAL(15,2) NOT NULL, reference VARCHAR(30) NOT NULL UNIQUE, payment_id BIGINT NULL,
+        paid_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uq_wallet_bill (bill_ref, method_code, amount),
+        FOREIGN KEY (payment_id) REFERENCES payments(payment_id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Lower delivery fee (Tim, 2026-12-07): PHP 49, free from PHP 999. Applied once, and only where the old
+    // defaults (PHP 80 / PHP 1,500) were never changed by the Super Admin.
+    if ($pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('upgrade_delivery_fee_2026_12', '{\"applied\": true}')")) {
+        $fee = json_decode((string) $pdo->query("SELECT setting_value FROM system_settings WHERE setting_key = 'delivery_fee'")->fetchColumn(), true);
+        if (is_array($fee) && (float) ($fee['B2C'] ?? 0) === 80.0) {
+            $fee['B2C'] = 49;
+            $pdo->prepare("UPDATE system_settings SET setting_value = ? WHERE setting_key = 'delivery_fee'")->execute([json_encode($fee)]);
+        }
+        $ord = json_decode((string) $pdo->query("SELECT setting_value FROM system_settings WHERE setting_key = 'orders'")->fetchColumn(), true);
+        if (is_array($ord) && (float) ($ord['free_delivery_threshold'] ?? 0) === 1500.0) {
+            $ord['free_delivery_threshold'] = 999;
+            $pdo->prepare("UPDATE system_settings SET setting_value = ? WHERE setting_key = 'orders'")->execute([json_encode($ord)]);
+        }
+    }
 }
 
 /** The database is ready once setup has finished: the triggers are the last thing it adds. */

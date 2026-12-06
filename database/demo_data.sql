@@ -644,8 +644,8 @@ INSERT INTO payment_methods VALUES
 (5, 'CASH_AFTER_DELIVERY', 'Cash after delivery', 'B2B', true),
 (6, 'CHEQUE_AFTER_DELIVERY', 'Cheque after delivery', 'B2B', true);
 INSERT INTO system_settings VALUES
-('delivery_fee', '{\"B2B\": 0, \"B2C\": 80}', 1, '2026-12-04 21:35:51'),
-('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 1500}', 1, '2026-12-04 21:35:51'),
+('delivery_fee', '{\"B2B\": 0, \"B2C\": 49}', 1, '2026-12-04 21:35:51'),
+('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 999}', 1, '2026-12-04 21:35:51'),
 ('general', '{\"company_name\": \"Metro Kitchen Innovations Inc.\", \"support_email\": \"support@mki.ph\", \"support_phone\": \"+63 2 8123 4567\", \"maintenance_mode\": false}', 1, '2026-12-04 21:35:51'),
 ('security', '{\"session_hours\": 12, \"max_login_attempts\": 5, \"password_min_length\": 8}', 1, '2026-12-04 21:35:51'),
 ('vat', '{\"tin\": \"009-876-543-000\", \"rate\": 0.12, \"retail_prices_include_vat\": false}', 1, '2026-12-04 21:35:51');

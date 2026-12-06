@@ -1,7 +1,9 @@
 <?php
 /**
  * QR codes for e-payments (GCash, Maya, bank transfer / InstaPay).
- * The QR content follows the QR Ph / EMVCo merchant-presented format: who receives the money, the amount in PHP and the
+ * The QR shown at checkout links to the simulated wallet screen (see services/wallet.php), so it can be scanned with a
+ * phone camera in the demo. qr_payment_payload() below builds the real QR Ph text for when a live provider is used.
+ * The QR Ph content follows the QR Ph / EMVCo merchant-presented format: who receives the money, the amount in PHP and the
  * order (bill) number, closed by a CRC-16 checksum. The QR picture itself is drawn in the browser (assets/js/vendor/qrcode.js).
  * Demo only: the receiving accounts are MKI's sample accounts from System Settings, so no real money moves.
  */
@@ -66,18 +68,24 @@ function qr_payment_payload(string $methodCode, float $amount, string $billNumbe
 
 /**
  * The QR box shown to the customer: the code, who receives the money, the amount and the bill number.
- * $attrs lets checkout tag each box with its method so only the selected one is shown.
+ * The code holds a link to the simulated wallet screen (pay.php): scan it with a phone camera on the same Wi-Fi,
+ * tap Pay, and the reference number appears here by itself. $attrs lets checkout tag each box with its method.
  */
 function qr_payment_panel(string $methodCode, float $amount, string $billNumber, string $attrs = ''): string
 {
     $acc = payment_accounts()[$methodCode];
-    $payload = qr_payment_payload($methodCode, $amount, $billNumber);
+    $token = wallet_token($methodCode, $amount, $billNumber);
+    $phoneLink = phone_base_url() . app_url('pay.php', ['t' => $token]);
     $number = $methodCode === 'BANK_TRANSFER' ? $acc['account_number'] : preg_replace('/^(\d{4})(\d{3})(\d{4})$/', '$1 $2 $3', $acc['account_number']);
-    return '<div class="pay-qr-box" ' . $attrs . '>'
-        . '<div class="pay-qr" data-qr="' . e($payload) . '" role="img" aria-label="QR code to pay ' . e(money($amount)) . ' with ' . e($acc['label']) . '"><noscript>Turn on JavaScript to see the QR code.</noscript></div>'
+    $app = $methodCode === 'BANK_TRANSFER' ? 'bank app' : $acc['label'] . ' app';
+    return '<div class="pay-qr-box" ' . $attrs . ' data-wallet-status="' . e(app_url('api/wallet-status.php', ['t' => $token])) . '">'
+        . '<div class="pay-qr" data-qr="' . e($phoneLink) . '" role="img" aria-label="QR code to pay ' . e(money($amount)) . ' with ' . e($acc['label']) . '"><noscript>Turn on JavaScript to see the QR code.</noscript></div>'
         . '<div class="pay-qr-info"><p class="eyebrow">Scan to pay with ' . e($acc['label']) . '</p><p class="pay-qr-amount">' . money($amount) . '</p>'
         . '<p class="small">To <b>' . e($acc['account_name']) . '</b><br>' . e($acc['label']) . ' ' . e($number) . '</p>'
         . '<p class="small muted">Bill reference: ' . e($billNumber) . '</p>'
-        . '<ol class="small muted pay-qr-steps"><li>Open ' . e($methodCode === 'BANK_TRANSFER' ? 'your bank app (InstaPay QR)' : $acc['label']) . ' and scan this code.</li><li>Check the amount and pay.</li><li>Type the reference number from the app below.</li></ol>'
-        . '<p class="small muted">Demo QR (QR Ph format). No real money moves.</p></div></div>';
+        . '<ol class="small muted pay-qr-steps"><li>Scan this code with your <b>phone camera</b> (not the ' . e($app) . '). The phone must be on the same Wi-Fi as this computer.</li>'
+        . '<li>Tap <b>Pay</b> on the ' . e($acc['label']) . ' (simulation) screen.</li><li>The reference number fills in below by itself. You can also type it from your phone.</li></ol>'
+        . '<p class="small"><a class="link" href="' . e(app_url('pay.php', ['t' => $token])) . '" target="_blank" rel="noopener">Can\'t scan? Open the payment screen on this computer</a></p>'
+        . '<p class="notice notice-ok small" data-wallet-msg hidden></p>'
+        . '<p class="small muted">Simulation only: no real money moves.</p></div></div>';
 }

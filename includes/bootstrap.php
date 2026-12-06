@@ -13,7 +13,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/permissions.php';
 require_once __DIR__ . '/audit.php';
 
-foreach (['storage', 'catalog', 'cart', 'orders', 'payments', 'gateway', 'inventory', 'partners', 'accounts', 'admin', 'reporting', 'qrpay'] as $service) {
+foreach (['storage', 'catalog', 'cart', 'orders', 'payments', 'gateway', 'inventory', 'partners', 'accounts', 'admin', 'reporting', 'qrpay', 'wallet'] as $service) {
     require_once __DIR__ . '/services/' . $service . '.php';
 }
 

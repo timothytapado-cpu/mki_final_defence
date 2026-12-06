@@ -6,9 +6,9 @@
  */
 
 const PAY_HINTS = [
-    'GCASH' => 'Scan the QR code below with your GCash app, pay the exact total, then type the GCash reference number.',
-    'MAYA' => 'Scan the QR code below with your Maya app, pay the exact total, then type the Maya reference number.',
-    'BANK_TRANSFER' => 'Scan the QR code below with your bank app (InstaPay QR) or transfer to the account shown, then type the transfer reference number.',
+    'GCASH' => 'Scan the QR code below with your phone camera and tap Pay on the GCash (simulation) screen. The GCash reference number then fills in below.',
+    'MAYA' => 'Scan the QR code below with your phone camera and tap Pay on the Maya (simulation) screen. The Maya reference number then fills in below.',
+    'BANK_TRANSFER' => 'Scan the QR code below with your phone camera and tap Pay on the bank (simulation) screen. The transfer reference number then fills in below.',
     'COD' => 'Pay the rider in cash when your order arrives.',
     'CASH_AFTER_DELIVERY' => 'Pay in cash within your payment terms after delivery.',
     'CHEQUE_AFTER_DELIVERY' => 'Issue a cheque within your payment terms after delivery.',
@@ -284,7 +284,7 @@ function shop_checkout_page(string $channel): void
     }
     echo '</div><p class="notice notice-blue mt" data-pay-hint>' . e(PAY_HINTS[$chosen] ?? '') . '</p>'
         . '<div data-prepaid-fields class="form-grid"><div class="full">' . implode('', array_map(
-            fn ($m) => qr_payment_panel($m['code'], (float) $cart['total'], 'CART-' . $user['id'] . '-' . date('ymdHi'), 'data-qr-method="' . e($m['code']) . '"' . ($chosen === $m['code'] ? '' : ' hidden')),
+            fn ($m) => qr_payment_panel($m['code'], (float) $cart['total'], checkout_bill((int) $user['id']), 'data-qr-method="' . e($m['code']) . '"' . ($chosen === $m['code'] ? '' : ' hidden')),
             array_filter($methods, fn ($m) => in_array($m['code'], QR_METHODS, true)))) . '</div>'
         . field('external_reference', 'Payment reference number', old('external_reference'), 'text', 'data-required-if-prepaid placeholder="e.g. 1234 567 890" maxlength="100"')
         . '<label class="field"><span>Screenshot of your receipt (optional, JPG, PNG or PDF)</span><input type="file" name="proof" accept=".png,.jpg,.jpeg,.pdf"></label>'

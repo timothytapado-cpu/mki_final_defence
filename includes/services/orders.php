@@ -173,7 +173,9 @@ function checkout(array $user, string $channel, array $in): array
     if (mb_strlen(trim((string) ($in['delivery_address'] ?? ''))) < 5) {
         fail('Enter a delivery address.');
     }
-    return place_order($user['id'], $channel, $in + ['billing_name' => $billing]);
+    $result = place_order($user['id'], $channel, $in + ['billing_name' => $billing]);
+    unset($_SESSION['checkout_bill']); // the next checkout gets a new QR bill number
+    return $result;
 }
 
 function insert_status_history(int $orderId, ?string $from, string $to, ?string $reason, ?int $by): void

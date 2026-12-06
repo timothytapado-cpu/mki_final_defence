@@ -73,7 +73,7 @@ function vat_note(string $channel): string
 /** Order rules: payment window, delivery attempts, free-delivery threshold (B2C). */
 function order_settings(): array
 {
-    return get_setting('orders') + ['payment_window_hours' => 24, 'max_delivery_attempts' => 3, 'free_delivery_threshold' => 1500];
+    return get_setting('orders') + ['payment_window_hours' => 24, 'max_delivery_attempts' => 3, 'free_delivery_threshold' => 999];
 }
 
 /** Flat fee per channel; B2C orders whose subtotal reaches the free-delivery threshold ship free. */
