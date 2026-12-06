@@ -24,7 +24,7 @@ STORES = {
     "D1": ("Users & Access", "users, roles, permissions,\nrole_permissions, user_permissions"),
     "D2": ("Customer & Business Profiles", "customer_profiles, customer_addresses, business_profiles,\nbusiness_applications, business_documents, business_payment_terms"),
     "D3": ("Catalog", "items, item_variants, item_selling_units,\ncatalog_offers, item_categories, units_of_measure"),
-    "D4": ("Inventory", "finished_product_inventory,\nraw_material_inventory, stock_movements"),
+    "D4": ("Inventory", "finished_product_inventory,\nstock_movements"),
     "D5": ("Carts", "carts, cart_items"),
     "D6": ("Sales Orders", "sales_orders, sales_order_items,\norder_status_history, cancellation_requests"),
     "D7": ("Fulfillment", "order_fulfillments, fulfillment_attempts"),

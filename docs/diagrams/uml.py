@@ -360,8 +360,8 @@ def architecture() -> None:
     L.append("  { rank=same; pres; webhook; }")
     L.append("  }")
     L.append(box("db", "MySQL / MariaDB: metro_kitchen_db", [
-        "42 tables in 7 modules: Access, Business, Catalog,", "Inventory, Orders, Finance, Governance",
-        "order_totals view; triggers keep audit_logs append-only", "and inventory ledgers separate"], "#E9F6F6", "#1F5E5E"))
+        "41 tables in 7 modules: Access, Business, Catalog,", "Inventory, Orders, Finance, Governance",
+        "order_totals view; triggers keep audit_logs append-only", "and the inventory ledger to finished products"], "#E9F6F6", "#1F5E5E"))
     L.append(box("storage", "storage/ (file system)", ["business documents and payment proofs,", "streamed only after a permission check"], "#F2F2F2", "#555555"))
     L += [
         '  browser -> apache [label="HTTP requests (forms, pages)", dir=both];',

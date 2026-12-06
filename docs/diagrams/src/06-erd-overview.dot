@@ -30,7 +30,6 @@ digraph erd {
   }
   subgraph cluster_Inventory { label=<<B>INVENTORY</B>>; fontsize=16; style="rounded,filled"; fillcolor="#F3EEFA80"; color="#999999";
     finished_product_inventory [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F3EEFA" COLOR="#7A1F1F"><TR><TD COLSPAN="3" BGCOLOR="#7A1F1F"><FONT COLOR="white"><B>finished_product_inventory</B></FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="variant_id"><B>variant_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#555555">bigint</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70">PK, FK</FONT></TD></TR></TABLE>>];
-    raw_material_inventory [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F3EEFA" COLOR="#7A1F1F"><TR><TD COLSPAN="3" BGCOLOR="#7A1F1F"><FONT COLOR="white"><B>raw_material_inventory</B></FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="variant_id"><B>variant_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#555555">bigint</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70">PK, FK</FONT></TD></TR></TABLE>>];
   }
   subgraph cluster_Orders { label=<<B>ORDERS</B>>; fontsize=16; style="rounded,filled"; fillcolor="#FDEDEC80"; color="#999999";
     carts [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FDEDEC" COLOR="#7A1F1F"><TR><TD COLSPAN="3" BGCOLOR="#7A1F1F"><FONT COLOR="white"><B>carts</B></FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="cart_id"><B>cart_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#555555">bigint</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70">PK</FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="user_id">user_id</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">bigint</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70">FK, UQ</FONT></TD></TR></TABLE>>];
@@ -80,7 +79,6 @@ digraph erd {
   item_selling_units -> units_of_measure [dir=both, arrowtail=crowtee, arrowhead=teetee, color="#444444", penwidth=1.1];
   catalog_offers -> item_selling_units [dir=both, arrowtail=crowtee, arrowhead=teetee, color="#444444", penwidth=1.1];
   finished_product_inventory -> item_variants [dir=both, arrowtail=tee, arrowhead=teetee, color="#444444", penwidth=1.1];
-  raw_material_inventory -> item_variants [dir=both, arrowtail=tee, arrowhead=teetee, color="#444444", penwidth=1.1];
   carts -> users [dir=both, arrowtail=tee, arrowhead=teetee, color="#444444", penwidth=1.1];
   cart_items -> carts [dir=both, arrowtail=crowtee, arrowhead=teetee, color="#444444", penwidth=1.1];
   cart_items -> catalog_offers [dir=both, arrowtail=crowtee, arrowhead=teetee, color="#444444", penwidth=1.1];

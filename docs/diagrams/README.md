@@ -13,7 +13,7 @@ expired-product block, B2B credit limit, login lockout and session timeout).
 | `png/03-dfd-level-1-orders.png` | DFD Level 1 of 3.0 Process Orders and Fulfillment |
 | `png/04-dfd-level-1-payments.png` | DFD Level 1 of 4.0 Manage Payments and Receivables |
 | `png/05-dfd-level-2-checkout.png` | DFD Level 2 of 3.2 Place Order (Checkout) |
-| `png/06-erd-overview.png` | ERD overview, all 42 tables (keys only) |
+| `png/06-erd-overview.png` | ERD overview, all 41 tables (keys only) |
 | `png/07-erd-*.png` | Detailed ERD per module (all columns) |
 | `png/08-use-case-customers.png`, `png/08-use-case-staff.png` | Use case diagrams |
 | `png/09-order-state.png` | Order status state diagram |
