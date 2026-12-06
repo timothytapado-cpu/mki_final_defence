@@ -64,7 +64,7 @@ if ($section === 'general') {
     echo '<form method="post" class="form-grid">' . csrf_field() . '<input type="hidden" name="action" value="password">'
         . '<div class="full">' . field('current_password', 'Current password', '', 'password', 'required autocomplete="current-password"') . '</div>'
         . field('new_password', 'New password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
-        . field('confirm_password', 'Confirm new password', '', 'password', 'required autocomplete="new-password" minlength="' . $min . '"')
+        . field('confirm_password', 'Confirm new password', '', 'password', 'required autocomplete="new-password" data-match="f_new_password" minlength="' . $min . '"')
         . '<p class="full small muted">At least ' . $min . ' characters, with upper- and lower-case letters, a number and a symbol. It must differ from the current password.</p>'
         . '<div class="full form-actions"><button class="btn btn-primary" type="submit"' . confirm_attr('Change password') . '>' . btn_text('Change password') . '</button></div></form>';
     card_close();

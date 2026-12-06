@@ -85,6 +85,7 @@ function register_business(): int
     if (mb_strlen($password) < password_min_length()) {
         fail('Password must be at least ' . password_min_length() . ' characters.');
     }
+    require_password_confirmation();
     if (empty($_POST['agree'])) {
         fail('Please agree to the terms and privacy policy.');
     }

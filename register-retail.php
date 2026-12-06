@@ -24,7 +24,8 @@ layout_public_start('Create a customer account');
       <?= field('full_name', 'Full name', old('full_name'), 'text', 'required') ?>
       <?= field('email', 'Email address', old('email'), 'email', 'required') ?>
       <?= field('phone', 'Mobile number', old('phone'), 'tel', 'required placeholder="09XX XXX XXXX"') ?>
-      <?= field('password', 'Password', '', 'password', 'required minlength="' . password_min_length() . '"') ?>
+      <?= field('password', 'Password', '', 'password', 'required autocomplete="new-password" minlength="' . password_min_length() . '"') ?>
+      <?= field('password_confirm', 'Confirm password', '', 'password', 'required autocomplete="new-password" data-match="f_password" minlength="' . password_min_length() . '"') ?>
       <p class="small muted">At least <?= password_min_length() ?> characters.</p>
       <?= checkbox_field('agree', 'I agree to the <a class="link" href="' . e(app_url('pages/terms-and-conditions.php')) . '" target="_blank">terms</a> and <a class="link" href="' . e(app_url('pages/privacy-policy.php')) . '" target="_blank">privacy policy</a>.', (bool) old('agree'), 'required') ?>
       <button class="btn btn-primary" type="submit"><?= btn_text('Create account') ?></button>
