@@ -3,7 +3,7 @@ digraph dfd1_payments {
   node [fontname="Helvetica", fontsize=11];
   edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
   p41 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.1</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Record Payment<BR/>Submission</TD></TR></TABLE>>];
-  p42 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Receive Gateway<BR/>Confirmation</TD></TR></TABLE>>];
+  p42 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Simulate E-wallet Pay<BR/>and Confirm Gateway</TD></TR></TABLE>>];
   p43 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.3</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Verify or Reject<BR/>Payment</TD></TR></TABLE>>];
   p44 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.4</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Void Payment and<BR/>Complete Refund</TD></TR></TABLE>>];
   p45 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.5</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Track Receivables<BR/>and B2B Credit</TD></TR></TABLE>>];
@@ -25,9 +25,13 @@ resubmitted, or B2B balance
 payment; must not be reused)"];
   p41 -> D8 [label="payment: pending / awaiting,
 gateway transaction"];
+  cust -> p42 [label="QR scan: Pay tapped on
+simulated wallet (pay.php)"];
+  cust -> p42 [label="wallet reference
+(checkout polls every 3 s)", dir=back];
   gw -> p42 [label="signed webhook event"];
-  p42 -> D8 [label="gateway event,
-provider status"];
+  p42 -> D8 [label="wallet simulation, gateway event,
+provider status succeeded"];
   fin -> p43 [label="amount received,
 reference, decision"];
   p43 -> D8 [label="pending payment, proof", style=dashed, dir=back];

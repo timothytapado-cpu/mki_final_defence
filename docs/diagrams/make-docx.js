@@ -84,7 +84,7 @@ function grid(headers, widths, rows, rowStyle = () => ({})) {
 const intro = [
   new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun('System Diagrams, ERD and Data Dictionary')] }),
   p('Web-Based Dual-Channel Ordering and Distribution Platform for Metro Kitchen Innovations Inc. (Top Tokyo Grocers)', { run: { bold: true, size: 24 } }),
-  p('These diagrams describe the PHP 8 / MySQL system in the SAD-SYSTEM-FOR-MKI folder of the project repository. They were drawn from the actual schema (database/metro_kitchen_db.sql, 41 tables) and the service code (includes/services/*.php), including the December 2026 revisions: Purchasing may cancel an order with a reason, a delivery is attempted at most 3 times, prepaid orders whose payment was rejected and not resubmitted, or never received, are cancelled automatically after the 24-hour payment window (payments waiting for Finance are never auto-cancelled), rejected payments can be resubmitted, expired products are blocked at checkout, B2B orders are checked against a credit limit, sign-in locks after 5 failed attempts (the Super Admin can unlock it), sessions expire after the configured hours, a payment reference cannot be reused on another payment, and a B2B due date is counted from delivery.'),
+  p('These diagrams describe the PHP 8 / MySQL system in the SAD-SYSTEM-FOR-MKI folder of the project repository. They were drawn from the actual schema (database/metro_kitchen_db.sql, 42 tables) and the service code (includes/services/*.php), including the December 2026 revisions: Purchasing may cancel an order with a reason, a delivery is attempted at most 3 times, prepaid orders whose payment was rejected and not resubmitted, or never received, are cancelled automatically after the 24-hour payment window (payments waiting for Finance are never auto-cancelled), rejected payments can be resubmitted, expired products are blocked at checkout, B2B orders are checked against a credit limit, sign-in locks after 5 failed attempts (the Super Admin can unlock it), sessions expire after the configured hours, a payment reference cannot be reused on another payment, a B2B due date is counted from delivery, the B2C delivery fee is PHP 49 (free from PHP 999), and the payment QR code opens a simulated e-wallet screen whose reference is filled in automatically and confirms the gateway transaction (Finance still verifies).'),
   p('Notation: data flow diagrams use Gane-Sarson symbols (numbered rounded process boxes, shaded external entity boxes, open-ended data stores with a D-number). The ERD uses crow\'s foot notation. Use case, state and sequence diagrams follow UML 2. The editable sources and the script that regenerates every figure are in docs/diagrams/ in the repository.'),
   new TableOfContents('Contents', { hyperlink: true, headingStyleRange: '1-2' }),
   new Paragraph({ children: [new PageBreak()] }),
@@ -105,7 +105,7 @@ const dfd = [
   h1('3. Data Flow Diagrams'),
   p('The symbols used in the data flow diagrams are shown below. A dashed flow only reads from a data store; a solid flow writes to it or carries data between a process and an entity.'),
   ...figure('00-dfd-legend.png', 'DFD legend (Gane-Sarson notation)', 420, 120),
-  p('The data stores group the 41 database tables as follows.'),
+  p('The data stores group the 42 database tables as follows.'),
   tableCaption('Data stores and the tables they contain'),
   grid(['Store', 'Name', 'Tables'], [900, 2600, 5860], [
     ['D1', 'Users & Access', 'users, roles, permissions, role_permissions, user_permissions'],
@@ -115,7 +115,7 @@ const dfd = [
     ['D5', 'Carts', 'carts, cart_items'],
     ['D6', 'Sales Orders', 'sales_orders, sales_order_items, order_status_history, cancellation_requests'],
     ['D7', 'Fulfillment', 'order_fulfillments, fulfillment_attempts'],
-    ['D8', 'Payments', 'payments, payment_methods, payment_status_history, gateway_transactions, gateway_events, receipts, invoices, refunds'],
+    ['D8', 'Payments', 'payments, payment_methods, payment_status_history, gateway_transactions, gateway_events, wallet_simulations, receipts, invoices, refunds'],
     ['D9', 'Audit Log', 'audit_logs'],
     ['D10', 'Notifications', 'notifications'],
     ['D11', 'System Settings', 'system_settings'],
@@ -141,8 +141,8 @@ const dfd = [
 const modules = ['Access', 'Business', 'Catalog', 'Inventory', 'Orders', 'Finance', 'Governance'];
 const erdLandscape = [
   h1('4. Entity Relationship Diagram'),
-  p('The database has 41 tables in seven modules. The overview shows every table with its primary and foreign keys. For readability it leaves out the foreign keys that only record which staff member performed an action (recorded_by, reviewed_by, changed_by and similar, all referencing users); the module diagrams that follow show every column and every relationship.'),
-  ...figure('06-erd-overview.png', 'ERD overview: all 41 tables by module (keys only)', 864, 520),
+  p('The database has 42 tables in seven modules. The overview shows every table with its primary and foreign keys. For readability it leaves out the foreign keys that only record which staff member performed an action (recorded_by, reviewed_by, changed_by and similar, all referencing users); the module diagrams that follow show every column and every relationship.'),
+  ...figure('06-erd-overview.png', 'ERD overview: all 42 tables by module (keys only)', 864, 520),
 ];
 const erdModules = [];
 modules.forEach((m, i) => {

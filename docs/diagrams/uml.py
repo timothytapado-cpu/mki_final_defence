@@ -190,7 +190,13 @@ PARTS = [
 # ("msg", from, to, text, dashed) | ("frame", kind, guard) | ("else", guard) | ("end",)
 STEPS = [
     ("msg", "C", "P", "choose GCash / Maya / bank transfer", False),
-    ("msg", "P", "C", "QR Ph code: MKI receiving account, exact total, bill reference", True),
+    ("msg", "P", "C", "QR code: signed pay.php link (method, exact total, bill reference)", True),
+    ("frame", "opt", "customer scans the QR code with a phone"),
+    ("msg", "C", "G", "pay.php: tap Pay on simulated wallet", False),
+    ("msg", "G", "DB", "INSERT wallet_simulations (new reference)", False),
+    ("msg", "P", "G", "poll api/wallet-status.php every 3 s", False),
+    ("msg", "G", "P", "paid, reference (filled into the form)", True),
+    ("end",),
     ("msg", "C", "P", "Place order (address, payment method, reference no., proof)", False),
     ("msg", "P", "P", "require_role(B2C or B2B), channel_of(user)", False),
     ("msg", "P", "H", "submit form", False),
@@ -229,6 +235,7 @@ STEPS = [
     ("msg", "G", "DB", "INSERT payments (pending / awaiting), status history", False),
     ("frame", "opt", "prepaid method"),
     ("msg", "G", "DB", "INSERT gateway_transactions", False),
+    ("msg", "G", "DB", "wallet reference: link it, gateway succeeded", False),
     ("end",),
     ("msg", "O", "DB", "INSERT order_status_history; DELETE cart_items", False),
     ("msg", "O", "DB", "INSERT audit_logs (order.submitted), notifications", False),
@@ -339,6 +346,7 @@ def architecture() -> None:
     L.append(box("apache", "Apache web server", [".htaccess blocks config/, database/, includes/, storage/, tools/, *.sql"], "#FFFFFF", "#555555"))
     L.append(box("pres", "Presentation layer", [
         "index.php, login.php, register-retail.php, register-business.php, pages/",
+        "pay.php (simulated e-wallet screen opened by the QR code), api/wallet-status.php",
         "modules/b2c, b2b, admin, purchasing, finance, marketing",
         "includes/layout.php, ui.php, shop.php, charts.php (inline SVG charts)",
         "handle_post(): CSRF check, one transaction per action, Post/Redirect/Get"], "#FFF7F5"))
@@ -351,7 +359,7 @@ def architecture() -> None:
         "audit.php: append-only audit trail"], "#FDF3E7", "#8A5A00"))
     L.append(box("svc", "Business rules: includes/services/", [
         "orders.php (checkout, status flow, cancel, auto-cancel, credit check)",
-        "payments.php, gateway.php, inventory.php, catalog.php, cart.php",
+        "payments.php, gateway.php, wallet.php, inventory.php, catalog.php, cart.php",
         "partners.php, accounts.php, admin.php, reporting.php, storage.php",
         "run_order_housekeeping(): time-based rules on page load"], "#FFF7F5"))
     L.append(box("dal", "Data access: config/database.php", [
@@ -362,7 +370,7 @@ def architecture() -> None:
     L.append("  { rank=same; pres; webhook; }")
     L.append("  }")
     L.append(box("db", "MySQL / MariaDB: metro_kitchen_db", [
-        "41 tables in 7 modules: Access, Business, Catalog,", "Inventory, Orders, Finance, Governance",
+        "42 tables in 7 modules: Access, Business, Catalog,", "Inventory, Orders, Finance, Governance",
         "order_totals view; triggers keep audit_logs append-only", "and the inventory ledger to finished products"], "#E9F6F6", "#1F5E5E"))
     L.append(box("storage", "storage/ (file system)", ["business documents and payment proofs,", "streamed only after a permission check"], "#F2F2F2", "#555555"))
     L += [
