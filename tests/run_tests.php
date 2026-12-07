@@ -610,6 +610,25 @@ t('TC-50', 'Cart refuses more than the available stock (adding, adding again, an
     return $ok ?: var_export([$tooMany, $okAll, $oneMore, $setOver, $flagged, $checkout], true);
 });
 
+t('TC-51', 'Credit limit caps only pay-after-delivery orders: above the available credit, Bank transfer (pay now) is accepted and uses no credit, cash after delivery is refused', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ? AND credit_due_on IS NOT NULL', [$u['id']]);
+    $before = b2b_credit_status($u['id']);
+    exec_sql('UPDATE business_profiles SET credit_limit = ? WHERE user_id = ?', [$before['credit_used'] + 100, $u['id']]);
+    $bt = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'BANK_TRANSFER', 'BT-TC51-' . mt_rand(1000, 9999));
+    $after = b2b_credit_status($u['id']);
+    $e = null;
+    try {
+        place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CASH_AFTER_DELIVERY');
+    } catch (AppError $ex) {
+        $e = $ex->getMessage();
+    }
+    exec_sql('UPDATE business_profiles SET credit_limit = 50000 WHERE user_id = ?', [$u['id']]);
+    $ok = $bt['order_id'] > 0 && abs($after['credit_used'] - $before['credit_used']) < 0.01 && $after['outstanding'] > $before['outstanding']
+        && $e !== null && strpos($e, 'available credit') !== false && strpos($e, 'Bank transfer') !== false;
+    return $ok ?: var_export([$before, $after, $e], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

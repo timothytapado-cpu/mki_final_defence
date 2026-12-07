@@ -136,9 +136,10 @@ function place_order(int $userId, string $channel, array $input): array
         [$orderId, $input['address_id'] ?: null, $input['recipient_name'] ?: $input['billing_name'], $input['recipient_phone'] ?: null, $input['delivery_address'] ?? null]);
 
     $total = (float) scalar('SELECT total FROM order_totals WHERE order_id = ?', [$orderId]);
-    if ($channel === 'B2B' && $credit['limit'] !== null && $credit['outstanding'] + $total > $credit['limit'] + 0.005) {
-        fail('This order (' . money($total) . ') would exceed your credit limit of ' . money($credit['limit']) . '. Outstanding balance: '
-            . money($credit['outstanding']) . '; available credit: ' . money(max(0, $credit['limit'] - $credit['outstanding'])) . '.');
+    // The credit limit caps only orders bought on credit (pay after delivery). Paying now by bank transfer is always allowed.
+    if ($channel === 'B2B' && $policy !== 'prepaid' && $credit['limit'] !== null && $credit['credit_used'] + $total > $credit['limit'] + 0.005) {
+        fail('This order (' . money($total) . ') is more than your available credit of ' . money($credit['available']) . ' (credit limit '
+            . money($credit['limit']) . ', already used ' . money($credit['credit_used']) . '). Choose Bank transfer to pay now, lower the order, or pay an outstanding balance first.');
     }
     $paymentNumber = next_number('payments', 'payment_number', 'TXN');
     $pStatus = $policy === 'prepaid' ? 'pending' : 'awaiting';
@@ -264,15 +265,22 @@ function run_order_housekeeping(): void
     }
 }
 
-/** B2B credit: limit (NULL = none), unpaid balance of open orders, and orders past their due date. */
+/**
+ * B2B credit: limit (NULL = none); outstanding = every open order not yet verified by Finance; credit_used = the part
+ * bought on credit (pay after delivery: cash or cheque), which is what the limit caps; orders past their due date.
+ * Orders paid now by bank transfer are not credit, so they never use up the limit.
+ */
 function b2b_credit_status(int $userId): array
 {
     $limit = scalar('SELECT credit_limit FROM business_profiles WHERE user_id = ?', [$userId]);
     $row = one("SELECT COALESCE(SUM(t.total), 0) AS outstanding,
+                       COALESCE(SUM(CASE WHEN o.payment_policy <> 'prepaid' THEN t.total ELSE 0 END), 0) AS credit_used,
                        COALESCE(SUM(o.credit_due_on IS NOT NULL AND o.credit_due_on < CURDATE()), 0) AS overdue_count
                   FROM sales_orders o JOIN order_totals t ON t.order_id = o.order_id " . LATEST_PAYMENT_JOIN . "
                  WHERE o.user_id = ? AND o.channel = 'B2B' AND o.status <> 'cancelled' AND (p.status IS NULL OR p.status <> 'verified')", [$userId]);
-    return ['limit' => $limit === null ? null : (float) $limit, 'outstanding' => (float) $row['outstanding'], 'overdue_count' => (int) $row['overdue_count']];
+    $limit = $limit === null ? null : (float) $limit;
+    return ['limit' => $limit, 'outstanding' => (float) $row['outstanding'], 'credit_used' => (float) $row['credit_used'],
+        'available' => $limit === null ? null : max(0.0, $limit - (float) $row['credit_used']), 'overdue_count' => (int) $row['overdue_count']];
 }
 
 /**
