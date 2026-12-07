@@ -1,0 +1,8 @@
+digraph erd_mod {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.3, ranksep=0.8, pad=0.3];
+  node [fontname="Helvetica", fontsize=10];
+  edge [arrowsize=0.8];
+  finished_product_inventory [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F3EEFA" COLOR="#7A1F1F"><TR><TD COLSPAN="3" BGCOLOR="#7A1F1F"><FONT COLOR="white"><B>finished_product_inventory</B></FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="variant_id"><B>variant_id</B></TD><TD ALIGN="LEFT"><FONT COLOR="#555555">bigint</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70">PK, FK</FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="stock_quantity">stock_quantity</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">decimal(18,6)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70"> </FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="low_stock_threshold">low_stock_threshold</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">decimal(18,6)</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70"> </FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="expiration_date">expiration_date</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">date</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70"> </FONT></TD></TR><TR><TD ALIGN="LEFT" PORT="updated_at">updated_at</TD><TD ALIGN="LEFT"><FONT COLOR="#555555">datetime</FONT></TD><TD ALIGN="LEFT"><FONT COLOR="#1F3B70"> </FONT></TD></TR></TABLE>>];
+  item_variants [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F4F4F4" COLOR="#999999" STYLE="dashed"><TR><TD BGCOLOR="#BBBBBB"><B>item_variants</B></TD></TR><TR><TD ALIGN="LEFT" PORT="variant_id">variant_id</TD></TR></TABLE>>];
+  finished_product_inventory -> item_variants [dir=both, arrowtail=tee, arrowhead=teetee, color="#444444", penwidth=1.1];
+}

@@ -1,0 +1,93 @@
+digraph dfd0 {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=1.6, nodesep=0.35, newrank=true];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  p1 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>1.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Manage Accounts<BR/>and Access</TD></TR></TABLE>>];
+  p2 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>2.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Manage Catalog<BR/>and Inventory</TD></TR></TABLE>>];
+  p3 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Process Orders<BR/>and Fulfillment</TD></TR></TABLE>>];
+  p4 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Manage Payments<BR/>and Receivables</TD></TR></TABLE>>];
+  p5 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>5.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Generate Reports<BR/>and Analytics</TD></TR></TABLE>>];
+  p6 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>6.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Administer Settings,<BR/>Audit and Notifications</TD></TR></TABLE>>];
+  { rank=same; p1 -> p2 -> p3 -> p4 -> p5 -> p6 [style=invis]; }
+  b2c [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2C Customer
+(Top Tokyo Grocers)"];
+  b2b [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2B Partner"];
+  admin [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Super Admin"];
+  purch [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Purchasing"];
+  fin [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Finance"];
+  mkt [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Marketing"];
+  gw [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Payment Provider
+(GCash / Maya / InstaPay)"];
+  D1 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D1</B></TD><TD SIDES="TB" ALIGN="LEFT">Users &amp; Access</TD></TR></TABLE>>];
+  D2 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D2</B></TD><TD SIDES="TB" ALIGN="LEFT">Customer &amp; Business Profiles</TD></TR></TABLE>>];
+  D3 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D3</B></TD><TD SIDES="TB" ALIGN="LEFT">Catalog</TD></TR></TABLE>>];
+  D4 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D4</B></TD><TD SIDES="TB" ALIGN="LEFT">Inventory</TD></TR></TABLE>>];
+  D5 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D5</B></TD><TD SIDES="TB" ALIGN="LEFT">Carts</TD></TR></TABLE>>];
+  D6 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D6</B></TD><TD SIDES="TB" ALIGN="LEFT">Sales Orders</TD></TR></TABLE>>];
+  D7 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D7</B></TD><TD SIDES="TB" ALIGN="LEFT">Fulfillment</TD></TR></TABLE>>];
+  D8 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D8</B></TD><TD SIDES="TB" ALIGN="LEFT">Payments</TD></TR></TABLE>>];
+  D9 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D9</B></TD><TD SIDES="TB" ALIGN="LEFT">Audit Log</TD></TR></TABLE>>];
+  D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
+  D11 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D11</B></TD><TD SIDES="TB" ALIGN="LEFT">System Settings</TD></TR></TABLE>>];
+  b2c -> p1 [label="registration, credentials"];
+  b2b -> p1 [label="business application,
+documents, credentials"];
+  admin -> p1 [label="application decision,
+roles, permissions"];
+  p1 -> D1 [label="user account,
+permission overrides"];
+  p1 -> D2 [label="profile, application,
+payment terms, credit limit"];
+  p1 -> D1 [label="account, failed-login count", style=dashed, dir=back];
+  purch -> p2 [label="new products, photos, prices,
+stock adjustments, expiry dates", constraint=false];
+  p2 -> D3 [label="items, variants, selling
+units, catalog offers"];
+  p2 -> D4 [label="opening stock, adjustments,
+movements"];
+  p2 -> purch [label="out-of-stock, low-stock
+and expiring items", constraint=false];
+  b2c -> p3 [label="cart items, checkout,
+cancellation request"];
+  b2b -> p3 [label="purchase order,
+cancellation request"];
+  purch -> p3 [label="status updates, delivery
+outcomes, cancellations", constraint=false];
+  p3 -> D3 [label="offers, prices", style=dashed, dir=back];
+  p3 -> D4 [label="deduct / restore stock"];
+  p3 -> D5 [label="cart lines"];
+  p3 -> D6 [label="order, items, status history"];
+  p3 -> D7 [label="fulfillment, attempts"];
+  p3 -> D2 [label="addresses, terms,
+credit limit", style=dashed, dir=back];
+  p3 -> p4 [label="", xlabel="payment due record (down) /\npayment verified, complete\norder (up)", dir=both, constraint=false];
+  b2c -> p3 [label="order status", dir=back];
+  b2b -> p3 [label="order status, invoice", dir=back];
+  b2c -> p4 [label="reference, proof"];
+  b2b -> p4 [label="reference, proof"];
+  gw -> p4 [label="signed confirmation"];
+  fin -> p4 [label="verify, reject, void,
+refund"];
+  p4 -> D8 [label="payment status, receipt,
+refund"];
+  fin -> p4 [label="verification queue,
+receivables aging", dir=back];
+  b2c -> p4 [label="official receipt", dir=back];
+  b2b -> p4 [label="receipt, balance due", dir=back];
+  p5 -> D6 [label="orders", style=dashed, dir=back];
+  p5 -> D8 [label="collections", style=dashed, dir=back];
+  p5 -> D4 [label="stock", style=dashed, dir=back];
+  mkt -> p5 [label="period, filters"];
+  mkt -> p5 [label="aggregated analytics", dir=back];
+  fin -> p5 [label="collection reports", dir=back];
+  p5 -> purch [label="delivery rate,
+status funnel", constraint=false];
+  admin -> p6 [label="settings"];
+  p6 -> D11 [label="VAT, delivery fee, security,
+payment accounts"];
+  p6 -> D9 [label="audit entries", style=dashed, dir=back];
+  admin -> p6 [label="audit trail,
+oversight", dir=back];
+  p6 -> D10 [label="notifications"];
+  p1 -> D9 [label="audit events"];
+}

@@ -1,0 +1,54 @@
+digraph usecase {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.15, ranksep=1.8, pad=0.3, imagepath="/home/user/repo/SAD-SYSTEM-FOR-MKI/docs/diagrams/src"];
+  node [fontname="Helvetica", fontsize=11];
+  edge [arrowhead=none, color="#555555"];
+  b2c [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>B2C Customer</TD></TR></TABLE>>];
+  b2b [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>B2B Partner</TD></TR></TABLE>>];
+  gw [shape=plain, label=<<TABLE BORDER="0" CELLSPACING="0"><TR><TD><IMG SRC="actor.png"/></TD></TR><TR><TD>Payment Provider<BR/>(GCash / Maya / InstaPay)</TD></TR></TABLE>>];
+  subgraph cluster_sys { label=<<B>MKI Platform: customer and partner use cases</B>>; fontsize=15; style=rounded; color="#7A1F1F"; penwidth=1.6;
+    uc_regr [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Register retail account"];
+    uc_login [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Sign in (lockout after 5 failed
+tries, session timeout)"];
+    uc_browse [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Browse catalog (own channel
+prices, expired items hidden)"];
+    uc_cart [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Manage cart"];
+    uc_checkout [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Check out / place order"];
+    uc_resub [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Resubmit rejected payment"];
+    uc_track [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Track order status
+and notifications"];
+    uc_reqcan [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Request cancellation"];
+    uc_receipt [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Download receipt / invoice"];
+    uc_regb [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Apply as business partner
+(upload documents)"];
+    uc_bal [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="View balances, due dates
+and pay outstanding balance"];
+    uc_webhook [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Confirm payment (webhook)"];
+    uc_credit [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Check B2B credit limit
+and overdue balance"];
+    uc_pay [shape=ellipse, style=filled, fillcolor="#FFF7F5", color="#7A1F1F", label="Submit payment
+reference and proof"];
+  }
+  b2c -> uc_regr;
+  b2c -> uc_login;
+  b2c -> uc_browse;
+  b2c -> uc_cart;
+  b2c -> uc_checkout;
+  b2c -> uc_resub;
+  b2c -> uc_track;
+  b2c -> uc_reqcan;
+  b2c -> uc_receipt;
+  b2b -> uc_regb;
+  b2b -> uc_login;
+  b2b -> uc_browse;
+  b2b -> uc_cart;
+  b2b -> uc_checkout;
+  b2b -> uc_resub;
+  b2b -> uc_track;
+  b2b -> uc_reqcan;
+  b2b -> uc_receipt;
+  b2b -> uc_bal;
+  gw -> uc_webhook;
+  uc_checkout -> uc_pay [style=dashed, arrowhead=vee, label="«include»", fontsize=9, fontname="Helvetica"];
+  uc_checkout -> uc_credit [style=dashed, dir=back, arrowtail=vee, label="«extend»\n(B2B only)", fontsize=9, fontname="Helvetica"];
+  uc_resub -> uc_pay [style=dashed, arrowhead=vee, label="«extend»", fontsize=9, fontname="Helvetica"];
+}

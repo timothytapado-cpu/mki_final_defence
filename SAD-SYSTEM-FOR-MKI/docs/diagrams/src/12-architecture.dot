@@ -1,0 +1,29 @@
+digraph architecture {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.5, ranksep=0.55, pad=0.3, compound=true];
+  node [fontname="Helvetica", fontsize=12];
+  edge [fontname="Helvetica", fontsize=10, color="#333333"];
+  browser [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F3B70" BGCOLOR="#E8EEF7" STYLE="ROUNDED"><TR><TD><B>Web browser (HTML, CSS, JavaScript)</B></TD></TR><TR><TD><FONT POINT-SIZE="10">B2C customers (Top Tokyo Grocers), B2B partners,<BR/>Super Admin, Purchasing, Finance, Marketing</FONT></TD></TR></TABLE>>];
+  provider [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F3B70" BGCOLOR="#E8EEF7" STYLE="ROUNDED"><TR><TD><B>Payment providers (simulated)</B></TD></TR><TR><TD><FONT POINT-SIZE="10">GCash, Maya, InstaPay</FONT></TD></TR></TABLE>>];
+  subgraph cluster_xampp { label=<<B>XAMPP server: Apache + PHP 8</B>>; fontsize=14; style="rounded"; color="#555555";
+  apache [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#555555" BGCOLOR="#FFFFFF" STYLE="ROUNDED"><TR><TD><B>Apache web server</B></TD></TR><TR><TD><FONT POINT-SIZE="10">.htaccess blocks config/, database/, includes/, storage/, tools/, *.sql</FONT></TD></TR></TABLE>>];
+  pres [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#7A1F1F" BGCOLOR="#FFF7F5" STYLE="ROUNDED"><TR><TD><B>Presentation layer</B></TD></TR><TR><TD><FONT POINT-SIZE="10">index.php, login.php, register-retail.php, register-business.php, pages/<BR/>pay.php (simulated e-wallet screen opened by the QR code), api/wallet-status.php<BR/>modules/b2c, b2b, admin, purchasing, finance, marketing<BR/>includes/layout.php, ui.php, shop.php, charts.php (inline SVG charts)<BR/>handle_post(): CSRF check, one transaction per action, Post/Redirect/Get</FONT></TD></TR></TABLE>>];
+  webhook [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#7A1F1F" BGCOLOR="#FFF7F5" STYLE="ROUNDED"><TR><TD><B>api/gateway-webhook.php</B></TD></TR><TR><TD><FONT POINT-SIZE="10">HMAC-SHA256 signed events,<BR/>stored once in gateway_events</FONT></TD></TR></TABLE>>];
+  access [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#8A5A00" BGCOLOR="#FDF3E7" STYLE="ROUNDED"><TR><TD><B>Access control</B></TD></TR><TR><TD><FONT POINT-SIZE="10">auth.php: sign-in, lockout after 5 failed tries in 15 min<BR/>(Super Admin can unlock an account)<BR/>session.php: secure session, timeout after session_hours<BR/>permissions.php: role grants, user allow/deny, separation-of-duty rules<BR/>audit.php: append-only audit trail</FONT></TD></TR></TABLE>>];
+  svc [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#7A1F1F" BGCOLOR="#FFF7F5" STYLE="ROUNDED"><TR><TD><B>Business rules: includes/services/</B></TD></TR><TR><TD><FONT POINT-SIZE="10">orders.php (checkout, status flow, cancel, auto-cancel, credit check)<BR/>payments.php, gateway.php, wallet.php, inventory.php, catalog.php, cart.php<BR/>partners.php, accounts.php, admin.php, reporting.php, storage.php<BR/>run_order_housekeeping(): time-based rules on page load</FONT></TD></TR></TABLE>>];
+  dal [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F5E5E" BGCOLOR="#E9F6F6" STYLE="ROUNDED"><TR><TD><B>Data access: config/database.php</B></TD></TR><TR><TD><FONT POINT-SIZE="10">one PDO connection, prepared statements<BR/>q(), one(), scalar(), exec_sql(), tx()<BR/>creates the database and demo data on first load, upgrade_database()</FONT></TD></TR></TABLE>>];
+  { rank=same; access; svc; }
+  { rank=same; pres; webhook; }
+  }
+  db [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#1F5E5E" BGCOLOR="#E9F6F6" STYLE="ROUNDED"><TR><TD><B>MySQL / MariaDB: metro_kitchen_db</B></TD></TR><TR><TD><FONT POINT-SIZE="10">42 tables in 7 modules: Access, Business, Catalog,<BR/>Inventory, Orders, Finance, Governance<BR/>order_totals view; triggers keep audit_logs append-only<BR/>and the inventory ledger to finished products</FONT></TD></TR></TABLE>>];
+  storage [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6" COLOR="#555555" BGCOLOR="#F2F2F2" STYLE="ROUNDED"><TR><TD><B>storage/ (file system)</B></TD></TR><TR><TD><FONT POINT-SIZE="10">business documents and payment proofs,<BR/>streamed only after a permission check</FONT></TD></TR></TABLE>>];
+  browser -> apache [label="HTTP requests (forms, pages)", dir=both];
+  provider -> apache [label="signed webhook POST"];
+  apache -> pres; apache -> webhook;
+  pres -> access [label="require_role(), require_permission()"];
+  pres -> svc [label="calls service functions (pages hold no SQL)"];
+  webhook -> svc;
+  access -> dal [label="users, permissions, audit_logs"]; svc -> dal [weight=4];
+  svc -> storage [label="uploads (5 MB, type-checked)"];
+  dal -> db [label="PDO / SQL"];
+  { rank=same; db; storage; }
+}

@@ -1,0 +1,68 @@
+digraph dfd1_orders {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=1.1, splines=true, pad=0.3, ranksep=1.3, nodesep=0.35];
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#333333", arrowsize=0.7];
+  p31 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.1</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Manage Cart</TD></TR></TABLE>>];
+  p32 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.2</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Place Order<BR/>(Checkout)</TD></TR></TABLE>>];
+  p33 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.3</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Confirm and<BR/>Prepare Order</TD></TR></TABLE>>];
+  p34 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.4</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Dispatch and Record<BR/>Delivery Attempt</TD></TR></TABLE>>];
+  p35 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.5</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Cancel Order and<BR/>Restore Stock</TD></TR></TABLE>>];
+  p36 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>3.6</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Complete Order</TD></TR></TABLE>>];
+  { rank=same; p31 -> p32 -> p33 -> p34 -> p35 -> p36 [style=invis]; }
+  cust [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="B2C Customer /
+B2B Partner"];
+  purch [shape=box, style="filled", fillcolor="#E8EEF7", color="#1F3B70", penwidth=1.6, margin="0.2,0.15", label="Purchasing"];
+  p4 [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" STYLE="ROUNDED" COLOR="#7A1F1F" BGCOLOR="#FFF7F5"><TR><TD BGCOLOR="#B22222"><FONT COLOR="white"><B>4.0</B></FONT></TD></TR><HR/><TR><TD WIDTH="150">Manage Payments<BR/>and Receivables</TD></TR></TABLE>>];
+  D2 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D2</B></TD><TD SIDES="TB" ALIGN="LEFT">Customer &amp; Business Profiles</TD></TR></TABLE>>];
+  D3 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D3</B></TD><TD SIDES="TB" ALIGN="LEFT">Catalog</TD></TR></TABLE>>];
+  D4 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D4</B></TD><TD SIDES="TB" ALIGN="LEFT">Inventory</TD></TR></TABLE>>];
+  D5 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D5</B></TD><TD SIDES="TB" ALIGN="LEFT">Carts</TD></TR></TABLE>>];
+  D6 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D6</B></TD><TD SIDES="TB" ALIGN="LEFT">Sales Orders</TD></TR></TABLE>>];
+  D7 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D7</B></TD><TD SIDES="TB" ALIGN="LEFT">Fulfillment</TD></TR></TABLE>>];
+  D8 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D8</B></TD><TD SIDES="TB" ALIGN="LEFT">Payments</TD></TR></TABLE>>];
+  D10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D10</B></TD><TD SIDES="TB" ALIGN="LEFT">Notifications</TD></TR></TABLE>>];
+  D11 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4" COLOR="#2E5E2E" BGCOLOR="#F2F8F0" SIDES="TB"><TR><TD SIDES="TBR" BGCOLOR="#DCEBD7"><B>D11</B></TD><TD SIDES="TB" ALIGN="LEFT">System Settings</TD></TR></TABLE>>];
+  cust -> p31 [label="product, quantity"];
+  p31 -> D3 [label="channel offer, min qty", style=dashed, dir=back];
+  p31 -> D5 [label="cart lines"];
+  cust -> p32 [label="address, payment method,
+reference, proof"];
+  p32 -> D5 [label="cart lines", style=dashed, dir=back];
+  p32 -> D3 [label="price snapshot", style=dashed, dir=back];
+  p32 -> D2 [label="terms, credit limit", style=dashed, dir=back];
+  p32 -> D11 [label="VAT rate, delivery fee", style=dashed, dir=back];
+  p32 -> D4 [label="stock deduction"];
+  p32 -> D6 [label="pending order"];
+  p32 -> D7 [label="fulfillment record"];
+  p32 -> p4 [label="payment record
+(pending / awaiting)", constraint=false];
+  cust -> p32 [label="payment QR code (signed
+wallet link), order number, total", dir=back];
+  purch -> p33 [label="confirm, prepare", constraint=false];
+  p33 -> D6 [label="status: confirmed,
+preparing"];
+  purch -> p34 [label="dispatch, delivered,
+failed + reason", constraint=false];
+  p34 -> D8 [label="prepaid payment
+verified?", style=dashed, dir=back];
+  p34 -> D7 [label="attempt no., outcome"];
+  p34 -> D6 [label="status: dispatched, delivered,
+failed_delivery; B2B due date"];
+  p34 -> p35 [label="3rd failed attempt", constraint=false];
+  p34 -> p36 [label="delivered", constraint=false];
+  cust -> p35 [label="cancellation request"];
+  purch -> p35 [label="approve / decline,
+cancel with reason", constraint=false];
+  p4 -> p35 [label="prepaid payment rejected and not
+resubmitted, or never received,
+within 24 h", constraint=false];
+  p35 -> D6 [label="status: cancelled"];
+  p35 -> D4 [label="stock restore movement"];
+  p35 -> D8 [label="void payment /
+pending refund"];
+  p4 -> p36 [label="payment verified", constraint=false];
+  p36 -> D6 [label="status: completed"];
+  p35 -> D10 [label="cancellation notice"];
+  p34 -> D10 [label="status notice"];
+  cust -> D10 [label="notifications", dir=back];
+}
