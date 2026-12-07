@@ -45,7 +45,6 @@ The connection uses the Philippine time zone (+08:00).
   - `1`: VAT is already inside the B2C prices and is only shown as the included part.
   The B2C choice comes from the `vat` setting `retail_prices_include_vat` (currently `false`). The VAT rate is the `vat.rate` setting (12%).
 - Delivery fee: flat per channel (`delivery_fee` setting: B2C PHP 49, B2B free). B2C orders whose subtotal reaches `orders.free_delivery_threshold` (PHP 999) ship free. Lowered from PHP 80 / PHP 1,500 on 2026-12-07; older databases are updated once, automatically, if the Super Admin never changed the old values.
-- B2B credit: `business_profiles.credit_limit` caps only orders paid after delivery (cash or cheque) that Finance has not verified yet (`payment_policy` not `prepaid`). Bank-transfer (pay now) orders never use credit. Any order past its `credit_due_on` blocks new orders.
 - Order lines keep snapshots of the SKU, name, unit and price, so later price changes never alter past orders.
 - Triggers keep `audit_logs` append-only and keep only finished products in `finished_product_inventory`. (Raw materials were removed from the scope on 2026-12-07; older databases drop `raw_material_inventory` automatically.)
 
@@ -62,7 +61,7 @@ The connection uses the Philippine time zone (+08:00).
 ## Order rules enforced in the service layer
 
 - Expired products (`finished_product_inventory.expiration_date` before today) are hidden from the shop and refused by `place_order()`.
-- B2B credit: `business_profiles.credit_limit` (NULL = no limit). `place_order()` refuses an order when the partner has an unpaid order past `credit_due_on`, or when the unpaid balance of open orders plus the new order exceeds the limit.
+- B2B credit: `business_profiles.credit_limit` (NULL = no limit). `place_order()` refuses an order when the partner has an unpaid order past `credit_due_on`, or when a pay-after-delivery order (cash or cheque, `payment_policy` not `prepaid`) would take the partner's unverified pay-after-delivery total above the limit. Bank-transfer (pay now) orders never use credit, so they are allowed above the limit (revised 2026-12-07).
 - Rejected payment: the customer sends a new reference and proof; a new `payments` row starts as `pending` and the rejected one stays as history.
 - Prepaid orders (pending, confirmed or preparing) whose latest payment is `rejected` or `awaiting` for more than `payment_window_hours` are cancelled automatically, stock is restored (`cancellation_restore`) and the payment voided. Payments still `pending` (waiting for Finance) are never auto-cancelled.
 - Purchasing may cancel (reject) an order that is `pending`, `confirmed`, `preparing` or `failed_delivery`, with a required reason. Stock is restored, an unpaid payment is voided, and a verified payment gets a pending refund for Finance.
