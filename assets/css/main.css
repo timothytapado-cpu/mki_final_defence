@@ -493,8 +493,18 @@ hr.divider { border: 0; border-top: 1px solid var(--line, #e5e7eb); margin: 14px
 .qty-btn:last-child { border-left: 1px solid var(--line); }
 .qty-btn:hover:not(:disabled) { background: #fee2e2; color: var(--brand); }
 .qty-btn:disabled { color: #cbd5e1; cursor: not-allowed; }
-.product-actions form { flex-wrap: nowrap; }
-.product-actions form .btn { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; }
+/* Card buttons: stepper and "Add to cart" side by side, same height, icon and label never cut.
+   On narrow cards (4 per row on a small or zoomed screen) they stack: full-width stepper, full-width button. */
+.product-actions { container-type: inline-size; }
+.product-actions form { flex-wrap: nowrap; align-items: flex-start; }
+.product-actions form .btn { flex: 1 1 auto; min-width: max-content; height: 36px; padding-left: 12px; padding-right: 12px; }
+.product-actions form .btn .icon { flex: none; }
+@container (max-width: 250px) {
+  .product-actions form { flex-direction: column; align-items: stretch; }
+  .product-actions .qty-field, .product-actions .qty-stepper { width: 100%; }
+  .product-actions .qty-stepper .qty-input { flex: 1; width: auto; min-width: 0; }
+  .product-actions form .btn { width: 100%; min-width: 0; }
+}
 
 /* Receipts grouped by product category; receipt lists and prints grouped by channel and receipt type */
 .receipt-items .cat-row td, .or-items .or-cat td { background: #f8fafc; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #334155; }
