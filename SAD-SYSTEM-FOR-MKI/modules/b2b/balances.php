@@ -14,10 +14,13 @@ layout_workspace_start('Outstanding Balances', 'b2b');
 page_header('Outstanding Balances', 'Orders that still have to be paid or verified by Finance.');
 notice('<b>How to pay:</b> transfer the amount to MKI\'s bank account (printed on your delivery receipt and invoice) or prepare a cheque payable to Metro Kitchen Innovations Inc. Then click <b>Pay</b> on the order and enter the reference or cheque number with a photo of the slip. Finance verifies it and the balance clears.', 'blue');
 $credit = b2b_credit_status($user['id']);
+echo '<details class="card help-card mt"><summary class="strong">Why do I have an outstanding balance?</summary><p class="small mt">As a business partner you can order now and pay <b>after delivery</b> (cash or cheque) within your payment terms. That is buying on credit. This page lists every order you still have to pay, or that Finance still has to verify, with its due date.</p>'
+    . '<p class="small">Your <b>credit limit</b> caps how much you can owe at once on pay-after-delivery orders' . ($credit['limit'] !== null ? ' (' . money($credit['limit']) . ')' : '') . '. When it is used up, pay a balance here to free it, or pay new orders now by <b>Bank transfer</b>: those never use credit. An order past its due date blocks new orders until it is paid.</p></details>';
 grid_open(4);
 metric('Outstanding', money($bal['outstanding']), count($bal['rows']) . ' order(s)', $bal['outstanding'] > 0 ? 'brand' : 'default');
 metric('Overdue orders', num($bal['overdue']), 'Past the due date', $bal['overdue'] ? 'brand' : 'ok');
-metric('Available credit', $credit['limit'] === null ? 'No limit' : money(max(0, $credit['limit'] - $credit['outstanding'])), $credit['limit'] === null ? '' : 'Limit ' . money($credit['limit']), $credit['limit'] !== null && $credit['outstanding'] >= $credit['limit'] ? 'brand' : 'default');
+metric('Available credit', $credit['limit'] === null ? 'No limit' : money($credit['available']),
+    $credit['limit'] === null ? 'Pay-later orders' : 'Used ' . money($credit['credit_used']) . ' of ' . money($credit['limit']), $credit['limit'] !== null && $credit['available'] <= 0 ? 'brand' : 'default');
 metric('Payment terms', $term ? (int) $term['due_days'] . ' days' : 'None', $term ? 'Since ' . fmt_date($term['effective_at']) : 'Ask MKI to set terms');
 grid_close();
 card_open(null, 'mt');

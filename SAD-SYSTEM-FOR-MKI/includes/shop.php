@@ -277,12 +277,24 @@ function shop_checkout_page(string $channel): void
         . '<div class="full">' . textarea_field('delivery_address', 'Delivery address', $defAddr, 'required') . '</div></div>';
     card_close();
     card_open('2. Payment method');
+    // B2B: pay-after-delivery orders are credit and must fit in the available credit; bank transfer (pay now) always can.
+    $credit = $channel === 'B2B' ? b2b_credit_status($user['id']) : null;
+    $overCredit = $credit && $credit['limit'] !== null && (float) $cart['total'] > $credit['available'] + 0.005;
+    if ($credit && $credit['limit'] !== null) {
+        echo '<p class="notice ' . ($overCredit ? 'notice-amber' : 'notice-blue') . '">Available credit: <b>' . money($credit['available']) . '</b> (limit ' . money($credit['limit']) . ', used ' . money($credit['credit_used']) . ').'
+            . ($overCredit ? ' This order (' . money($cart['total']) . ') is more than your available credit, so pay-after-delivery is not available. Pay now by <b>Bank transfer</b>, lower the order, or <a class="link" href="' . e(app_url('modules/b2b/balances.php')) . '">pay an outstanding balance</a> first.'
+                : ' Orders paid after delivery use this credit; Bank transfer (pay now) does not.') . '</p>';
+    }
+    if ($overCredit && !in_array($chosen, PREPAID_METHODS, true)) {
+        $chosen = current(array_filter(array_column($methods, 'code'), fn ($c) => in_array($c, PREPAID_METHODS, true))) ?: $chosen;
+    }
     echo '<div class="radio-list">';
     foreach ($methods as $m) {
         $prepaid = in_array($m['code'], PREPAID_METHODS, true);
-        echo '<label class="radio-card"><input type="radio" name="method_code" value="' . e($m['code']) . '" data-prepaid="' . ($prepaid ? 1 : 0) . '" data-hint="' . e(PAY_HINTS[$m['code']] ?? '') . '"'
-            . ($chosen === $m['code'] ? ' checked' : '') . ' required><span><span class="strong">' . e($m['name']) . '</span><br><span class="small muted">'
-            . e($prepaid ? 'Pay now, then Finance verifies your payment' : ($m['code'] === 'COD' ? 'Pay when your order arrives' : 'Pay after delivery within your terms')) . '</span></span></label>';
+        $blocked = $overCredit && !$prepaid;
+        echo '<label class="radio-card' . ($blocked ? ' is-disabled' : '') . '"><input type="radio" name="method_code" value="' . e($m['code']) . '" data-prepaid="' . ($prepaid ? 1 : 0) . '" data-hint="' . e(PAY_HINTS[$m['code']] ?? '') . '"'
+            . ($chosen === $m['code'] && !$blocked ? ' checked' : '') . ($blocked ? ' disabled' : ' required') . '><span><span class="strong">' . e($m['name']) . '</span><br><span class="small muted">'
+            . e($blocked ? 'Not available: order is above your available credit' : ($prepaid ? 'Pay now, then Finance verifies your payment' : ($m['code'] === 'COD' ? 'Pay when your order arrives' : 'Pay after delivery within your terms'))) . '</span></span></label>';
     }
     echo '</div><p class="notice notice-blue mt" data-pay-hint>' . e(PAY_HINTS[$chosen] ?? '') . '</p>'
         . '<div data-prepaid-fields class="form-grid"><div class="full">' . implode('', array_map(

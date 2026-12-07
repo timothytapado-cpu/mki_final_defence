@@ -41,7 +41,7 @@ if ($a['status'] === 'approved') {
     $credit = b2b_credit_status((int) $a['user_id']);
     card_open('Credit limit');
     detail_list([['Credit limit', $credit['limit'] === null ? 'No limit' : money($credit['limit'])], ['Outstanding balance', money($credit['outstanding'])],
-        ['Available credit', $credit['limit'] === null ? '—' : money(max(0, $credit['limit'] - $credit['outstanding']))], ['Overdue orders', num($credit['overdue_count'])]]);
+        ['Credit used (pay after delivery)', money($credit['credit_used'])], ['Available credit', $credit['limit'] === null ? '—' : money($credit['available'])], ['Overdue orders', num($credit['overdue_count'])]]);
     echo '<form method="post" class="form-actions">' . csrf_field() . '<input type="hidden" name="action" value="credit_limit">'
         . money_field('credit_limit', 'New credit limit (blank = no limit)', $credit['limit'] === null ? '' : $credit['limit'])
         . '<button class="btn btn-primary" type="submit"' . confirm_attr('Save limit') . '>' . btn_text('Save limit') . '</button></form>';
