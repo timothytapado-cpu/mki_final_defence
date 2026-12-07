@@ -96,7 +96,26 @@ function movements_for_variant(int $variantId): array
 }
 
 /** Manual stock change by Purchasing. The ledger is chosen by item type, so a product can't be adjusted in the wrong ledger. */
-function adjust_stock(string $kind, int $variantId, float $delta, string $type, string $reason, ?float $threshold): void
+/** Adjust stock dialog choices. Adding: where the stock came from (=> label, movement type). Removing: why it leaves (always a manual adjustment). */
+const ADD_SOURCES = [
+    'supplier' => ['Delivery from supplier', 'receiving'],
+    'production' => ['Production / repacking', 'receiving'],
+    'count' => ['Stock count found more', 'manual_adjustment'],
+    'return' => ['Returned to the shelf (good condition)', 'manual_adjustment'],
+];
+const REMOVE_REASONS = [
+    'damaged' => 'Damaged or spoiled',
+    'expired' => 'Expired',
+    'count' => 'Stock count found less',
+    'internal' => 'Sample or internal use',
+    'other' => 'Other',
+];
+
+/**
+ * $expiry: false = leave the expiration date alone; null = the batch received does not expire; 'Y-m-d' = best-before date of the batch.
+ * Receiving keeps the EARLIEST date of the stock on hand (first to expire, first out); when the shelf was empty the new date replaces the old one.
+ */
+function adjust_stock(string $kind, int $variantId, float $delta, string $type, string $reason, ?float $threshold, $expiry = false): void
 {
     $l = ledger($kind);
     if (!in_array($type, ['manual_adjustment', 'receiving', 'cancellation_restore', 'failed_delivery_restore'], true)) {
@@ -111,7 +130,16 @@ function adjust_stock(string $kind, int $variantId, float $delta, string $type, 
     if ($type === 'receiving' && $delta < 0) {
         fail('Receiving can only add stock. To take stock out, choose Manual adjustment.');
     }
-    $cur = one("SELECT inv.stock_quantity FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
+    if ($expiry !== false && $expiry !== null) {
+        $d = DateTime::createFromFormat('Y-m-d', (string) $expiry);
+        if (!$d || $d->format('Y-m-d') !== $expiry) {
+            fail('Enter a valid expiration date.');
+        }
+        if ($delta > 0 && $expiry < date('Y-m-d')) {
+            fail('That expiration date has already passed. Expired stock cannot be received.');
+        }
+    }
+    $cur = one("SELECT inv.stock_quantity, inv.expiration_date FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
                  WHERE inv.variant_id = ? AND i.item_type = ? FOR UPDATE", [$variantId, $l['item_type']]);
     if (!$cur) {
         fail('Item not found in this ledger.');
@@ -123,7 +151,20 @@ function adjust_stock(string $kind, int $variantId, float $delta, string $type, 
     if ($delta != 0) {
         insert_movement($variantId, null, $type, $delta, $reason, current_user()['id']);
     }
-    audit('inventory.adjusted', $l['table'], $variantId, ['delta' => $delta, 'type' => $type, 'reason' => $reason, 'threshold' => $threshold]);
+    $newExpiry = null;
+    if ($delta > 0 && $expiry !== false) {
+        $was = $cur['expiration_date'] ? substr((string) $cur['expiration_date'], 0, 10) : null;
+        if ((float) $cur['stock_quantity'] <= 0 || $was === null) {
+            $newExpiry = $expiry; // empty shelf (or old stock had no date): the new batch decides
+        } else {
+            $newExpiry = $expiry === null ? $was : min($was, $expiry); // first to expire, first out
+        }
+        if ($newExpiry !== $was) {
+            exec_sql("UPDATE {$l['table']} SET expiration_date = ?, updated_at = NOW() WHERE variant_id = ?", [$newExpiry, $variantId]);
+        }
+    }
+    audit('inventory.adjusted', $l['table'], $variantId, ['delta' => $delta, 'type' => $type, 'reason' => $reason, 'threshold' => $threshold]
+        + ($expiry !== false && $delta > 0 ? ['batch_expiry' => $expiry, 'expiration_date' => $newExpiry] : []));
 }
 
 /** Purchasing sets the expiration (best-before) date of the batch on hand. Empty clears it. */

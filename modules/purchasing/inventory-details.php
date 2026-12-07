@@ -10,14 +10,48 @@ handle_post(function () use ($kind, $id) {
     $action = (string) input('action');
     if ($action === 'adjust') {
         require_permission('inventory.manage');
-        $delta = (float) input_float('delta', 0);
-        if (input('direction') === 'out') {
-            $delta = -abs($delta);
-        }
+        $out = input('direction') === 'out';
+        $n = abs((float) input_float($out ? 'out_qty' : 'in_qty', 0));
         $threshold = input('threshold') === '' ? null : (float) input_float('threshold');
-        adjust_stock($kind, $id, $delta, (string) input('movement_type'), trim((string) input('reason')), $threshold);
+        $notes = trim((string) input($out ? 'out_notes' : 'in_notes'));
+        $expiry = false;
+        if ($out) {
+            $code = (string) input('out_reason');
+            if (!isset(REMOVE_REASONS[$code])) {
+                fail('Choose why the stock is being removed.');
+            }
+            if ($code === 'other' && mb_strlen($notes) < 3) {
+                fail('Describe the reason in Notes when you choose "Other".');
+            }
+            $type = 'manual_adjustment';
+            $reason = REMOVE_REASONS[$code] . ($notes !== '' ? ': ' . $notes : '');
+            $delta = -$n;
+        } else {
+            $code = (string) input('in_source');
+            if (!isset(ADD_SOURCES[$code])) {
+                fail('Choose where the stock came from.');
+            }
+            [$label, $type] = ADD_SOURCES[$code];
+            $ref = trim((string) input('in_reference'));
+            $reason = $label . ($ref !== '' ? ' · Ref. ' . $ref : '') . ($notes !== '' ? ' · ' . $notes : '');
+            $delta = $n;
+            if ($n > 0) {
+                if (!empty($_POST['no_expiry'])) {
+                    $expiry = null;
+                } elseif (($expiry = trim((string) input('in_expiry'))) === '') {
+                    fail('Enter the expiration (best-before) date printed on this batch, or tick "This product does not expire".');
+                }
+            }
+        }
+        if ($n == 0 && $threshold === null) {
+            fail($out ? 'Enter how many pieces to remove.' : 'Enter how many pieces you received.');
+        }
+        adjust_stock($kind, $id, $delta, $type, $reason, $threshold, $expiry);
         $now = stock_item($kind, $id);
-        return $delta != 0 ? 'Stock ' . ($delta > 0 ? 'added' : 'removed') . ': ' . qty(abs($delta)) . ' ' . $now['base_unit'] . '. On hand is now ' . qty($now['stock_quantity']) . ' ' . $now['base_unit'] . '.' : 'Reorder level saved.';
+        $u = ' ' . $now['base_unit'];
+        return $delta != 0 ? ($delta > 0 ? 'Received ' : 'Removed ') . qty(abs($delta)) . $u . '. On hand is now ' . qty($now['stock_quantity']) . $u . '.'
+            . ($delta > 0 && $expiry !== false ? ' Expiration date: ' . ($now['expiration_date'] ? fmt_date($now['expiration_date']) : 'none') . '.' : '')
+            : 'Reorder level saved.';
     }
     if ($action === 'expiry') {
         require_permission('inventory.manage');
@@ -115,17 +149,40 @@ foreach (product_categories() as $c) {
 }
 $unit = e($item['base_unit']);
 modal_open('adjust-modal', 'Adjust stock');
+$curExp = $item['expiration_date'] ? substr((string) $item['expiration_date'], 0, 10) : '';
 echo '<input type="hidden" name="action" value="adjust">'
-    . '<div class="notice notice-blue" data-stock-preview data-on-hand="' . e((string) (float) $item['stock_quantity']) . '" data-unit="' . $unit . '">On hand now: ' . qty($item['stock_quantity']) . ' ' . $unit . '</div>'
-    . segmented_field('direction', 'What are you doing?', ['in' => ['Add stock', 'plus'], 'out' => ['Remove stock', 'minus']], (string) old('direction', 'in'))
+    . '<div class="stock-preview" data-stock-preview data-on-hand="' . e((string) (float) $item['stock_quantity']) . '" data-unit="' . $unit . '">'
+    . '<div><span class="small muted">On hand now</span><strong>' . qty($item['stock_quantity']) . ' ' . $unit . '</strong></div>'
+    . '<span class="stock-preview-arrow" aria-hidden="true">' . icon('arrow-right', 18) . '</span>'
+    . '<div><span class="small muted">After saving</span><strong data-after>' . qty($item['stock_quantity']) . ' ' . $unit . '</strong></div>'
+    . '<p class="small stock-preview-msg" data-preview-msg></p></div>'
+    . segmented_field('direction', 'What are you doing?', ['in' => ['Add stock (receive)', 'plus'], 'out' => ['Remove stock', 'minus']], (string) old('direction', 'in'))
+    // Add stock: what came in, from where, and when it expires
+    . '<div class="stack" data-direction-panel="in">'
     . '<div class="form-grid">'
-    . number_field('delta', 'Quantity (' . $unit . ')', old('delta'), 'placeholder="0"')
-    . select_field('movement_type', 'Type', ['receiving' => 'Receiving / production', 'manual_adjustment' => 'Manual adjustment (count, spoilage, expired)'], old('movement_type', 'receiving'))
-    . '<div class="full">' . textarea_field('reason', 'Reason', old('reason'), 'required minlength="3" placeholder="e.g. Delivery from supplier, DR #1234 / 6 pcs damaged in storage"') . '</div>'
-    . '<div class="full">' . field_help('The reason is kept in the stock movements history and the audit trail. Stock cannot go below zero.') . '</div>'
-    . number_field('threshold', 'New reorder level (optional)', old('threshold'), 'placeholder="Now ' . e(qty($item['low_stock_threshold'])) . '"')
-    . '<div>' . field_help('Leave empty to keep it. A low-stock alert shows at or below this level.') . '</div></div>';
-modal_close('Save adjustment');
+    . number_field('in_qty', 'Quantity received (' . $unit . ')', old('in_qty'), 'placeholder="e.g. 24" data-required')
+    . select_field('in_source', 'Where is it from?', array_map(fn ($s) => $s[0], ADD_SOURCES), old('in_source', 'supplier'))
+    . '<div>' . field('in_expiry', 'Expiration (best-before) date of this batch', old('in_expiry'), 'date', 'min="' . date('Y-m-d') . '" data-required data-expiry') . '</div>'
+    . field('in_reference', 'Delivery receipt / PO no. (optional)', old('in_reference'), 'text', 'maxlength="60" placeholder="e.g. DR #1234"')
+    . '<div class="full">' . checkbox_field('no_expiry', 'This product does not expire', (bool) old('no_expiry'), 'data-no-expiry') . '</div>'
+    . '<div class="full">' . field_help('Copy the date printed on the box. ' . ($curExp && (float) $item['stock_quantity'] > 0
+        ? 'The stock on hand expires ' . e(fmt_date($curExp)) . '; the product keeps the earlier date so the older pieces are sold first.'
+        : 'The shelf is empty, so this date becomes the product\'s expiration date.')) . '</div>'
+    . '<div class="full">' . textarea_field('in_notes', 'Notes (optional)', old('in_notes'), 'maxlength="200" placeholder="e.g. 2 boxes checked, seals intact"') . '</div>'
+    . '</div></div>'
+    // Remove stock: how many and why
+    . '<div class="stack" data-direction-panel="out" hidden>'
+    . '<div class="form-grid">'
+    . number_field('out_qty', 'Quantity to remove (' . $unit . ')', old('out_qty'), 'placeholder="e.g. 2" data-required')
+    . select_field('out_reason', 'Why?', REMOVE_REASONS, old('out_reason', 'damaged'))
+    . '<div class="full">' . textarea_field('out_notes', 'Notes', old('out_notes'), 'maxlength="200" placeholder="e.g. 2 pcs thawed in transit" data-notes') . '</div>'
+    . '<div class="full">' . field_help('Stock cannot go below zero. Notes are required when the reason is "Other".') . '</div>'
+    . '</div></div>'
+    . '<details class="help-card"><summary>Change the reorder level (optional)</summary><div class="form-grid mt">'
+    . number_field('threshold', 'New reorder level (' . $unit . ')', old('threshold'), 'placeholder="Now ' . e(qty($item['low_stock_threshold'])) . '"')
+    . '<div>' . field_help('A low-stock alert shows at or below this level. Leave empty to keep ' . e(qty($item['low_stock_threshold'])) . '.') . '</div></div></details>'
+    . field_help('Every change is saved in Stock movements and the audit trail with your name.');
+modal_close('Save stock change');
 modal_open('expiry-modal', 'Set expiration date');
 echo '<input type="hidden" name="action" value="expiry">'
     . '<p class="small">Now: ' . expiry_badge($item['expiration_date']) . '</p>'

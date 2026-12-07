@@ -555,3 +555,15 @@ form.row:has(.qty-field) { align-items: flex-start; }
 .qty-field.is-over .qty-stepper { border-color: var(--brand); box-shadow: 0 0 0 2px #fecdd3; }
 .radio-card.is-disabled { opacity: .55; cursor: not-allowed; background: var(--paper); }
 .help-card summary { cursor: pointer; }
+
+/* Adjust stock: "now -> after" preview */
+.stock-preview { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 12px; padding: 12px 14px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; }
+.stock-preview strong { display: block; font-size: 20px; }
+.stock-preview-arrow { color: #64748b; display: flex; }
+.stock-preview-msg { grid-column: 1 / -1; margin: 0; color: #475569; }
+.stock-preview.is-in { border-color: #86efac; background: #f0fdf4; }
+.stock-preview.is-in [data-after] { color: #15803d; }
+.stock-preview.is-out { border-color: #fcd34d; background: #fffbeb; }
+.stock-preview.is-out [data-after] { color: #b45309; }
+.stock-preview.is-bad { border-color: #fca5a5; background: #fef2f2; }
+.stock-preview.is-bad [data-after], .stock-preview.is-bad .stock-preview-msg { color: #b91c1c; }
