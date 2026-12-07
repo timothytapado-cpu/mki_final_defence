@@ -70,7 +70,7 @@ TABLE_DESC = {
 }
 
 COLUMN_DESC = {
-    "business_profiles.credit_limit": "Maximum outstanding B2B balance; NULL means no limit. place_order() blocks an order that would exceed it, or any order while an invoice is overdue.",
+    "business_profiles.credit_limit": "Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Bank-transfer (pay now) orders never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue.",
     "order_fulfillments.status": "pending, preparing, dispatched, failed_delivery, delivered or cancelled.",
     "users.status": "Account state: active, pending (B2B awaiting approval), rejected or deactivated.",
     "users.password_hash": "bcrypt hash of the password.",

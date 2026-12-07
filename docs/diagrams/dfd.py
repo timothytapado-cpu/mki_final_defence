@@ -333,7 +333,7 @@ def level2_checkout() -> None:
     procs = [
         ("a", "3.2.1", "Validate Cart Lines\n(channel, active, min qty,\nnot expired)"),
         ("b", "3.2.2", "Validate Payment Method\nand Reference (not\nused on another payment)"),
-        ("c", "3.2.3", "Check B2B Credit Limit\nand Payment Terms"),
+        ("c", "3.2.3", "Check B2B Available\nCredit and Payment Terms"),
         ("d", "3.2.4", "Create Order with\nPrice and VAT Snapshot"),
         ("e", "3.2.5", "Deduct Stock and\nRecord Movement"),
         ("f", "3.2.6", "Create Fulfillment and\nPayment Records"),
@@ -355,8 +355,8 @@ def level2_checkout() -> None:
         flow("b", "cust", "error: reference missing\nor already used", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
         flow("b", "c", "payment policy\n(prepaid / cod / post_delivery)"),
         flow("D2", "c", "active terms,\ncredit limit", style="dashed"),
-        flow("D6", "c", "open and overdue\nB2B orders", style="dashed"),
-        flow("c", "d", "approved order\n(B2C skips check)"),
+        flow("D6", "c", "unverified pay-later and\noverdue B2B orders", style="dashed"),
+        flow("c", "d", "approved order (B2C and\nbank-transfer orders skip\nthe limit check)"),
         flow("D11", "d", "VAT rate, delivery fee,\nfree-delivery threshold", style="dashed"),
         flow("D11", "b", "payment accounts\n(wallet screen)", style="dashed"),
         flow("d", "D6", "sales order + item snapshots,\nstatus history"),
@@ -372,7 +372,7 @@ def level2_checkout() -> None:
         flow("g", "D9", "order.submitted"),
         flow("g", "cust", "order number, total,\nnext steps"),
         flow("a", "cust", "error: expired, inactive,\nbelow minimum, other channel", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
-        flow("c", "cust", "error: credit limit\nexceeded or overdue", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
+        flow("c", "cust", "error: pay-later order above\navailable credit, or overdue", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
         flow("e", "cust", "error: not enough stock", style="dotted", color='"#B22222"', fontcolor='"#B22222"'),
     ]
     write("05-dfd-level-2-checkout", L)

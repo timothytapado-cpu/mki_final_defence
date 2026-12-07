@@ -35,7 +35,7 @@
 <rect x="58" y="821" width="1394" height="58" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M58,821 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="64" y="834" class="h">alt</text>
-<text x="114" y="834" class="g">[open balance + new total &gt; credit_limit, or overdue order]</text>
+<text x="114" y="834" class="g">[pay-later method and unverified pay-later total + new total &gt; credit_limit, or overdue order]</text>
 <rect x="58" y="1017" width="1394" height="172" fill="none" stroke="#7A1F1F" stroke-width="1.2"/>
 <path d="M58,1017 h48 v10 l-8,8 h-40 z" fill="#FDEDEC" stroke="#7A1F1F"/>
 <text x="64" y="1030" class="h">alt</text>
@@ -105,9 +105,9 @@
 <line x1="745" y1="731" x2="540" y2="731" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
 <text x="548" y="726" class="m">17. AppError: enter a (new) reference number</text>
 <line x1="745" y1="799" x2="1360" y2="799" stroke="#333" marker-end="url(#arr)"/>
-<text x="753" y="794" class="m">18. payment terms, credit_limit, open balance, overdue orders</text>
+<text x="753" y="794" class="m">18. payment terms, credit_limit, unverified pay-later orders, overdue orders</text>
 <line x1="745" y1="855" x2="540" y2="855" stroke="#333" stroke-dasharray="6,4" marker-end="url(#arro)"/>
-<text x="548" y="850" class="m">19. AppError: credit limit exceeded / overdue balance</text>
+<text x="548" y="850" class="m">19. AppError: above available credit (pay now instead) / overdue</text>
 <line x1="745" y1="909" x2="1360" y2="909" stroke="#333" marker-end="url(#arr)"/>
 <text x="753" y="904" class="m">20. INSERT sales_orders (pending, VAT rate, delivery fee)</text>
 <line x1="745" y1="965" x2="1360" y2="965" stroke="#333" marker-end="url(#arr)"/>
