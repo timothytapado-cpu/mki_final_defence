@@ -30,7 +30,7 @@ audit trail, oversight dashboard"];
   p0 -> admin [label="application decisions, user and role
 changes, permissions, system settings", dir=back];
   p0 -> purch [label="order queue, cancellation requests,
-low-stock and expiring alerts,
+out-of-stock, low-stock and expiring alerts,
 delivery and funnel charts"];
   p0 -> purch [label="order status updates, cancellation decisions,
 stock adjustments, expiry dates,

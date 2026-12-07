@@ -111,7 +111,7 @@ const dfd = [
     ['D1', 'Users & Access', 'users, roles, permissions, role_permissions, user_permissions'],
     ['D2', 'Customer & Business Profiles', 'customer_profiles, customer_addresses, business_profiles, business_applications, business_documents, business_payment_terms'],
     ['D3', 'Catalog', 'items, item_variants, item_selling_units, catalog_offers, item_categories, units_of_measure, variant_attributes, variant_attribute_values, item_variant_attribute_values'],
-    ['D4', 'Inventory', 'finished_product_inventory, stock_movements'],
+    ['D4', 'Inventory', 'finished_product_inventory (stock in pieces, one stock shared by B2C and B2B; a B2B case takes base_quantity pieces), stock_movements'],
     ['D5', 'Carts', 'carts, cart_items'],
     ['D6', 'Sales Orders', 'sales_orders, sales_order_items, order_status_history, cancellation_requests'],
     ['D7', 'Fulfillment', 'order_fulfillments, fulfillment_attempts'],

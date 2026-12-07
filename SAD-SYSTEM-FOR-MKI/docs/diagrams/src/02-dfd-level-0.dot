@@ -45,8 +45,8 @@ stock adjustments, expiry dates", constraint=false];
 units, catalog offers"];
   p2 -> D4 [label="opening stock, adjustments,
 movements"];
-  p2 -> purch [label="low-stock and
-expiring items", constraint=false];
+  p2 -> purch [label="out-of-stock, low-stock
+and expiring items", constraint=false];
   b2c -> p3 [label="cart items, checkout,
 cancellation request"];
   b2b -> p3 [label="purchase order,
