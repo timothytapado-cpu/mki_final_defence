@@ -26,10 +26,26 @@ function insert_movement(int $variantId, ?int $orderItemId, string $type, float 
         [$variantId, $orderItemId, $type, $delta, $reason, $by]);
 }
 
-/** Stock status of one inventory row: out (nothing on hand), low (at or below the reorder level) or ok. */
-function stock_status($onHand, $reorderAt): string
+/** Pieces in one B2B case of this product (largest active B2B selling unit), NULL when it has no B2B offer. */
+const B2B_CASE_SQL = "(SELECT MAX(bsu.base_quantity) FROM catalog_offers bo JOIN item_selling_units bsu ON bsu.selling_unit_id = bo.selling_unit_id
+                        WHERE bsu.variant_id = inv.variant_id AND bo.channel = 'B2B' AND bo.is_active = 1)";
+/** Out of stock: nothing on hand, or fewer pieces than one B2B case (the B2B catalog then shows it as out of stock). */
+const OUT_SQL = '(inv.stock_quantity <= 0 OR inv.stock_quantity < COALESCE(' . B2B_CASE_SQL . ', 0))';
+const LOW_SQL = '(inv.stock_quantity <= inv.low_stock_threshold)';
+
+/**
+ * Stock status of one inventory row: out (nothing on hand), b2b_out (some pieces, but not enough for one B2B case, so
+ * B2B shows it as out of stock), low (at or below the reorder level) or ok. $case = pieces per B2B case, if sold to B2B.
+ */
+function stock_status($onHand, $reorderAt, $case = null): string
 {
-    return (float) $onHand <= 0 ? 'out' : ((float) $onHand <= (float) $reorderAt ? 'low' : 'ok');
+    if ((float) $onHand <= 0) {
+        return 'out';
+    }
+    if ($case !== null && (float) $case > 1 && (float) $onHand < (float) $case) {
+        return 'b2b_out';
+    }
+    return (float) $onHand <= (float) $reorderAt ? 'low' : 'ok';
 }
 
 /** $status: '' = all, 'out' = out of stock, 'low' = low but not out, 'restock' = both. (true = 'restock', for old links.) */
@@ -45,17 +61,18 @@ function list_stock(string $kind, string $search = '', $status = ''): array
         $where .= ' AND (i.name LIKE ? OR v.sku LIKE ?)';
     }
     if ($status === 'out') {
-        $where .= ' AND inv.stock_quantity <= 0';
+        $where .= ' AND ' . OUT_SQL;
     } elseif ($status === 'low') {
-        $where .= ' AND inv.stock_quantity > 0 AND inv.stock_quantity <= inv.low_stock_threshold';
+        $where .= ' AND NOT ' . OUT_SQL . ' AND ' . LOW_SQL;
     } elseif ($status === 'restock') {
-        $where .= ' AND (inv.stock_quantity <= 0 OR inv.stock_quantity <= inv.low_stock_threshold)';
+        $where .= ' AND (' . OUT_SQL . ' OR ' . LOW_SQL . ')';
     }
     $rows = q("SELECT v.variant_id, v.sku, v.variant_key, i.item_id, i.name, i.image_url, c.name AS category, uom.code AS base_unit,
-                      inv.stock_quantity, inv.low_stock_threshold, inv.expiration_date, inv.updated_at, (inv.stock_quantity <= inv.low_stock_threshold) AS is_low
+                      inv.stock_quantity, inv.low_stock_threshold, inv.expiration_date, inv.updated_at, (inv.stock_quantity <= inv.low_stock_threshold) AS is_low,
+                      " . B2B_CASE_SQL . " AS b2b_case
                  FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
                  JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id LEFT JOIN item_categories c ON c.category_id = i.category_id
-                WHERE i.item_type = ? {$where} ORDER BY (inv.stock_quantity <= 0) DESC, i.name", $params);
+                WHERE i.item_type = ? {$where} ORDER BY " . OUT_SQL . " DESC, i.name", $params);
     foreach ($rows as &$r) {
         $r['offers'] = $kind === 'finished' ? offers_for_variant((int) $r['variant_id']) : [];
     }
@@ -139,20 +156,21 @@ function expiring_items(int $days = 60): array
 
 function low_stock_items(): array
 {
-    return q("SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at
+    return q("SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at,
+                     " . B2B_CASE_SQL . " AS b2b_case
                 FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-               WHERE inv.stock_quantity <= 0 OR inv.stock_quantity <= inv.low_stock_threshold
-               ORDER BY inv.stock_quantity > 0, (inv.stock_quantity / NULLIF(inv.low_stock_threshold, 0)), i.name");
+               WHERE " . OUT_SQL . ' OR ' . LOW_SQL . '
+               ORDER BY ' . OUT_SQL . " DESC, (inv.stock_quantity / NULLIF(inv.low_stock_threshold, 0)), i.name");
 }
 
 function out_of_stock_count(): int
 {
-    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= 0');
+    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory inv WHERE ' . OUT_SQL);
 }
 
 function low_stock_count(): int
 {
-    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= 0 OR stock_quantity <= low_stock_threshold');
+    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory inv WHERE ' . OUT_SQL . ' OR ' . LOW_SQL);
 }
 
 function list_movements(string $type = 'all', string $search = ''): array

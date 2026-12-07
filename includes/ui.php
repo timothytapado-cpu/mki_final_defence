@@ -476,7 +476,7 @@ function product_card(array $p, string $href, string $channel, string $addForm =
         . '<p class="product-unit">' . e($p['unit_name']) . ' • ' . e($p['sku']) . '</p>'
         . '<p class="product-price">' . money($p['unit_price']) . (!prices_include_vat($channel) ? ' <span class="muted small">+VAT</span>' : '') . '</p>';
     $avail = (float) ($p['available_units'] ?? 0);
-    echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . availability_text($p)) . '</p>';
+    echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' . ((float) ($p['stock_quantity'] ?? 0) > 0 && (float) ($p['base_quantity'] ?? 1) > 1 ? ': ' . e(lcfirst(availability_text($p))) : '') : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . availability_text($p)) . '</p>';
     if (!empty($p['expiration_date'])) {
         $days = days_to_expiry($p['expiration_date']);
         echo '<p class="small ' . ($days !== null && $days <= 60 ? 'text-warn' : 'muted') . '">Best before ' . e(fmt_date($p['expiration_date'])) . '</p>';
@@ -516,9 +516,12 @@ function category_tiles(array $categories, callable $href): string
 }
 
 /** Stock status badge: Out of stock (red), Low stock (amber) or OK (green). */
-function stock_badge($onHand, $reorderAt): string
+function stock_badge($onHand, $reorderAt, $case = null): string
 {
-    $s = stock_status($onHand, $reorderAt);
+    $s = stock_status($onHand, $reorderAt, $case);
+    if ($s === 'b2b_out') {
+        return badge('Out of stock for B2B', 'red') . '<br><span class="small muted">Less than a case of ' . qty($case) . '</span>';
+    }
     return $s === 'out' ? badge('Out of stock', 'red') : ($s === 'low' ? badge('Low stock', 'amber') : badge('OK', 'green'));
 }
 
@@ -536,6 +539,9 @@ function availability_text(array $p): string
 {
     $avail = (float) ($p['available_units'] ?? 0);
     $per = (float) ($p['base_quantity'] ?? 1);
+    if ($per > 1 && $avail <= 0 && (float) ($p['stock_quantity'] ?? 0) > 0) {
+        return 'Only ' . qty($p['stock_quantity']) . ' pcs left, not enough for a case of ' . qty($per);
+    }
     if ($per > 1) {
         return num($avail) . ' ' . ($avail == 1 ? 'case' : 'cases') . ' available (' . qty($p['stock_quantity'] ?? $avail * $per) . ' pcs in stock)';
     }

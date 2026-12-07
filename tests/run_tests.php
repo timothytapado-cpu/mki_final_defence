@@ -641,7 +641,7 @@ t('TC-52', 'Business partners can pay by GCash and Maya too: a B2B order by GCas
     return $ok ?: var_export([$methods, $e, order_row($c['order_id'])['payment_status']], true);
 });
 
-t('TC-53', 'Inventory shows Out of stock separately from Low stock, and the filters list each one', function () {
+t('TC-53', 'Inventory shows Out of stock (none left, or less than one B2B case) separately from Low stock, matching what the B2B catalog shows', function () {
     login_as('purchasing@mki.ph');
     $v = (int) scalar('SELECT variant_id FROM finished_product_inventory ORDER BY variant_id LIMIT 1');
     $old = (float) scalar('SELECT stock_quantity FROM finished_product_inventory WHERE variant_id = ?', [$v]);
@@ -650,7 +650,14 @@ t('TC-53', 'Inventory shows Out of stock separately from Low stock, and the filt
     $lowIds = array_map('intval', array_column(list_stock('finished', '', 'low'), 'variant_id'));
     $restock = array_map('intval', array_column(list_stock('finished', '', 'restock'), 'variant_id'));
     $ok = in_array($v, $outIds, true) && !in_array($v, $lowIds, true) && in_array($v, $restock, true) && out_of_stock_count() >= 1
-        && stock_status(0, 10) === 'out' && stock_status(5, 10) === 'low' && stock_status(11, 10) === 'ok';
+        && stock_status(0, 10) === 'out' && stock_status(5, 10) === 'low' && stock_status(11, 10) === 'ok' && stock_status(3, 10, 6) === 'b2b_out';
+    // Fewer pieces than one B2B case: the B2B catalog shows it as out of stock, so the inventory's Out of stock list must too.
+    $case = (float) scalar('SELECT MAX(su.base_quantity) FROM catalog_offers o JOIN item_selling_units su ON su.selling_unit_id = o.selling_unit_id WHERE su.variant_id = ? AND o.channel = \'B2B\' AND o.is_active = 1', [$v]);
+    if ($case > 1) {
+        exec_sql('UPDATE finished_product_inventory SET stock_quantity = ? WHERE variant_id = ?', [$case - 1, $v]);
+        $ok = $ok && in_array($v, array_map('intval', array_column(list_stock('finished', '', 'out'), 'variant_id')), true)
+            && (float) one(OFFER_SELECT . ' AND v.variant_id = ?', ['B2B', $v])['available_units'] === 0.0;
+    }
     exec_sql('UPDATE finished_product_inventory SET stock_quantity = ? WHERE variant_id = ?', [$old, $v]);
     return $ok ?: var_export([$outIds, $lowIds], true);
 });

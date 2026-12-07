@@ -37,7 +37,7 @@ page_header($title, 'One stock for both catalogs: B2C sells pieces and B2B sells
     [], $canCreate ? modal_button('create-product', 'Create product', 'success') : '');
 $canManage = can('inventory.manage');
 grid_open(3);
-metric('Out of stock', num($outCount), $outCount ? 'Nothing on hand: restock these first' : 'Every product has stock', $outCount ? 'brand' : 'ok', app_url('modules/purchasing/inventory.php', ['status' => 'out']));
+metric('Out of stock', num($outCount), $outCount ? 'None left, or less than one B2B case: restock first' : 'Every product has stock', $outCount ? 'brand' : 'ok', app_url('modules/purchasing/inventory.php', ['status' => 'out']));
 metric('Low stock', num($lowCount), 'At or below the reorder level', $lowCount ? 'brand' : 'ok', app_url('modules/purchasing/inventory.php', ['status' => 'low']));
 metric('All products', num(count(list_stock($kind))), 'Finished products in inventory', 'default', app_url('modules/purchasing/inventory.php'));
 grid_close();
@@ -52,7 +52,7 @@ $cols = [
         ? '<br><span class="small muted">= ' . num(floor(max(0, (float) $r['stock_quantity']) / (float) $o['base_quantity'])) . ' B2B cases of ' . qty($o['base_quantity']) . '</span>' : '', $r['offers'])),
     'Reorder at' => fn ($r) => qty($r['low_stock_threshold']),
     'Expiration' => fn ($r) => expiry_badge($r['expiration_date']),
-    'Status' => fn ($r) => stock_badge($r['stock_quantity'], $r['low_stock_threshold']),
+    'Status' => fn ($r) => stock_badge($r['stock_quantity'], $r['low_stock_threshold'], $r['b2b_case']),
 ];
 if ($kind === 'finished') {
     $cols['B2C price'] = fn ($r) => implode('', array_map(fn ($o) => $o['channel'] === 'B2C' ? money($o['unit_price']) . (!$o['is_active'] ? ' <span class="muted small">(off)</span>' : '') : '', $r['offers'])) ?: '—';
@@ -60,7 +60,7 @@ if ($kind === 'finished') {
 }
 $cols['Updated'] = fn ($r) => e(fmt_short($r['updated_at']));
 if ($canManage) {
-    $cols[''] = fn ($r) => stock_status($r['stock_quantity'], $r['low_stock_threshold']) !== 'ok' ? restock_button((int) $r['variant_id']) : '';
+    $cols[''] = fn ($r) => stock_status($r['stock_quantity'], $r['low_stock_threshold'], $r['b2b_case']) !== 'ok' ? restock_button((int) $r['variant_id']) : '';
 }
 data_table($rows, $cols, fn ($r) => app_url('modules/purchasing/inventory-details.php', ['kind' => $kind, 'id' => $r['variant_id']]), $status === 'out' ? 'No product is out of stock.' : ($status !== '' ? 'No product needs restocking.' : 'No items found.'));
 card_close();
