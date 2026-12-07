@@ -637,8 +637,8 @@ INSERT INTO stock_movements VALUES
 (51, 51, NULL, 'receiving', 14.000000, 'Opening balance', 2, '2026-12-01 08:00:00'),
 (52, 52, NULL, 'receiving', 282.000000, 'Opening balance', 2, '2026-12-01 08:00:00');
 INSERT INTO payment_methods VALUES
-(1, 'GCASH', 'GCash (e-wallet)', 'B2C', true),
-(2, 'MAYA', 'Maya (e-wallet)', 'B2C', true),
+(1, 'GCASH', 'GCash (e-wallet)', 'BOTH', true),
+(2, 'MAYA', 'Maya (e-wallet)', 'BOTH', true),
 (3, 'BANK_TRANSFER', 'Bank transfer (e-bank)', 'BOTH', true),
 (4, 'COD', 'Cash on delivery', 'B2C', true),
 (5, 'CASH_AFTER_DELIVERY', 'Cash after delivery', 'B2B', true),

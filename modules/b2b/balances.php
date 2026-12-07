@@ -12,10 +12,10 @@ $bal = balances($user['id']);
 $term = own_business_account($user)['term'];
 layout_workspace_start('Outstanding Balances', 'b2b');
 page_header('Outstanding Balances', 'Orders that still have to be paid or verified by Finance.');
-notice('<b>How to pay:</b> transfer the amount to MKI\'s bank account (printed on your delivery receipt and invoice) or prepare a cheque payable to Metro Kitchen Innovations Inc. Then click <b>Pay</b> on the order and enter the reference or cheque number with a photo of the slip. Finance verifies it and the balance clears.', 'blue');
+notice('<b>How to pay:</b> click <b>Pay</b> on the order and choose GCash, Maya, bank transfer or cheque. For GCash, Maya and bank transfer, scan the QR code and pay; for a cheque, make it payable to Metro Kitchen Innovations Inc. and type the cheque number. Finance verifies it and the balance clears.', 'blue');
 $credit = b2b_credit_status($user['id']);
 echo '<details class="card help-card mt"><summary class="strong">Why do I have an outstanding balance?</summary><p class="small mt">As a business partner you can order now and pay <b>after delivery</b> (cash or cheque) within your payment terms. That is buying on credit. This page lists every order you still have to pay, or that Finance still has to verify, with its due date.</p>'
-    . '<p class="small">Your <b>credit limit</b> caps how much you can owe at once on pay-after-delivery orders' . ($credit['limit'] !== null ? ' (' . money($credit['limit']) . ')' : '') . '. When it is used up, pay a balance here to free it, or pay new orders now by <b>Bank transfer</b>: those never use credit. An order past its due date blocks new orders until it is paid.</p></details>';
+    . '<p class="small">Your <b>credit limit</b> caps how much you can owe at once on pay-after-delivery orders' . ($credit['limit'] !== null ? ' (' . money($credit['limit']) . ')' : '') . '. When it is used up, pay a balance here to free it, or pay new orders now by <b>GCash, Maya or Bank transfer</b>: those never use credit. An order past its due date blocks new orders until it is paid.</p></details>';
 grid_open(4);
 metric('Outstanding', money($bal['outstanding']), count($bal['rows']) . ' order(s)', $bal['outstanding'] > 0 ? 'brand' : 'default');
 metric('Overdue orders', num($bal['overdue']), 'Past the due date', $bal['overdue'] ? 'brand' : 'ok');
@@ -46,10 +46,10 @@ foreach ($bal['rows'] as $o) {
     echo '<input type="hidden" name="order_id" value="' . (int) $o['order_id'] . '">'
         . ($o['payment_status'] === 'rejected' ? '<p class="small text-brand">Your last payment for this order was rejected by Finance. Send the correct details.</p>' : '')
         . select_field('method_code', 'Payment method', B2B_BALANCE_METHODS, 'BANK_TRANSFER', 'required data-qr-select')
-        . qr_payment_panel('BANK_TRANSFER', (float) $o['total'], $o['order_number'], 'data-qr-method="BANK_TRANSFER"')
-        . field('external_reference', 'Bank reference or cheque number', '', 'text', 'required minlength="3" maxlength="100"')
-        . '<label class="field"><span>Proof of payment: deposit slip, transfer screenshot or cheque photo (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
-        . '<p class="small muted full">Bank transfer: type the reference number from your bank app. Cheque: type the cheque number. The deposit slip or photo is optional and helps Finance check it faster.</p>'
+        . implode('', array_map(fn ($m) => qr_payment_panel($m, (float) $o['total'], $o['order_number'], 'data-qr-method="' . $m . '"' . ($m === 'BANK_TRANSFER' ? '' : ' hidden')), QR_METHODS))
+        . field('external_reference', 'Reference number or cheque number', '', 'text', 'required minlength="3" maxlength="100"')
+        . '<label class="field"><span>Proof of payment: receipt screenshot, deposit slip or cheque photo (JPG, PNG or PDF)</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf"></label>'
+        . '<p class="small muted full">GCash, Maya or bank transfer: scan the QR code and pay; the reference number fills in by itself, or type it from your app. Cheque: type the cheque number. The screenshot or photo is optional and helps Finance check it faster.</p>'
         . '<p class="small muted">Amount due: <b>' . money($o['total']) . '</b>. Finance checks the amount against the bank or the cheque before the balance clears.</p>';
     modal_close('Send payment', 'success');
 }

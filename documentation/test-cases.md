@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 53 of 53 passed** (last run after the B2B credit-limit revision).
+**Result: 54 of 54 passed** (last run after GCash and Maya for business partners).
 
 ## How to run the tests yourself
 
@@ -72,6 +72,7 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-49 | Simulated e-wallet | Pay the exact total on the Maya screen, then place the order with that reference | MAYA | Provider status Succeeded, payment still Pending for Finance, wallet row linked to the payment | As expected | Pass |
 | TC-50 | Stock limit | Add stock + 1; add all; add 1 more; change the cart line above stock; stock falls, then checkout | B2C | Each over-stock step refused ("Only N … available"); cart flags the line; checkout still says "Not enough stock" | As expected | Pass |
 | TC-51 | Credit limit | Limit set just above the credit used; order by Bank transfer, then by Cash after delivery | B2B | Bank transfer accepted and uses no credit; cash after delivery refused naming the available credit and Bank transfer | As expected | Pass |
+| TC-52 | B2B e-payments | B2B order by GCash; balance of a cheque order paid by Maya | B2B | GCash, Maya and cheque offered to partners; both payments Pending for Finance | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -91,7 +92,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "53 of 53 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "54 of 54 passed").
 
 ## Manual checks in the browser
 
@@ -127,7 +128,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-28 | Product cards, cart, Quick Order | Click − and + | Quantity goes down / up, never below the minimum | Pass |
 | M-29 | B2C / B2B > Notifications | Click the trash icon on one, then Delete read, then Delete all | Each asks for confirmation first, then the notifications are removed | Pass |
 | M-30 | Checkout | Choose GCash, then Maya, then Bank transfer, then Cash on delivery | A QR with the exact total appears for the chosen e-payment and changes with the method; none for COD. Scanning it (checked with a QR reader) gives the payment details | Pass |
-| M-31 | B2B > Outstanding Balances > Pay | Open the dialog; switch to Cheque | Bank-transfer QR for the balance and PO number; it hides for Cheque | Pass |
+| M-31 | B2B > Outstanding Balances > Pay | Open the dialog; switch to GCash, Maya, Cheque | QR for the chosen e-payment with the balance and PO number; none for Cheque | Pass |
 | M-32 | Super Admin > System Settings > E-payment accounts | Change the bank to BDO and save | Saved and audited; the QR and account shown to customers use the new details | Pass |
 | M-33 | Checkout (phone) | Choose GCash, scan the QR with a phone camera, tap Pay | The GCash (simulation) screen shows the amount and a reference; within 3 seconds the checkout shows "Payment received" and fills in the reference | Pass |
 | M-34 | Checkout | Click "Can't scan? Open the payment screen on this computer" and pay there | Same result without a phone | Pass |
@@ -135,6 +136,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-36 | Cart and checkout | Stock drops below a quantity already in the cart | Line shows "Only N available"; Proceed to checkout and Place order are disabled with a red note | Pass |
 | M-37 | B2B checkout above available credit | Cart worth ₱83,608.84 with ₱39,703.99 credit left | Amber note with the available credit; Cash/Cheque after delivery disabled; Bank transfer selected | Pass |
 | M-38 | B2B > Outstanding Balances | Open "Why do I have an outstanding balance?" | Explains pay-after-delivery credit, the limit and that bank transfer uses none; Available credit shows used of limit | Pass |
+| M-39 | B2B checkout | Open Payment method | GCash, Maya, Bank transfer, Cash after delivery, Cheque after delivery; GCash/Maya show the scannable QR like retail | Pass |
 
 ## Raw output of the last run
 
@@ -192,6 +194,7 @@ TC-48  PASS Simulated e-wallet: the QR link is signed (a changed amount is refus
 TC-49  PASS Order paid on the simulated wallet: the provider confirms it automatically, but the payment still waits for Finance
 TC-50  PASS Cart refuses more than the available stock (adding, adding again, and changing the quantity); checkout still refuses it too
 TC-51  PASS Credit limit caps only pay-after-delivery orders: above the available credit, Bank transfer (pay now) is accepted and uses no credit, cash after delivery is refused
+TC-52  PASS Business partners can pay by GCash and Maya too: a B2B order by GCash and an outstanding balance paid by Maya are accepted
 
-53 of 53 passed (database: mki_t53, 2026-12-07 15:13)
+54 of 54 passed (database: mki_t54, 2026-12-07 15:19)
 ```

@@ -629,6 +629,18 @@ t('TC-51', 'Credit limit caps only pay-after-delivery orders: above the availabl
     return $ok ?: var_export([$before, $after, $e], true);
 });
 
+t('TC-52', 'Business partners can pay by GCash and Maya too: a B2B order by GCash and an outstanding balance paid by Maya are accepted', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ? AND credit_due_on IS NOT NULL', [$u['id']]);
+    $methods = array_column(payment_methods_for('B2B'), 'code');
+    $r = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'GCASH', 'GC-B2B-' . mt_rand(1000, 9999));
+    $c = place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'CHEQUE_AFTER_DELIVERY');
+    $e = attempt(fn () => pay_balance($u, (int) $c['order_id'], 'MAYA', 'MY-B2B-' . mt_rand(1000, 9999), null));
+    $ok = in_array('GCASH', $methods, true) && in_array('MAYA', $methods, true) && in_array('CHEQUE_AFTER_DELIVERY', $methods, true)
+        && order_row($r['order_id'])['payment_status'] === 'pending' && $e === null && order_row($c['order_id'])['payment_status'] === 'pending';
+    return $ok ?: var_export([$methods, $e, order_row($c['order_id'])['payment_status']], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {
