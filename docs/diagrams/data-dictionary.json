@@ -1275,7 +1275,7 @@
     "null": "No",
     "key": "",
     "default": "0",
-    "description": "Status: Out of stock when on hand <= 0, Low stock when above 0 and at or below this value, otherwise OK.",
+    "description": "Status: Out of stock when on hand <= 0 or fewer pieces than one active B2B case (B2B catalog then shows 0 cases, badge 'Out of stock for B2B'), Low stock when above 0 and at or below this value, otherwise OK.",
     "revision": false
    },
    {

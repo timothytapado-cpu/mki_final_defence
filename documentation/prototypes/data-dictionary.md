@@ -281,7 +281,7 @@ Stock of finished products in pieces: ONE stock shared by B2C and B2B (a B2B cas
 |---|---|---|---|---|---|
 | variant_id | BIGINT | No | PK, FK |  | References item_variants.variant_id. |
 | stock_quantity | DECIMAL(18,6) | No |  | 0 | Stock quantity. Rule: stock_quantity >= 0. |
-| low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Status: Out of stock when on hand <= 0, Low stock when above 0 and at or below this value, otherwise OK. |
+| low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Status: Out of stock when on hand <= 0 or fewer pieces than one active B2B case (B2B catalog then shows 0 cases, badge 'Out of stock for B2B'), Low stock when above 0 and at or below this value, otherwise OK. |
 | expiration_date | DATE | Yes |  |  | Expiry date; expired items are hidden and blocked at checkout. |
 | updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
 
