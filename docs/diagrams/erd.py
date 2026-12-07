@@ -70,7 +70,7 @@ TABLE_DESC = {
 }
 
 COLUMN_DESC = {
-    "business_profiles.credit_limit": "Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Bank-transfer (pay now) orders never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue.",
+    "business_profiles.credit_limit": "Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Pay-now orders (GCash, Maya, bank transfer) never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue.",
     "order_fulfillments.status": "pending, preparing, dispatched, failed_delivery, delivered or cancelled.",
     "users.status": "Account state: active, pending (B2B awaiting approval), rejected or deactivated.",
     "users.password_hash": "bcrypt hash of the password.",
@@ -99,7 +99,7 @@ COLUMN_DESC = {
     "order_fulfillments.method": "delivery or pickup.",
     "fulfillment_attempts.outcome": "scheduled, in_transit, delivered or failed.",
     "fulfillment_attempts.stock_returned_at": "When stock was returned after a failed attempt.",
-    "payment_methods.channel": "B2B, B2C or BOTH.",
+    "payment_methods.channel": "B2B, B2C or BOTH. GCash, Maya and bank transfer are BOTH; cash on delivery is B2C; cash and cheque after delivery are B2B.",
     "payments.status": "awaiting (collect on/after delivery), pending (to verify), verified, rejected or voided.",
     "payments.external_reference": "Reference number from GCash, Maya or the bank; cannot be reused on another non-voided payment.",
     "payments.proof_object_key": "Stored file name of the uploaded proof of payment.",
