@@ -81,7 +81,7 @@ COLUMN_DESC = {
     "item_selling_units.base_quantity": "Pieces in one selling unit (1 for a B2C piece; e.g. 12 for a B2B case), deducted from the shared stock.",
     "catalog_offers.channel": "B2B or B2C.",
     "catalog_offers.min_order_qty": "Smallest quantity that may be ordered.",
-    "finished_product_inventory.low_stock_threshold": "Status: Out of stock when on hand <= 0, Low stock when above 0 and at or below this value, otherwise OK.",
+    "finished_product_inventory.low_stock_threshold": "Status: Out of stock when on hand <= 0 or fewer pieces than one active B2B case (B2B catalog then shows 0 cases, badge 'Out of stock for B2B'), Low stock when above 0 and at or below this value, otherwise OK.",
     "finished_product_inventory.expiration_date": "Expiry date; expired items are hidden and blocked at checkout.",
     "sales_orders.order_number": "Human-readable number (RT-... retail, PO-... business).",
     "sales_orders.channel": "B2B or B2C, taken from the signed-in account.",
