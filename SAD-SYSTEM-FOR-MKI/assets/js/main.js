@@ -183,24 +183,47 @@ document.addEventListener('submit', async (e) => {
 // A dialog whose save failed opens again, showing the error and the values typed.
 document.querySelectorAll('dialog[data-reopen]').forEach((d) => { if (d.showModal) d.showModal(); });
 
-// Live "after this change" preview in the Adjust stock dialog, and a block on taking out more than is on hand.
+// Adjust stock dialog: show only the fields that fit Add or Remove, a "now -> after" preview, and a block on going below zero.
 document.querySelectorAll('[data-stock-preview]').forEach((box) => {
   const form = box.closest('form');
   const onHand = parseFloat(box.dataset.onHand) || 0;
   const unit = box.dataset.unit || '';
-  const qty = form.querySelector('[name=delta]');
+  const afterEl = box.querySelector('[data-after]');
+  const msg = box.querySelector('[data-preview-msg]');
+  const noExpiry = form.querySelector('[data-no-expiry]');
+  const expiry = form.querySelector('[data-expiry]');
+  const reason = form.querySelector('[name=out_reason]');
+  const notes = form.querySelector('[data-notes]');
+  const num = (el) => parseFloat(String(el?.value || '').replace(/,/g, '')) || 0;
   const update = () => {
     const out = form.querySelector('[name=direction]:checked')?.value === 'out';
-    const n = parseFloat(qty.value.replace(/,/g, '')) || 0;
+    form.querySelectorAll('[data-direction-panel]').forEach((p) => {
+      const on = p.dataset.directionPanel === (out ? 'out' : 'in');
+      p.hidden = !on;
+      p.querySelectorAll('input, select, textarea').forEach((i) => { i.disabled = !on; });
+    });
+    const qty = form.querySelector(out ? '[name=out_qty]' : '[name=in_qty]');
+    const n = num(qty);
+    const hasThreshold = num(form.querySelector('[name=threshold]')) > 0 || (form.querySelector('[name=threshold]')?.value || '') !== '';
+    form.querySelectorAll('[data-required]').forEach((i) => { i.required = !i.disabled && !(hasThreshold && n === 0); });
+    if (expiry) {
+      const skip = noExpiry?.checked || n === 0;
+      expiry.disabled = out || !!noExpiry?.checked;
+      expiry.required = !expiry.disabled && !skip;
+    }
+    if (notes) notes.required = out && reason?.value === 'other';
     const after = onHand + (out ? -n : n);
     qty.max = out ? onHand : '';
-    box.textContent = n ? `On hand after saving: ${after.toLocaleString()} ${unit}` + (after < 0 ? ' (not allowed: below zero)' : '') : `On hand now: ${onHand.toLocaleString()} ${unit}`;
-    box.classList.toggle('notice-red', after < 0);
+    qty.setCustomValidity(out && n > onHand ? `Only ${onHand.toLocaleString()} ${unit} on hand. You cannot remove more than that.` : '');
+    afterEl.textContent = `${after.toLocaleString()} ${unit}`;
+    box.classList.toggle('is-in', n > 0 && !out);
+    box.classList.toggle('is-out', n > 0 && out && after >= 0);
+    box.classList.toggle('is-bad', after < 0);
+    msg.textContent = after < 0 ? `Not allowed: only ${onHand.toLocaleString()} ${unit} on hand.`
+      : n ? (out ? `Removing ${n.toLocaleString()} ${unit}` : `Adding ${n.toLocaleString()} ${unit}`) : 'Type a quantity to see the new count.';
+    const submit = form.querySelector('button[type=submit]');
+    if (submit) submit.disabled = after < 0;
   };
-  form.querySelectorAll('[name=direction]').forEach((r) => r.addEventListener('change', () => {
-    const type = form.querySelector('[name=movement_type]');
-    if (type) type.value = r.value === 'out' ? 'manual_adjustment' : 'receiving';
-  }));
   form.addEventListener('input', update);
   form.addEventListener('change', update);
   update();

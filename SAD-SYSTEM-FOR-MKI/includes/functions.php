@@ -99,6 +99,7 @@ function redirect_self(?array $query = null): void
 {
     $uri = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
     $q = $query ?? $_GET;
+    unset($q['open']); // a dialog opened by a link (e.g. Restock) stays closed after it saves
     header('Location: ' . $uri . ($q ? '?' . http_build_query($q) : ''), true, 303);
     exit;
 }

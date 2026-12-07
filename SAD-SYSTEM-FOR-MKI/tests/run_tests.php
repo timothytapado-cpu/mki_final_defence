@@ -677,6 +677,28 @@ t('TC-54', 'One inventory for both channels: a B2B case order lowers the same st
     return $ok ?: var_export([$before, $after, $per, $b2cAfter], true);
 });
 
+t('TC-55', 'Add stock saves the batch expiration date: empty shelf takes the new date, a later batch keeps the earlier date, a past date is refused', function () {
+    login_as('purchasing@mki.ph');
+    $id = (int) scalar("SELECT v.variant_id FROM item_variants v JOIN items i ON i.item_id = v.item_id WHERE i.name = 'Yuzu ponzu 500ml'");
+    $exp = fn () => substr((string) scalar('SELECT expiration_date FROM finished_product_inventory WHERE variant_id = ?', [$id]), 0, 10);
+    $on = (float) stock_item('finished', $id)['stock_quantity'];
+    adjust_stock('finished', $id, -$on, 'manual_adjustment', 'Expired', null);
+    $d1 = date('Y-m-d', strtotime('+200 days'));
+    $d2 = date('Y-m-d', strtotime('+400 days'));
+    $d0 = date('Y-m-d', strtotime('+100 days'));
+    adjust_stock('finished', $id, 10, 'receiving', 'Delivery from supplier', null, $d2); // empty shelf: new date
+    $a = $exp() === $d2;
+    adjust_stock('finished', $id, 10, 'receiving', 'Delivery from supplier', null, $d1); // earlier batch arrives: earlier date wins
+    $b = $exp() === $d1;
+    adjust_stock('finished', $id, 10, 'receiving', 'Delivery from supplier', null, $d2); // later batch: keep the earlier date
+    $c = $exp() === $d1;
+    $past = attempt(fn () => adjust_stock('finished', $id, 5, 'receiving', 'old batch', null, date('Y-m-d', strtotime('-1 day'))));
+    $bad = attempt(fn () => adjust_stock('finished', $id, 5, 'receiving', 'bad date', null, '2027-02-30'));
+    adjust_stock('finished', $id, 5, 'receiving', 'early', null, $d0);
+    $e = $exp() === $d0 && (float) stock_item('finished', $id)['stock_quantity'] === 35.0;
+    return ($a && $b && $c && $past && $bad && $e) ?: var_export([$a, $b, $c, $past, $bad, $e, $exp()], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {

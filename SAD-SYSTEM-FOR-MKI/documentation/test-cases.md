@@ -75,6 +75,7 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-52 | B2B e-payments | B2B order by GCash; balance of a cheque order paid by Maya | B2B | GCash, Maya and cheque offered to partners; both payments Pending for Finance | As expected | Pass |
 | TC-53 | Inventory status | Set one product to 0 on hand, then to fewer pieces than one B2B case; filter Out of stock, Low stock, needs restock | Purchasing | Both cases listed under Out of stock (B2B catalog also shows 0 cases); status rule out / B2B out / low / OK | As expected | Pass |
 | TC-54 | One inventory | B2B order of cases for a product also sold to B2C | B2B | Stock drops by cases × pieces per case; B2C availability equals the same remaining pieces; only one inventory table | As expected | Pass |
+| TC-55 | Add stock with expiration | Receive into an empty shelf, then an earlier batch, then a later batch; a past date; an invalid date | Purchasing | Empty shelf takes the new date; the earliest date on hand is kept (first to expire, first out); past and invalid dates are refused | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -143,6 +144,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-41 | Purchasing > Low Stock Alerts | Open the page | Separate Out of stock and Low stock lists, each with Restock | Pass |
 | M-42 | B2B product page / Inventory | Compare B2B and B2C availability of one product | B2B "19 cases available (117 pcs in stock)" = B2C "117 available"; inventory On hand shows "= 19 B2B cases of 6" | Pass |
 | M-43 | Inventory vs B2B catalog | Frozen wasabi with 3 pcs left | B2B card: "Out of stock: only 3 pcs left, not enough for a case of 6"; inventory Out of stock filter lists it with "Out of stock for B2B" and Restock | Pass |
+| M-44 | Adjust stock dialog | Restock Frozen wasabi (5 pc): Add stock 24, expiration date, DR #1234 | Only Add fields show (quantity, where from, expiration date, DR no., notes); preview "5 pc → 29 pc" in green; saved message shows the new count and expiration date; Remove 8 shows "-3 pc, not allowed" in red and disables Save | Pass |
 
 ## Raw output of the last run
 
@@ -203,6 +205,7 @@ TC-51  PASS Credit limit caps only pay-after-delivery orders: above the availabl
 TC-52  PASS Business partners can pay by GCash and Maya too: a B2B order by GCash and an outstanding balance paid by Maya are accepted
 TC-53  PASS Inventory shows Out of stock (none left, or less than one B2B case) separately from Low stock, matching what the B2B catalog shows
 TC-54  PASS One inventory for both channels: a B2B case order lowers the same stock the B2C shop sells from
+TC-55  PASS Add stock saves the batch expiration date: empty shelf takes the new date, a later batch keeps the earlier date, a past date is refused
 
-56 of 56 passed (database: mki_t58, 2026-12-07 15:33)
+57 of 57 passed (database: mki_t60, 2026-12-07 15:44)
 ```
