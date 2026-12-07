@@ -31,9 +31,9 @@ function load_permissions(int $userId, int $roleId, string $role): array
 {
     $rows = q(
         "SELECT p.code FROM permissions p
-          WHERE (p.permission_id IN (SELECT permission_id FROM role_permissions WHERE role_id = ?)
-                 OR p.permission_id IN (SELECT permission_id FROM user_permissions WHERE user_id = ? AND effect = 'allow'))
-            AND p.permission_id NOT IN (SELECT permission_id FROM user_permissions WHERE user_id = ? AND effect = 'deny')
+          WHERE (p.permission_id IN (SELECT permission_id FROM role_permissions WHERE role_id = ? AND revoked_at IS NULL)
+                 OR p.permission_id IN (SELECT permission_id FROM user_permissions WHERE user_id = ? AND effect = 'allow' AND revoked_at IS NULL))
+            AND p.permission_id NOT IN (SELECT permission_id FROM user_permissions WHERE user_id = ? AND effect = 'deny' AND revoked_at IS NULL)
           ORDER BY p.code",
         [$roleId, $userId, $userId]
     );
@@ -93,9 +93,9 @@ function set_role_permission(int $roleId, int $permissionId, bool $granted): voi
         fail('Super Admin must keep account and role management.');
     }
     if ($granted) {
-        exec_sql('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)', [$roleId, $permissionId]);
+        exec_sql('INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE revoked_at = NULL', [$roleId, $permissionId]);
     } else {
-        exec_sql('DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?', [$roleId, $permissionId]);
+        exec_sql('UPDATE role_permissions SET revoked_at = NOW() WHERE role_id = ? AND permission_id = ? AND revoked_at IS NULL', [$roleId, $permissionId]); // soft: the row is kept
     }
     audit($granted ? 'permission.granted' : 'permission.revoked', 'role_permissions', "{$role['code']}:{$perm['code']}");
 }
@@ -116,10 +116,10 @@ function set_user_override(int $userId, int $permissionId, string $effect, strin
         fail("Separation of duties: a {$user['code']} account cannot be given {$perm['code']}.");
     }
     if ($effect === 'none') {
-        exec_sql('DELETE FROM user_permissions WHERE user_id = ? AND permission_id = ?', [$userId, $permissionId]);
+        exec_sql('UPDATE user_permissions SET revoked_at = NOW(), updated_at = NOW() WHERE user_id = ? AND permission_id = ? AND revoked_at IS NULL', [$userId, $permissionId]); // soft: the row is kept
     } else {
         exec_sql('INSERT INTO user_permissions (user_id, permission_id, effect) VALUES (?, ?, ?)
-                  ON DUPLICATE KEY UPDATE effect = VALUES(effect), updated_at = NOW()', [$userId, $permissionId, $effect]);
+                  ON DUPLICATE KEY UPDATE effect = VALUES(effect), revoked_at = NULL, updated_at = NOW()', [$userId, $permissionId, $effect]);
     }
     audit('permission.override_changed', 'user_permissions', "{$userId}:{$perm['code']}", ['role' => $user['code'], 'effect' => $effect, 'reason' => $reason]);
 }

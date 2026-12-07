@@ -82,6 +82,28 @@ function upgrade_database(PDO $pdo): void
     if (!(int) $has) {
         $pdo->exec('ALTER TABLE business_profiles ADD COLUMN credit_limit DECIMAL(15,2) NULL');
     }
+    // Soft delete everywhere (Tim, 2026-12-07): the last four places that removed rows now only mark them.
+    $col = function (string $table, string $column) use ($pdo): bool {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?');
+        $st->execute([$table, $column]);
+        return (int) $st->fetchColumn() > 0;
+    };
+    foreach ([['notifications', 'deleted_at', 'DATETIME NULL'], ['role_permissions', 'revoked_at', 'DATETIME NULL'],
+              ['user_permissions', 'revoked_at', 'DATETIME NULL'], ['cart_items', 'removed_at', 'DATETIME NULL'],
+              ['cart_items', 'removal_reason', 'VARCHAR(16) NULL']] as [$t, $c, $def]) {
+        if (!$col($t, $c)) {
+            $pdo->exec("ALTER TABLE {$t} ADD COLUMN {$c} {$def}");
+        }
+    }
+    // A removed cart line is kept, so the same product can be in a cart more than once over time: swap the unique key for a plain one.
+    $uniq = $pdo->query("SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = DATABASE()
+                           AND table_name = 'cart_items' AND non_unique = 0 AND index_name <> 'PRIMARY'")->fetchAll(PDO::FETCH_COLUMN);
+    if ($uniq) {
+        $pdo->exec('ALTER TABLE cart_items ADD KEY cart_items_active (cart_id, offer_id, removed_at)');
+        foreach ($uniq as $ix) {
+            $pdo->exec('ALTER TABLE cart_items DROP INDEX `' . str_replace('`', '', $ix) . '`');
+        }
+    }
     // Raw materials were removed from the system (Tim, 2026-12-07): drop their ledger from older databases.
     $pdo->exec('DROP TRIGGER IF EXISTS raw_inventory_ledger');
     $pdo->exec('DROP TABLE IF EXISTS raw_material_inventory');

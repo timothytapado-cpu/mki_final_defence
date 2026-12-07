@@ -55,7 +55,7 @@ function place_order(int $userId, string $channel, array $input): array
                             JOIN item_variants v ON v.variant_id = su.variant_id
                             JOIN items i ON i.item_id = v.item_id
                             LEFT JOIN finished_product_inventory fpi ON fpi.variant_id = v.variant_id
-                           WHERE ci.cart_id = ? ORDER BY ci.cart_item_id", [$cartId]) : [];
+                           WHERE ci.cart_id = ? AND ci.removed_at IS NULL ORDER BY ci.cart_item_id", [$cartId]) : [];
     if (!$lines) {
         fail('Your cart is empty.');
     }
@@ -154,7 +154,7 @@ function place_order(int $userId, string $channel, array $input): array
     }
     insert_status_history($orderId, null, 'pending', 'Order submitted', $userId);
 
-    exec_sql('DELETE FROM cart_items WHERE cart_id = ?', [$cartId]);
+    exec_sql("UPDATE cart_items SET removed_at = NOW(), removal_reason = 'ordered' WHERE cart_id = ? AND removed_at IS NULL", [$cartId]); // soft: kept as history
     audit('order.submitted', 'sales_orders', $orderNumber, ['channel' => $channel, 'total' => $total]);
     notify($userId, "Order {$orderNumber} received", "We'll confirm it shortly. You can follow its status in My Orders.", "order:{$orderId}");
     return ['order_id' => $orderId, 'order_number' => $orderNumber, 'total' => $total];

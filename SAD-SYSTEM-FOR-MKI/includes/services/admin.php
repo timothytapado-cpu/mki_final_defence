@@ -180,20 +180,20 @@ function audit_by_actor(int $userId, int $limit = 15): array
 function list_roles(): array
 {
     return q('SELECT r.*, (SELECT COUNT(*) FROM users u WHERE u.role_id = r.role_id) AS user_count,
-                     (SELECT COUNT(*) FROM role_permissions rp WHERE rp.role_id = r.role_id) AS permission_count
+                     (SELECT COUNT(*) FROM role_permissions rp WHERE rp.role_id = r.role_id AND rp.revoked_at IS NULL) AS permission_count
                 FROM roles r ORDER BY r.role_id');
 }
 
 function role_permissions(int $roleId): array
 {
     return q('SELECT p.*, (rp.role_id IS NOT NULL) AS granted FROM permissions p
-                LEFT JOIN role_permissions rp ON rp.permission_id = p.permission_id AND rp.role_id = ? ORDER BY p.code', [$roleId]);
+                LEFT JOIN role_permissions rp ON rp.permission_id = p.permission_id AND rp.role_id = ? AND rp.revoked_at IS NULL ORDER BY p.code', [$roleId]);
 }
 
 function permission_matrix(): array
 {
     $grants = [];
-    foreach (q('SELECT role_id, permission_id FROM role_permissions') as $g) {
+    foreach (q('SELECT role_id, permission_id FROM role_permissions WHERE revoked_at IS NULL') as $g) {
         $grants[$g['role_id'] . ':' . $g['permission_id']] = true;
     }
     return ['roles' => q('SELECT role_id, code, name FROM roles WHERE code IN (' . implode(',', array_fill(0, count(STAFF_ROLES), '?')) . ') ORDER BY role_id', STAFF_ROLES), 'permissions' => q('SELECT * FROM permissions ORDER BY code'), 'grants' => $grants];
@@ -201,5 +201,5 @@ function permission_matrix(): array
 
 function user_overrides(int $userId): array
 {
-    return q('SELECT p.permission_id, p.code, p.description, up.effect FROM user_permissions up JOIN permissions p ON p.permission_id = up.permission_id WHERE up.user_id = ? ORDER BY p.code', [$userId]);
+    return q('SELECT p.permission_id, p.code, p.description, up.effect FROM user_permissions up JOIN permissions p ON p.permission_id = up.permission_id WHERE up.user_id = ? AND up.revoked_at IS NULL ORDER BY p.code', [$userId]);
 }

@@ -63,12 +63,12 @@ function update_profile(array $user): void
 
 function list_notifications(int $userId): array
 {
-    return q('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, notification_id DESC LIMIT 100', [$userId]);
+    return q('SELECT * FROM notifications WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, notification_id DESC LIMIT 100', [$userId]);
 }
 
 function unread_notifications(int $userId): int
 {
-    return (int) scalar('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$userId]);
+    return (int) scalar('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0 AND deleted_at IS NULL', [$userId]);
 }
 
 function mark_notifications_read(int $userId): void
@@ -79,17 +79,17 @@ function mark_notifications_read(int $userId): void
 /** Delete one of your own notifications. Returns false when it is not yours (or already gone). */
 function delete_notification(int $userId, int $notificationId): bool
 {
-    return exec_sql('DELETE FROM notifications WHERE notification_id = ? AND user_id = ?', [$notificationId, $userId]) > 0;
+    return exec_sql('UPDATE notifications SET deleted_at = NOW() WHERE notification_id = ? AND user_id = ? AND deleted_at IS NULL', [$notificationId, $userId]) > 0; // soft delete
 }
 
 /** Delete your read notifications ('read') or all of them ('all'). Returns how many were deleted. */
 function delete_notifications(int $userId, string $which): int
 {
     if ($which === 'read') {
-        return exec_sql('DELETE FROM notifications WHERE user_id = ? AND is_read = 1', [$userId]);
+        return exec_sql('UPDATE notifications SET deleted_at = NOW() WHERE user_id = ? AND is_read = 1 AND deleted_at IS NULL', [$userId]);
     }
     if ($which === 'all') {
-        return exec_sql('DELETE FROM notifications WHERE user_id = ?', [$userId]);
+        return exec_sql('UPDATE notifications SET deleted_at = NOW() WHERE user_id = ? AND deleted_at IS NULL', [$userId]);
     }
     fail('Choose which notifications to delete.');
     return 0;
@@ -154,4 +154,39 @@ function frequent_offers(int $userId, string $channel, int $limit = 8): array
         }
     }
     return $out;
+}
+
+/**
+ * Forgot password. Says when no account uses the email (Tim, 2026-12-07) so nobody waits for a reset that never comes.
+ * That reveals which emails are registered, so one computer (IP address) gets 5 tries per 15 minutes and every try is audited.
+ */
+const RESET_TRIES = 5;
+const RESET_WINDOW_MIN = 15;
+
+function request_password_reset(string $emailInput, string $ip): string
+{
+    $tries = (int) scalar("SELECT COUNT(*) FROM audit_logs WHERE action LIKE 'auth.password_reset%' AND ip_address <=> ?
+                            AND created_at >= NOW() - INTERVAL " . RESET_WINDOW_MIN . ' MINUTE', [$ip]);
+    if ($tries >= RESET_TRIES) {
+        fail('Too many password requests from this computer. Please wait ' . RESET_WINDOW_MIN . ' minutes and try again.');
+    }
+    $email = strtolower(trim($emailInput));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        fail('Enter a valid email address.');
+    }
+    $user = one('SELECT user_id, status FROM users WHERE email = ?', [$email]);
+    if (!$user) {
+        audit('auth.password_reset_unknown_email', 'users', $email, null, 'failure', true);
+        fail('No account uses ' . $email . '. Check the spelling, or create a new account below.');
+    }
+    if ($user['status'] === 'pending') {
+        audit('auth.password_reset_requested', 'users', $user['user_id'], ['status' => 'pending'], 'denied', true);
+        fail('This business account is still waiting for approval, so its password cannot be reset yet. You will get an email once it is approved.');
+    }
+    if (in_array($user['status'], ['rejected', 'deactivated'], true)) {
+        audit('auth.password_reset_requested', 'users', $user['user_id'], ['status' => $user['status']], 'denied', true);
+        fail('This account is ' . $user['status'] . '. Please contact Metro Kitchen Innovations to reactivate it.');
+    }
+    audit('auth.password_reset_requested', 'users', $user['user_id'], null, 'success', true);
+    return 'Request sent for ' . $email . '. The system administrator will contact you to reset the password.';
 }

@@ -85,3 +85,20 @@ The payment QR code at checkout, on a rejected-payment page and in the B2B Pay d
 | `reference` | Reference number shown on the wallet receipt (unique) |
 | `payment_id` | The payment it was used for, once the order or payment is saved |
 | `paid_at` | When Pay was tapped |
+
+## Soft delete (nothing is erased)
+
+No screen in the system erases a row. Records that users "delete" are only marked, so the database keeps a full history:
+
+| Data | How it is "deleted" | Kept as |
+|---|---|---|
+| Users | Deactivated / rejected (`users.status`) | Account and all its orders |
+| Products, variants, offers | Made inactive (`is_active = 0`) | Product record, stock movements, order lines |
+| Customer addresses | `customer_addresses.is_active = 0` | Address row |
+| Orders | Cancelled (status), never removed | Order, lines, status history |
+| Notifications | `notifications.deleted_at` | Row hidden from the user |
+| Cart lines | `cart_items.removed_at` + `removal_reason` ('removed' or 'ordered') | Row kept as shopping history |
+| Role permissions | `role_permissions.revoked_at` | Row; granting again clears it |
+| Per-user permission overrides | `user_permissions.revoked_at` | Row; setting it again clears it |
+
+Every change is also written to `audit_logs`. `upgrade_database()` adds these columns to older databases on the next page load.
