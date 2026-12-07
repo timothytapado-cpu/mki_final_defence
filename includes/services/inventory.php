@@ -26,8 +26,16 @@ function insert_movement(int $variantId, ?int $orderItemId, string $type, float 
         [$variantId, $orderItemId, $type, $delta, $reason, $by]);
 }
 
-function list_stock(string $kind, string $search = '', bool $lowOnly = false): array
+/** Stock status of one inventory row: out (nothing on hand), low (at or below the reorder level) or ok. */
+function stock_status($onHand, $reorderAt): string
 {
+    return (float) $onHand <= 0 ? 'out' : ((float) $onHand <= (float) $reorderAt ? 'low' : 'ok');
+}
+
+/** $status: '' = all, 'out' = out of stock, 'low' = low but not out, 'restock' = both. (true = 'restock', for old links.) */
+function list_stock(string $kind, string $search = '', $status = ''): array
+{
+    $status = $status === true ? 'restock' : (string) $status;
     $l = ledger($kind);
     $params = [$l['item_type']];
     $where = '';
@@ -36,14 +44,18 @@ function list_stock(string $kind, string $search = '', bool $lowOnly = false): a
         $params[] = "%{$search}%";
         $where .= ' AND (i.name LIKE ? OR v.sku LIKE ?)';
     }
-    if ($lowOnly) {
-        $where .= ' AND inv.stock_quantity <= inv.low_stock_threshold';
+    if ($status === 'out') {
+        $where .= ' AND inv.stock_quantity <= 0';
+    } elseif ($status === 'low') {
+        $where .= ' AND inv.stock_quantity > 0 AND inv.stock_quantity <= inv.low_stock_threshold';
+    } elseif ($status === 'restock') {
+        $where .= ' AND (inv.stock_quantity <= 0 OR inv.stock_quantity <= inv.low_stock_threshold)';
     }
     $rows = q("SELECT v.variant_id, v.sku, v.variant_key, i.item_id, i.name, i.image_url, c.name AS category, uom.code AS base_unit,
                       inv.stock_quantity, inv.low_stock_threshold, inv.expiration_date, inv.updated_at, (inv.stock_quantity <= inv.low_stock_threshold) AS is_low
                  FROM {$l['table']} inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id
                  JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id LEFT JOIN item_categories c ON c.category_id = i.category_id
-                WHERE i.item_type = ? {$where} ORDER BY i.name", $params);
+                WHERE i.item_type = ? {$where} ORDER BY (inv.stock_quantity <= 0) DESC, i.name", $params);
     foreach ($rows as &$r) {
         $r['offers'] = $kind === 'finished' ? offers_for_variant((int) $r['variant_id']) : [];
     }
@@ -129,13 +141,18 @@ function low_stock_items(): array
 {
     return q("SELECT 'finished' AS kind, v.variant_id, v.sku, i.name, uom.code AS base_unit, inv.stock_quantity, inv.low_stock_threshold, inv.updated_at
                 FROM finished_product_inventory inv JOIN item_variants v ON v.variant_id = inv.variant_id JOIN items i ON i.item_id = v.item_id JOIN units_of_measure uom ON uom.unit_id = i.base_unit_id
-               WHERE inv.stock_quantity <= inv.low_stock_threshold
-               ORDER BY (inv.stock_quantity / NULLIF(inv.low_stock_threshold, 0))");
+               WHERE inv.stock_quantity <= 0 OR inv.stock_quantity <= inv.low_stock_threshold
+               ORDER BY inv.stock_quantity > 0, (inv.stock_quantity / NULLIF(inv.low_stock_threshold, 0)), i.name");
+}
+
+function out_of_stock_count(): int
+{
+    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= 0');
 }
 
 function low_stock_count(): int
 {
-    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= low_stock_threshold');
+    return (int) scalar('SELECT COUNT(*) FROM finished_product_inventory WHERE stock_quantity <= 0 OR stock_quantity <= low_stock_threshold');
 }
 
 function list_movements(string $type = 'all', string $search = ''): array

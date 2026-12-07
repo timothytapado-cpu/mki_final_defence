@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 54 of 54 passed** (last run after the higher B2B credit limits).
+**Result: 56 of 56 passed** (last run after the Out of stock status and Restock button).
 
 ## How to run the tests yourself
 
@@ -73,6 +73,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-50 | Stock limit | Add stock + 1; add all; add 1 more; change the cart line above stock; stock falls, then checkout | B2C | Each over-stock step refused ("Only N … available"); cart flags the line; checkout still says "Not enough stock" | As expected | Pass |
 | TC-51 | Credit limit | Limit set just above the credit used; order by Bank transfer, then by Cash after delivery | B2B | Bank transfer accepted and uses no credit; cash after delivery refused naming the available credit and Bank transfer | As expected | Pass |
 | TC-52 | B2B e-payments | B2B order by GCash; balance of a cheque order paid by Maya | B2B | GCash, Maya and cheque offered to partners; both payments Pending for Finance | As expected | Pass |
+| TC-53 | Inventory status | Set one product to 0 on hand; filter Out of stock, Low stock, needs restock | Purchasing | Product only under Out of stock and needs restock; status rule out / low / OK | As expected | Pass |
+| TC-54 | One inventory | B2B order of cases for a product also sold to B2C | B2B | Stock drops by cases × pieces per case; B2C availability equals the same remaining pieces; only one inventory table | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -92,7 +94,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
      `C:\xamppwebdev\mysql\bin\mysql.exe -u root metro_kitchen_db -e "UPDATE payments SET updated_at = NOW() - INTERVAL 2 HOUR WHERE status = 'rejected';"`
    - Wait one minute and reload any page. Screenshot the customer's order showing **Cancelled**, the status history "Cancelled automatically: payment was rejected and not resubmitted…", and Inventory History showing the stock coming back. Set the setting back to 24 afterwards.
 4. **Test run**
-   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "54 of 54 passed").
+   - Screenshot the output of `C:\xamppwebdev\php\php.exe tests\run_tests.php` (it should end with "56 of 56 passed").
 
 ## Manual checks in the browser
 
@@ -137,6 +139,9 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-37 | B2B checkout above available credit | Cart above the ₱139,703.99 credit left (limit ₱150,000) | Amber note with the available credit; Cash/Cheque after delivery disabled; Bank transfer selected | Pass |
 | M-38 | B2B > Outstanding Balances | Open "Why do I have an outstanding balance?" | Explains pay-after-delivery credit, the limit and that bank transfer uses none; Available credit shows used of limit | Pass |
 | M-39 | B2B checkout | Open Payment method | GCash, Maya, Bank transfer, Cash after delivery, Cheque after delivery; GCash/Maya show the scannable QR like retail | Pass |
+| M-40 | Purchasing > Finished Products Inventory | Open the page; click the Out of stock card; click Restock on a row | Out of stock and Low stock counts; red Out of stock / amber Low stock badges; Restock opens the product with Adjust stock (Add stock, Receiving) ready | Pass |
+| M-41 | Purchasing > Low Stock Alerts | Open the page | Separate Out of stock and Low stock lists, each with Restock | Pass |
+| M-42 | B2B product page / Inventory | Compare B2B and B2C availability of one product | B2B "19 cases available (117 pcs in stock)" = B2C "117 available"; inventory On hand shows "= 19 B2B cases of 6" | Pass |
 
 ## Raw output of the last run
 
@@ -195,6 +200,8 @@ TC-49  PASS Order paid on the simulated wallet: the provider confirms it automat
 TC-50  PASS Cart refuses more than the available stock (adding, adding again, and changing the quantity); checkout still refuses it too
 TC-51  PASS Credit limit caps only pay-after-delivery orders: above the available credit, Bank transfer (pay now) is accepted and uses no credit, cash after delivery is refused
 TC-52  PASS Business partners can pay by GCash and Maya too: a B2B order by GCash and an outstanding balance paid by Maya are accepted
+TC-53  PASS Inventory shows Out of stock separately from Low stock, and the filters list each one
+TC-54  PASS One inventory for both channels: a B2B case order lowers the same stock the B2C shop sells from
 
-54 of 54 passed (database: mki_t55, 2026-12-07 15:23)
+56 of 56 passed (database: mki_t57, 2026-12-07 15:30)
 ```

@@ -400,7 +400,8 @@ function modal_open(string $id, string $title, string $formAction = '', bool $wi
 {
     // After a failed save the same dialog opens again with the error inside it, so the typed values are not lost.
     $failed = is_post() && form_error() && ($_POST['_modal'] ?? '') === $id;
-    echo '<dialog class="modal' . ($wide ? ' modal-wide' : '') . '" id="' . e($id) . '"' . ($failed ? ' data-reopen' : '') . '><form method="post"' . ($formAction ? ' action="' . e($formAction) . '"' : '') . ' enctype="multipart/form-data"' . ($formAttrs !== '' ? ' ' . $formAttrs : '') . '>'
+    $asked = !is_post() && ($_GET['open'] ?? '') === $id; // e.g. a "Restock" link opens Adjust stock straight away
+    echo '<dialog class="modal' . ($wide ? ' modal-wide' : '') . '" id="' . e($id) . '"' . ($failed || $asked ? ' data-reopen' : '') . '><form method="post"' . ($formAction ? ' action="' . e($formAction) . '"' : '') . ' enctype="multipart/form-data"' . ($formAttrs !== '' ? ' ' . $formAttrs : '') . '>'
         . csrf_field() . '<input type="hidden" name="_modal" value="' . e($id) . '"><div class="modal-head"><h3>' . e($title) . '</h3><button type="button" class="modal-x" data-close aria-label="Close">×</button></div><div class="modal-body">'
         . ($failed ? '<div class="notice notice-red" role="alert">' . e(form_error()) . '</div>' : '');
 }
@@ -475,7 +476,7 @@ function product_card(array $p, string $href, string $channel, string $addForm =
         . '<p class="product-unit">' . e($p['unit_name']) . ' • ' . e($p['sku']) . '</p>'
         . '<p class="product-price">' . money($p['unit_price']) . (!prices_include_vat($channel) ? ' <span class="muted small">+VAT</span>' : '') . '</p>';
     $avail = (float) ($p['available_units'] ?? 0);
-    echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . num($avail) . ' available') . '</p>';
+    echo '<p class="small ' . ($avail <= 0 ? 'text-brand' : 'muted') . '">' . ($avail <= 0 ? 'Out of stock' : ($channel === 'B2B' ? 'Min. order ' . qty($p['min_order_qty']) . ' • ' : '') . availability_text($p)) . '</p>';
     if (!empty($p['expiration_date'])) {
         $days = days_to_expiry($p['expiration_date']);
         echo '<p class="small ' . ($days !== null && $days <= 60 ? 'text-warn' : 'muted') . '">Best before ' . e(fmt_date($p['expiration_date'])) . '</p>';
@@ -512,4 +513,31 @@ function category_tiles(array $categories, callable $href): string
             . '<span class="small muted">' . num($c['product_count']) . ' product' . ((int) $c['product_count'] === 1 ? '' : 's') . '</span></a>';
     }
     return $html . '</div>';
+}
+
+/** Stock status badge: Out of stock (red), Low stock (amber) or OK (green). */
+function stock_badge($onHand, $reorderAt): string
+{
+    $s = stock_status($onHand, $reorderAt);
+    return $s === 'out' ? badge('Out of stock', 'red') : ($s === 'low' ? badge('Low stock', 'amber') : badge('OK', 'green'));
+}
+
+/** "Restock" button: opens the product with the Adjust stock dialog ready (Add stock, Receiving). */
+function restock_button(int $variantId): string
+{
+    return button_link(app_url('modules/purchasing/inventory-details.php', ['kind' => 'finished', 'id' => $variantId, 'open' => 'adjust-modal']), 'Restock', 'success', 'style="height:32px;padding:0 12px;font-size:12px"');
+}
+
+/**
+ * B2C and B2B sell from ONE finished-product stock (counted in pieces). A B2B case of 6 uses 6 pieces of it,
+ * so "19 cases available (117 pcs in stock)" and the B2C "117 available" are the same stock.
+ */
+function availability_text(array $p): string
+{
+    $avail = (float) ($p['available_units'] ?? 0);
+    $per = (float) ($p['base_quantity'] ?? 1);
+    if ($per > 1) {
+        return num($avail) . ' ' . ($avail == 1 ? 'case' : 'cases') . ' available (' . qty($p['stock_quantity'] ?? $avail * $per) . ' pcs in stock)';
+    }
+    return num($avail) . ' available';
 }

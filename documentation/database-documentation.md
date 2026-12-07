@@ -45,6 +45,7 @@ The connection uses the Philippine time zone (+08:00).
   - `1`: VAT is already inside the B2C prices and is only shown as the included part.
   The B2C choice comes from the `vat` setting `retail_prices_include_vat` (currently `false`). The VAT rate is the `vat.rate` setting (12%).
 - Delivery fee: flat per channel (`delivery_fee` setting: B2C PHP 49, B2B free). B2C orders whose subtotal reaches `orders.free_delivery_threshold` (PHP 999) ship free. Lowered from PHP 80 / PHP 1,500 on 2026-12-07; older databases are updated once, automatically, if the Super Admin never changed the old values.
+- One inventory for both channels: `finished_product_inventory` holds one stock per product variant, in pieces. The B2C offer sells pieces and the B2B offer sells cases (`item_selling_units.base_quantity`, e.g. 6) from the same stock, so a sale in either channel lowers the same count. Status: Out of stock at 0, Low stock at or below `low_stock_threshold`.
 - Order lines keep snapshots of the SKU, name, unit and price, so later price changes never alter past orders.
 - Triggers keep `audit_logs` append-only and keep only finished products in `finished_product_inventory`. (Raw materials were removed from the scope on 2026-12-07; older databases drop `raw_material_inventory` automatically.)
 
