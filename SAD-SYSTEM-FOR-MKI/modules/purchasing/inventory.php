@@ -6,7 +6,10 @@ $user = require_role(ROLE_PURCHASING);
 require_permission('inventory.view');
 $kind = 'finished';
 $search = trim((string) ($_GET['search'] ?? ''));
-$low = !empty($_GET['low']);
+$status = (string) ($_GET['status'] ?? (!empty($_GET['low']) ? 'restock' : ''));
+if (!in_array($status, ['', 'out', 'low', 'restock'], true)) {
+    $status = '';
+}
 handle_post(function () {
     if (input('action') !== 'create_product') {
         return null;
@@ -24,28 +27,42 @@ handle_post(function () {
     return ['redirect' => 'modules/purchasing/inventory-details.php', 'query' => ['kind' => 'finished', 'id' => $variantId],
         'message' => 'Product created with SKU ' . scalar('SELECT sku FROM item_variants WHERE variant_id = ?', [$variantId]) . '. It is now on the catalogs you chose.'];
 });
-$rows = list_stock($kind, $search, $low);
+$rows = list_stock($kind, $search, $status);
+$outCount = out_of_stock_count();
+$lowCount = low_stock_count() - $outCount;
 $title = 'Finished Products Inventory';
 layout_workspace_start($title, 'purchasing');
 $canCreate = can('inventory.manage') && can('catalog.manage');
-page_header($title, 'Products sold on the B2C and B2B catalogs. Click a row to adjust its stock, expiration date or record.',
+page_header($title, 'One stock for both catalogs: B2C sells pieces and B2B sells cases from the same pieces, so every sale lowers the same count. Click a row to adjust its stock, expiration date or record.',
     [], $canCreate ? modal_button('create-product', 'Create product', 'success') : '');
-filter_bar(field('search', 'Name or SKU', $search, 'search') . checkbox_field('low', 'Low stock only', $low));
+$canManage = can('inventory.manage');
+grid_open(3);
+metric('Out of stock', num($outCount), $outCount ? 'Nothing on hand: restock these first' : 'Every product has stock', $outCount ? 'brand' : 'ok', app_url('modules/purchasing/inventory.php', ['status' => 'out']));
+metric('Low stock', num($lowCount), 'At or below the reorder level', $lowCount ? 'brand' : 'ok', app_url('modules/purchasing/inventory.php', ['status' => 'low']));
+metric('All products', num(count(list_stock($kind))), 'Finished products in inventory', 'default', app_url('modules/purchasing/inventory.php'));
+grid_close();
+filter_bar(field('search', 'Name or SKU', $search, 'search')
+    . select_field('status', 'Stock status', ['' => 'All', 'out' => 'Out of stock', 'low' => 'Low stock', 'restock' => 'Out of stock or low (needs restock)'], $status));
 card_open(null, 'mt');
 $cols = [
     'Item' => fn ($r) => '<span class="strong">' . e($r['name']) . '</span><br><span class="small muted">' . e($r['sku']) . '</span>',
     'Category' => fn ($r) => e($r['category'] ?: '—'),
-    'On hand' => fn ($r) => qty($r['stock_quantity']) . ' ' . e($r['base_unit']),
+    // One stock for both channels: B2C sells pieces, B2B sells cases taken from the same pieces.
+    'On hand' => fn ($r) => '<span class="strong">' . qty($r['stock_quantity']) . ' ' . e($r['base_unit']) . '</span>' . implode('', array_map(fn ($o) => $o['channel'] === 'B2B' && (float) $o['base_quantity'] > 1
+        ? '<br><span class="small muted">= ' . num(floor(max(0, (float) $r['stock_quantity']) / (float) $o['base_quantity'])) . ' B2B cases of ' . qty($o['base_quantity']) . '</span>' : '', $r['offers'])),
     'Reorder at' => fn ($r) => qty($r['low_stock_threshold']),
     'Expiration' => fn ($r) => expiry_badge($r['expiration_date']),
-    'Status' => fn ($r) => $r['is_low'] ? badge('Low stock', 'red') : badge('OK', 'green'),
+    'Status' => fn ($r) => stock_badge($r['stock_quantity'], $r['low_stock_threshold']),
 ];
 if ($kind === 'finished') {
     $cols['B2C price'] = fn ($r) => implode('', array_map(fn ($o) => $o['channel'] === 'B2C' ? money($o['unit_price']) . (!$o['is_active'] ? ' <span class="muted small">(off)</span>' : '') : '', $r['offers'])) ?: '—';
     $cols['B2B price'] = fn ($r) => implode('', array_map(fn ($o) => $o['channel'] === 'B2B' ? money($o['unit_price']) . (!$o['is_active'] ? ' <span class="muted small">(off)</span>' : '') : '', $r['offers'])) ?: '—';
 }
 $cols['Updated'] = fn ($r) => e(fmt_short($r['updated_at']));
-data_table($rows, $cols, fn ($r) => app_url('modules/purchasing/inventory-details.php', ['kind' => $kind, 'id' => $r['variant_id']]), 'No items found.');
+if ($canManage) {
+    $cols[''] = fn ($r) => stock_status($r['stock_quantity'], $r['low_stock_threshold']) !== 'ok' ? restock_button((int) $r['variant_id']) : '';
+}
+data_table($rows, $cols, fn ($r) => app_url('modules/purchasing/inventory-details.php', ['kind' => $kind, 'id' => $r['variant_id']]), $status === 'out' ? 'No product is out of stock.' : ($status !== '' ? 'No product needs restocking.' : 'No items found.'));
 card_close();
 if ($canCreate) {
     $cats = ['' => 'Choose a category'];

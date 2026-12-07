@@ -122,7 +122,7 @@ function shop_product_page(string $channel): void
         . '<p style="font-size:26px;font-weight:700">' . money($p['unit_price']) . ' <span class="muted small">' . e($channel === 'B2B' ? 'per unit, before VAT' : vat_note('B2C')) . '</span></p>'
         . '<p>' . description_html($p['description'], 'A Top Tokyo Grocers kitchen favorite.') . '</p>';
     detail_list(array_filter([
-        ['Availability', (float) $p['available_units'] > 0 ? '<span class="text-ok">' . num($p['available_units']) . ' available</span>' : '<span class="text-brand">Out of stock</span>'],
+        ['Availability', (float) $p['available_units'] > 0 ? '<span class="text-ok">' . e(availability_text($p)) . '</span>' : '<span class="text-brand">Out of stock</span>'],
         $channel === 'B2B' ? ['Minimum order', qty($p['min_order_qty']) . ' × ' . e($p['unit_name'])] : null,
         ['Selling unit', e($p['unit_name'])],
         ['Expiration date', expiry_badge($p['expiration_date'] ?? null)],

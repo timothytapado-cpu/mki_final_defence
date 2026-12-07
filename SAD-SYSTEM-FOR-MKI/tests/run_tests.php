@@ -641,6 +641,35 @@ t('TC-52', 'Business partners can pay by GCash and Maya too: a B2B order by GCas
     return $ok ?: var_export([$methods, $e, order_row($c['order_id'])['payment_status']], true);
 });
 
+t('TC-53', 'Inventory shows Out of stock separately from Low stock, and the filters list each one', function () {
+    login_as('purchasing@mki.ph');
+    $v = (int) scalar('SELECT variant_id FROM finished_product_inventory ORDER BY variant_id LIMIT 1');
+    $old = (float) scalar('SELECT stock_quantity FROM finished_product_inventory WHERE variant_id = ?', [$v]);
+    exec_sql('UPDATE finished_product_inventory SET stock_quantity = 0 WHERE variant_id = ?', [$v]);
+    $outIds = array_map('intval', array_column(list_stock('finished', '', 'out'), 'variant_id'));
+    $lowIds = array_map('intval', array_column(list_stock('finished', '', 'low'), 'variant_id'));
+    $restock = array_map('intval', array_column(list_stock('finished', '', 'restock'), 'variant_id'));
+    $ok = in_array($v, $outIds, true) && !in_array($v, $lowIds, true) && in_array($v, $restock, true) && out_of_stock_count() >= 1
+        && stock_status(0, 10) === 'out' && stock_status(5, 10) === 'low' && stock_status(11, 10) === 'ok';
+    exec_sql('UPDATE finished_product_inventory SET stock_quantity = ? WHERE variant_id = ?', [$old, $v]);
+    return $ok ?: var_export([$outIds, $lowIds], true);
+});
+
+t('TC-54', 'One inventory for both channels: a B2B case order lowers the same stock the B2C shop sells from', function () use ($b2b, $b2bOffer) {
+    $u = login_as($b2b);
+    exec_sql('UPDATE sales_orders SET credit_due_on = CURDATE() + INTERVAL 10 DAY WHERE user_id = ? AND credit_due_on IS NOT NULL', [$u['id']]);
+    $variant = (int) $b2bOffer['variant_id'];
+    $b2c = one(OFFER_SELECT . ' AND v.variant_id = ?', ['B2C', $variant]);
+    $before = stock_of($variant);
+    $per = (float) $b2bOffer['base_quantity'];
+    place($u, 'B2B', (int) $b2bOffer['offer_id'], (float) $b2bOffer['min_order_qty'], 'BANK_TRANSFER', 'BT-TC54-' . mt_rand(1000, 9999));
+    $after = stock_of($variant);
+    $b2cAfter = $b2c ? (float) one(OFFER_SELECT . ' AND v.variant_id = ?', ['B2C', $variant])['available_units'] : null;
+    $ok = abs(($before - $after) - $per * (float) $b2bOffer['min_order_qty']) < 0.001 && ($b2c === null || abs($b2cAfter - floor($after)) < 0.001)
+        && (int) scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE '%inventory%'") === 1;
+    return $ok ?: var_export([$before, $after, $per, $b2cAfter], true);
+});
+
 // ---------- Report ----------
 $pass = count(array_filter($results, fn ($r) => $r[2] === 'PASS'));
 foreach ($results as $r) {
