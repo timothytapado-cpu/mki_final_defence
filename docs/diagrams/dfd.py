@@ -24,7 +24,7 @@ STORES = {
     "D1": ("Users & Access", "users, roles, permissions,\nrole_permissions, user_permissions"),
     "D2": ("Customer & Business Profiles", "customer_profiles, customer_addresses, business_profiles,\nbusiness_applications, business_documents, business_payment_terms"),
     "D3": ("Catalog", "items, item_variants, item_selling_units,\ncatalog_offers, item_categories, units_of_measure"),
-    "D4": ("Inventory", "finished_product_inventory,\nstock_movements"),
+    "D4": ("Inventory", "finished_product_inventory (pieces,\none stock for B2C and B2B), stock_movements"),
     "D5": ("Carts", "carts, cart_items"),
     "D6": ("Sales Orders", "sales_orders, sales_order_items,\norder_status_history, cancellation_requests"),
     "D7": ("Fulfillment", "order_fulfillments, fulfillment_attempts"),
@@ -138,7 +138,7 @@ def context() -> None:
     L += [
         flow("p0", "admin", "pending B2B applications,\naudit trail, oversight dashboard"),
         flow("p0", "admin", "application decisions, user and role\nchanges, permissions, system settings", dir="back"),
-        flow("p0", "purch", "order queue, cancellation requests,\nlow-stock and expiring alerts,\ndelivery and funnel charts"),
+        flow("p0", "purch", "order queue, cancellation requests,\nout-of-stock, low-stock and expiring alerts,\ndelivery and funnel charts"),
         flow("p0", "purch", "order status updates, cancellation decisions,\nstock adjustments, expiry dates,\ncatalog prices, delivery outcomes", dir="back"),
         flow("p0", "fin", "payment verification queue,\nreceivables aging, collection reports"),
         flow("p0", "fin", "payment verification or rejection,\nvoids with reason, refund completion,\npayment method settings", dir="back"),
@@ -179,7 +179,7 @@ def level0() -> None:
         flow("purch", "p2", "new products, photos, prices,\nstock adjustments, expiry dates"),
         flow("p2", "D3", "items, variants, selling\nunits, catalog offers"),
         flow("p2", "D4", "opening stock, adjustments,\nmovements"),
-        flow("p2", "purch", "low-stock and\nexpiring items"),
+        flow("p2", "purch", "out-of-stock, low-stock\nand expiring items"),
         # 3.0 orders
         flow("b2c", "p3", "cart items, checkout,\ncancellation request"),
         flow("b2b", "p3", "purchase order,\ncancellation request"),

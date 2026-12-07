@@ -1135,7 +1135,7 @@
     "null": "No",
     "key": "",
     "default": "",
-    "description": "Base units contained in one selling unit. Rule: base_quantity > 0.",
+    "description": "Pieces in one selling unit (1 for a B2C piece; e.g. 12 for a B2B case), deducted from the shared stock. Rule: base_quantity > 0.",
     "revision": false
    },
    {
@@ -1249,7 +1249,7 @@
  {
   "table": "finished_product_inventory",
   "module": "Inventory",
-  "description": "Stock ledger of finished products; a trigger only accepts finished products.",
+  "description": "Stock of finished products in pieces: ONE stock shared by B2C and B2B (a B2B case offer takes base_quantity pieces from it); a trigger only accepts finished products.",
   "columns": [
    {
     "name": "variant_id",
@@ -1275,7 +1275,7 @@
     "null": "No",
     "key": "",
     "default": "0",
-    "description": "Stock level at or below which the item is flagged low.",
+    "description": "Status: Out of stock when on hand <= 0, Low stock when above 0 and at or below this value, otherwise OK.",
     "revision": false
    },
    {

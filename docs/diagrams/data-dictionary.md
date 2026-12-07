@@ -251,7 +251,7 @@ Units a variant is sold in and how many base units each contains.
 | selling_unit_id | BIGINT | No | PK |  | Unique identifier of the item selling unit record. |
 | variant_id | BIGINT | No | FK |  | References item_variants.variant_id. |
 | unit_id | BIGINT | No | FK |  | References units_of_measure.unit_id. |
-| base_quantity | DECIMAL(18,6) | No |  |  | Base units contained in one selling unit. Rule: base_quantity > 0. |
+| base_quantity | DECIMAL(18,6) | No |  |  | Pieces in one selling unit (1 for a B2C piece; e.g. 12 for a B2B case), deducted from the shared stock. Rule: base_quantity > 0. |
 | allows_fraction | TINYINT(1) | No |  | 0 | Allows fraction. |
 | is_active | TINYINT(1) | No |  | 1 | 1 if active and selectable, 0 if switched off. |
 
@@ -275,13 +275,13 @@ Price of a selling unit per channel. B2B and B2C never share an offer.
 
 ### finished_product_inventory
 
-Stock ledger of finished products; a trigger only accepts finished products.
+Stock of finished products in pieces: ONE stock shared by B2C and B2B (a B2B case offer takes base_quantity pieces from it); a trigger only accepts finished products.
 
 | Column | Data type | Null | Key | Default | Description |
 |---|---|---|---|---|---|
 | variant_id | BIGINT | No | PK, FK |  | References item_variants.variant_id. |
 | stock_quantity | DECIMAL(18,6) | No |  | 0 | Stock quantity. Rule: stock_quantity >= 0. |
-| low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Stock level at or below which the item is flagged low. |
+| low_stock_threshold | DECIMAL(18,6) | No |  | 0 | Status: Out of stock when on hand <= 0, Low stock when above 0 and at or below this value, otherwise OK. |
 | expiration_date | DATE | Yes |  |  | Expiry date; expired items are hidden and blocked at checkout. |
 | updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
 
