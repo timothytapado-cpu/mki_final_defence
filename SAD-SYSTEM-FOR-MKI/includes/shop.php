@@ -282,8 +282,8 @@ function shop_checkout_page(string $channel): void
     $overCredit = $credit && $credit['limit'] !== null && (float) $cart['total'] > $credit['available'] + 0.005;
     if ($credit && $credit['limit'] !== null) {
         echo '<p class="notice ' . ($overCredit ? 'notice-amber' : 'notice-blue') . '">Available credit: <b>' . money($credit['available']) . '</b> (limit ' . money($credit['limit']) . ', used ' . money($credit['credit_used']) . ').'
-            . ($overCredit ? ' This order (' . money($cart['total']) . ') is more than your available credit, so pay-after-delivery is not available. Pay now by <b>Bank transfer</b>, lower the order, or <a class="link" href="' . e(app_url('modules/b2b/balances.php')) . '">pay an outstanding balance</a> first.'
-                : ' Orders paid after delivery use this credit; Bank transfer (pay now) does not.') . '</p>';
+            . ($overCredit ? ' This order (' . money($cart['total']) . ') is more than your available credit, so pay-after-delivery is not available. Pay now by <b>GCash, Maya or Bank transfer</b>, lower the order, or <a class="link" href="' . e(app_url('modules/b2b/balances.php')) . '">pay an outstanding balance</a> first.'
+                : ' Orders paid after delivery use this credit; paying now (GCash, Maya, Bank transfer) does not.') . '</p>';
     }
     if ($overCredit && !in_array($chosen, PREPAID_METHODS, true)) {
         $chosen = current(array_filter(array_column($methods, 'code'), fn ($c) => in_array($c, PREPAID_METHODS, true))) ?: $chosen;

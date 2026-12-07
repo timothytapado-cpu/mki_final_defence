@@ -139,7 +139,7 @@ function place_order(int $userId, string $channel, array $input): array
     // The credit limit caps only orders bought on credit (pay after delivery). Paying now by bank transfer is always allowed.
     if ($channel === 'B2B' && $policy !== 'prepaid' && $credit['limit'] !== null && $credit['credit_used'] + $total > $credit['limit'] + 0.005) {
         fail('This order (' . money($total) . ') is more than your available credit of ' . money($credit['available']) . ' (credit limit '
-            . money($credit['limit']) . ', already used ' . money($credit['credit_used']) . '). Choose Bank transfer to pay now, lower the order, or pay an outstanding balance first.');
+            . money($credit['limit']) . ', already used ' . money($credit['credit_used']) . '). Pay now by GCash, Maya or Bank transfer, lower the order, or pay an outstanding balance first.');
     }
     $paymentNumber = next_number('payments', 'payment_number', 'TXN');
     $pStatus = $policy === 'prepaid' ? 'pending' : 'awaiting';
@@ -268,7 +268,7 @@ function run_order_housekeeping(): void
 /**
  * B2B credit: limit (NULL = none); outstanding = every open order not yet verified by Finance; credit_used = the part
  * bought on credit (pay after delivery: cash or cheque), which is what the limit caps; orders past their due date.
- * Orders paid now by bank transfer are not credit, so they never use up the limit.
+ * Orders paid now (GCash, Maya, bank transfer) are not credit, so they never use up the limit.
  */
 function b2b_credit_status(int $userId): array
 {
@@ -311,10 +311,10 @@ function assert_reference_unused(string $reference, ?int $orderId): void
 }
 
 /** Ways a business partner can settle an outstanding balance from the portal. */
-const B2B_BALANCE_METHODS = ['BANK_TRANSFER' => 'Bank transfer / InstaPay', 'CHEQUE_AFTER_DELIVERY' => 'Cheque'];
+const B2B_BALANCE_METHODS = ['GCASH' => 'GCash', 'MAYA' => 'Maya', 'BANK_TRANSFER' => 'Bank transfer / InstaPay', 'CHEQUE_AFTER_DELIVERY' => 'Cheque'];
 
 /**
- * B2B partner pays an outstanding balance: sends the bank-transfer reference (or cheque number) and proof.
+ * B2B partner pays an outstanding balance: sends the GCash / Maya / bank-transfer reference (or cheque number) and proof.
  * The payment goes to Finance as "pending"; the balance and any overdue block clear once Finance verifies it.
  */
 function pay_balance(array $user, int $orderId, string $methodCode, string $reference, ?string $proofKey): string
@@ -334,17 +334,17 @@ function pay_balance(array $user, int $orderId, string $methodCode, string $refe
         fail('A payment for this order is already waiting for Finance to verify it.');
     }
     if (!isset(B2B_BALANCE_METHODS[$methodCode])) {
-        fail('Choose bank transfer or cheque.');
+        fail('Choose GCash, Maya, bank transfer or cheque.');
     }
     $method = one("SELECT method_id, code, name FROM payment_methods WHERE code = ? AND is_active = 1 AND channel IN ('B2B','BOTH')", [$methodCode]);
     if (!$method) {
         fail('That payment method is not available.');
     }
-    $reference = payment_reference($reference, $proofKey, $methodCode === 'CHEQUE_AFTER_DELIVERY'
-        ? 'Enter the cheque number.'
-        : 'Enter the bank transfer reference number.');
+    $missing = ['CHEQUE_AFTER_DELIVERY' => 'Enter the cheque number.', 'GCASH' => 'Enter the GCash reference number.', 'MAYA' => 'Enter the Maya reference number.'][$methodCode]
+        ?? 'Enter the bank transfer reference number.';
+    $reference = payment_reference($reference, $proofKey, $missing);
     if (mb_strlen($reference) < 3 || mb_strlen($reference) > 100) {
-        fail($methodCode === 'CHEQUE_AFTER_DELIVERY' ? 'Enter the cheque number.' : 'Enter the bank transfer reference number.');
+        fail($missing);
     }
     assert_reference_unused($reference, $orderId);
     if ($pay['status'] === 'awaiting') {

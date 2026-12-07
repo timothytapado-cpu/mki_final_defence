@@ -88,6 +88,8 @@ function upgrade_database(PDO $pdo): void
     $pdo->exec("UPDATE permissions SET description = 'View finished-product inventory' WHERE code = 'inventory.view'");
     $pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
         ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 999}')");
+    // GCash and Maya for business partners too (Tim, 2026-12-07): same e-payments as retail, plus cheque.
+    $pdo->exec("UPDATE payment_methods SET channel = 'BOTH' WHERE code IN ('GCASH', 'MAYA') AND channel = 'B2C'");
     // Simulated e-wallet (scan the payment QR with a phone).
     $pdo->exec("CREATE TABLE IF NOT EXISTS wallet_simulations (
         sim_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, bill_ref VARCHAR(40) NOT NULL, method_code VARCHAR(40) NOT NULL,

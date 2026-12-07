@@ -106,7 +106,7 @@ C:\xampp\php\php.exe tools\download_product_images.php
 - **Rejected payment:** the customer can send a new reference and proof from the order page. If a prepaid order's payment stays rejected or missing for 24 hours, the order is cancelled automatically and its stock returns.
 - **Purchasing** can reject or cancel an order that is Pending, Confirmed, Preparing or Failed delivery (reason required; stock returns, unpaid payment voided, verified payment refunded by Finance).
 - **3 failed deliveries** cancel the order automatically and return its stock.
-- **Paying a B2B balance:** on Outstanding Balances the partner clicks **Pay**, picks bank transfer or cheque, and enters the reference or cheque number with a photo of the slip. Finance verifies it, the order becomes Completed and the balance (and any overdue block) clears.
+- **Paying a B2B balance:** on Outstanding Balances the partner clicks **Pay**, picks GCash, Maya, bank transfer (each with a scannable QR) or cheque, and enters the reference or cheque number; a screenshot or slip photo is optional. Finance verifies it, the order becomes Completed and the balance (and any overdue block) clears.
 - **B2B credit limit:** set by the Super Admin per partner. A partner with an overdue order, or whose unpaid balance plus the new order would exceed the limit, cannot order.
 - Tests: `php tests/run_tests.php` (38 automated cases). Results are in `documentation/test-cases.md`.
 - These separation rules are enforced in code (`includes/permissions.php`): even the Super Admin cannot grant a forbidden permission, and every blocked attempt is written to the audit trail.
