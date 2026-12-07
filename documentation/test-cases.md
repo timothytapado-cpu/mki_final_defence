@@ -2,7 +2,7 @@
 
 System: MKI / Top Tokyo Grocers (PHP + MySQL). Tested on 2026-12-06 with PHP 8.3 and MariaDB, on a fresh database built from `database/metro_kitchen_db.sql` and `database/demo_data.sql`.
 
-**Result: 54 of 54 passed** (last run after GCash and Maya for business partners).
+**Result: 54 of 54 passed** (last run after the higher B2B credit limits).
 
 ## How to run the tests yourself
 
@@ -42,7 +42,7 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-20 | Purchasing cancel | Cancel a Confirmed order whose GCash payment was verified | — | Cancelled, pending refund recorded for Finance | As expected | Pass |
 | TC-21 | Failed deliveries | Dispatch and fail delivery 3 times | "Nobody home" | Attempts 1–2: Failed delivery; attempt 3: Cancelled, stock restored (`failed_delivery_restore`) | As expected | Pass |
 | TC-22 | Purchasing cancel | Cancel from Failed delivery | "Customer moved away" | Cancelled | As expected | Pass |
-| TC-22b | Demo data | Partner tries to order with the seeded overdue PO-2026-0001 | partner@demo.mki.ph, limit PHP 50,000 | Refused: "Your account has 1 overdue order(s)…" | As expected | Pass |
+| TC-22b | Demo data | Partner tries to order with the seeded overdue PO-2026-0001 | partner@demo.mki.ph, limit PHP 150,000 | Refused: "Your account has 1 overdue order(s)…" | As expected | Pass |
 | TC-32 | Pay balance | Partner pays the overdue PO-2026-0001 by bank transfer, then tries to pay again and to order | BDO-778899 | Payment Pending (waiting for Finance); second payment refused; ordering still blocked | As expected | Pass |
 | TC-33 | Pay balance | Finance verifies that payment | amount = balance | Order Completed, receipt issued, overdue cleared, partner can order again | As expected | Pass |
 | TC-23 | B2B credit limit | Order within the limit | limit PHP 100,000 | Order accepted | As expected | Pass |
@@ -108,7 +108,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-08 | Super Admin > B2B application (approved) | Change the credit limit | Saved and audited; partner's Outstanding Balances page shows available credit | Pass |
 | M-09 | Super Admin > System Settings | Change free-delivery threshold, payment window, delivery attempts | Saved and used at checkout / by the rules | Pass |
 | M-11 | Super Admin > User Management > a locked user | Open the user | Red "Sign-in is locked" notice and an Unlock sign-in button; after unlocking, the user signs in | Pass |
-| M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 39,703.99 of PHP 50,000 | Pass |
+| M-12 | B2B > Outstanding Balances (partner@demo.mki.ph) | Open the page | PO-2026-0001 overdue, available credit PHP 139,703.99 of PHP 150,000 | Pass |
 | M-13 | B2B > Outstanding Balances | Click Pay, choose Bank transfer, enter a reference, attach a slip, Send payment | Row shows Pending verification / Waiting for Finance; Finance sees it in Payment Verification | Pass |
 | M-10 | Cart | Add items worth less than PHP 999 | "Add PHP X more for free delivery" hint | Pass |
 | M-14 | Purchasing > Finished Products Inventory | Click the green Create product button, fill the form, Create product | Opens the new product page with "Product created with SKU FG-0NN"; a mistake (e.g. duplicate name) reopens the dialog with the error and the typed values | Pass |
@@ -134,7 +134,7 @@ Take these screenshots on your PC (Windows: Win+Shift+S) after resetting the dat
 | M-34 | Checkout | Click "Can't scan? Open the payment screen on this computer" and pay there | Same result without a phone | Pass |
 | M-35 | Product page / cart / Quick Order | Type 20 when only 19 are available | Red "Only 19 available. Please lower the quantity." under the box at once; + stops at 19; Add to cart / Update quantities does nothing until lowered | Pass |
 | M-36 | Cart and checkout | Stock drops below a quantity already in the cart | Line shows "Only N available"; Proceed to checkout and Place order are disabled with a red note | Pass |
-| M-37 | B2B checkout above available credit | Cart worth ₱83,608.84 with ₱39,703.99 credit left | Amber note with the available credit; Cash/Cheque after delivery disabled; Bank transfer selected | Pass |
+| M-37 | B2B checkout above available credit | Cart above the ₱139,703.99 credit left (limit ₱150,000) | Amber note with the available credit; Cash/Cheque after delivery disabled; Bank transfer selected | Pass |
 | M-38 | B2B > Outstanding Balances | Open "Why do I have an outstanding balance?" | Explains pay-after-delivery credit, the limit and that bank transfer uses none; Available credit shows used of limit | Pass |
 | M-39 | B2B checkout | Open Payment method | GCash, Maya, Bank transfer, Cash after delivery, Cheque after delivery; GCash/Maya show the scannable QR like retail | Pass |
 
@@ -164,7 +164,7 @@ TC-19  PASS Purchasing can cancel an order that is being prepared, but not one a
 TC-20  PASS Cancelling after Finance verified the payment records a pending refund
 TC-21  PASS Third failed delivery cancels the order and restores stock (failed_delivery_restore)
 TC-22  PASS Purchasing can cancel from Failed delivery
-TC-22b PASS Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overdue order, so ordering is blocked
+TC-22b PASS Demo data: partner@demo.mki.ph has a PHP 150,000 limit and one overdue order, so ordering is blocked
 TC-32  PASS Partner pays the overdue balance by bank transfer: payment goes to Finance as Pending, order still blocked until verified
 TC-33  PASS Finance verifies the balance payment: order Completed, overdue cleared, partner can order again
 TC-23  PASS B2B order within the credit limit is accepted
@@ -196,5 +196,5 @@ TC-50  PASS Cart refuses more than the available stock (adding, adding again, an
 TC-51  PASS Credit limit caps only pay-after-delivery orders: above the available credit, Bank transfer (pay now) is accepted and uses no credit, cash after delivery is refused
 TC-52  PASS Business partners can pay by GCash and Maya too: a B2B order by GCash and an outstanding balance paid by Maya are accepted
 
-54 of 54 passed (database: mki_t54, 2026-12-07 15:19)
+54 of 54 passed (database: mki_t55, 2026-12-07 15:23)
 ```

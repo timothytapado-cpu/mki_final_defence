@@ -43,7 +43,7 @@ if ($a['status'] === 'approved') {
     detail_list([['Credit limit', $credit['limit'] === null ? 'No limit' : money($credit['limit'])], ['Outstanding balance', money($credit['outstanding'])],
         ['Credit used (pay after delivery)', money($credit['credit_used'])], ['Available credit', $credit['limit'] === null ? '—' : money($credit['available'])], ['Overdue orders', num($credit['overdue_count'])]]);
     echo '<form method="post" class="form-actions">' . csrf_field() . '<input type="hidden" name="action" value="credit_limit">'
-        . money_field('credit_limit', 'New credit limit (blank = no limit)', $credit['limit'] === null ? '' : $credit['limit'])
+        . money_field('credit_limit', 'New credit limit (blank = no limit)', $credit['limit'] === null ? '' : $credit['limit']) . field_help('Usual range: ₱100,000 to ₱150,000.')
         . '<button class="btn btn-primary" type="submit"' . confirm_attr('Save limit') . '>' . btn_text('Save limit') . '</button></form>';
     card_close();
 }
@@ -64,7 +64,7 @@ if ($d['previous']) {
 echo '</div></div>';
 modal_open('approve-modal', 'Approve business');
 echo '<input type="hidden" name="decision" value="approved">' . field('due_days', 'Payment terms (days after delivery)', '30', 'number', 'min="0" max="120" required')
-    . money_field('credit_limit', 'Credit limit (blank = no limit)', '50000')
+    . money_field('credit_limit', 'Credit limit (blank = no limit)', '100000') . field_help('Usual range: ₱100,000 to ₱150,000 of pay-after-delivery orders at a time.')
     . textarea_field('reason', 'Note (optional)', 'Documents verified');
 modal_close('Approve and activate', 'success');
 modal_open('reject-modal', 'Reject application');

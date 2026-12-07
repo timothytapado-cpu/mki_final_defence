@@ -277,7 +277,7 @@ t('TC-22', 'Purchasing can cancel from Failed delivery', function () use ($b2c, 
 
 // ---------- B2B credit ----------
 $b2bOffer = offer_for('B2B', 0);
-t('TC-22b', 'Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overdue order, so ordering is blocked', function () use ($b2b, $b2bOffer) {
+t('TC-22b', 'Demo data: partner@demo.mki.ph has a PHP 150,000 limit and one overdue order, so ordering is blocked', function () use ($b2b, $b2bOffer) {
     $u = login_as($b2b);
     $c = b2b_credit_status($u['id']);
     $e = null;
@@ -286,7 +286,7 @@ t('TC-22b', 'Demo data: partner@demo.mki.ph has a PHP 50,000 limit and one overd
     } catch (AppError $ex) {
         $e = $ex->getMessage();
     }
-    return $c['limit'] === 50000.0 && $c['overdue_count'] === 1 && $e !== null && strpos($e, 'overdue') !== false ? true : json_encode($c) . ' / ' . var_export($e, true);
+    return $c['limit'] === 150000.0 && $c['overdue_count'] === 1 && $e !== null && strpos($e, 'overdue') !== false ? true : json_encode($c) . ' / ' . var_export($e, true);
 });
 t('TC-32', 'Partner pays the overdue balance by bank transfer: payment goes to Finance as Pending, order still blocked until verified', function () use ($b2b, $b2bOffer) {
     $u = login_as($b2b);
@@ -623,7 +623,7 @@ t('TC-51', 'Credit limit caps only pay-after-delivery orders: above the availabl
     } catch (AppError $ex) {
         $e = $ex->getMessage();
     }
-    exec_sql('UPDATE business_profiles SET credit_limit = 50000 WHERE user_id = ?', [$u['id']]);
+    exec_sql('UPDATE business_profiles SET credit_limit = 150000 WHERE user_id = ?', [$u['id']]);
     $ok = $bt['order_id'] > 0 && abs($after['credit_used'] - $before['credit_used']) < 0.01 && $after['outstanding'] > $before['outstanding']
         && $e !== null && strpos($e, 'available credit') !== false && strpos($e, 'Bank transfer') !== false;
     return $ok ?: var_export([$before, $after, $e], true);
