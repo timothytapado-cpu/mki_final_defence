@@ -190,7 +190,7 @@ def level0() -> None:
         flow("p3", "D6", "order, items, status history"),
         flow("p3", "D7", "fulfillment, attempts"),
         flow("D2", "p3", "addresses, terms,\ncredit limit", style="dashed"),
-        flow("p3", "p4", "", xlabel="\"payment due\\nrecord\""),
+        flow("p3", "p4", "", xlabel="\"payment due record (down) /\\npayment verified, complete\\norder (up)\"", dir="both"),
         flow("p3", "b2c", "order status"),
         flow("p3", "b2b", "order status, invoice"),
         # 4.0 payments
@@ -199,7 +199,6 @@ def level0() -> None:
         flow("gw", "p4", "signed confirmation"),
         flow("fin", "p4", "verify, reject, void,\nrefund"),
         flow("p4", "D8", "payment status, receipt,\nrefund"),
-        flow("p4", "p3", "payment verified\n(complete order)"),
         flow("p4", "fin", "verification queue,\nreceivables aging"),
         flow("p4", "b2c", "official receipt"),
         flow("p4", "b2b", "receipt, balance due"),
