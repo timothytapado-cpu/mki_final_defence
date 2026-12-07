@@ -40,7 +40,7 @@ INSERT INTO users VALUES
 (5, 5, 'customer@demo.mki.ph', '$2b$10$MNjjWFZHxonUZgbsxMtC6.n5CP20eXFqRKPeArKS1iFW0xsSiZ5c2', 'active', '2025-03-02 10:00:00', '2025-03-02 10:00:00'),
 (76, 6, 'partner@demo.mki.ph', '$2b$10$MNjjWFZHxonUZgbsxMtC6.n5CP20eXFqRKPeArKS1iFW0xsSiZ5c2', 'active', '2025-01-10 09:00:00', '2025-01-10 09:00:00'),
 (82, 6, 'hello@umamiexpress.ph', '$2b$10$MNjjWFZHxonUZgbsxMtC6.n5CP20eXFqRKPeArKS1iFW0xsSiZ5c2', 'pending', '2026-12-02 21:35:51', '2026-12-02 21:35:51');
-INSERT INTO role_permissions VALUES
+INSERT INTO role_permissions (role_id, permission_id) VALUES
 (1, 15),
 (1, 16),
 (1, 17),

@@ -76,6 +76,8 @@ To run them again from scratch, drop the test database first: `C:\xamppwebdev\my
 | TC-53 | Inventory status | Set one product to 0 on hand, then to fewer pieces than one B2B case; filter Out of stock, Low stock, needs restock | Purchasing | Both cases listed under Out of stock (B2B catalog also shows 0 cases); status rule out / B2B out / low / OK | As expected | Pass |
 | TC-54 | One inventory | B2B order of cases for a product also sold to B2C | B2B | Stock drops by cases × pieces per case; B2C availability equals the same remaining pieces; only one inventory table | As expected | Pass |
 | TC-55 | Add stock with expiration | Receive into an empty shelf, then an earlier batch, then a later batch; a past date; an invalid date | Purchasing | Empty shelf takes the new date; the earliest date on hand is kept (first to expire, first out); past and invalid dates are refused | As expected | Pass |
+| TC-56 | Soft delete | Delete a notification, remove a cart line, place an order, revoke a role permission | Customer, Super Admin | Rows stay in the database (deleted_at / removed_at with reason / revoked_at) and disappear from normal views; the same product can be added again; re-granting restores the permission | As expected | Pass |
+| TC-57 | Forgot password | Unknown email, registered email, sixth try within 15 minutes | Guest | "No account uses …"; request sent for a real account; sixth try refused ("Too many password requests") | As expected | Pass |
 
 ## Evidence to capture for the defence
 
@@ -206,6 +208,8 @@ TC-52  PASS Business partners can pay by GCash and Maya too: a B2B order by GCas
 TC-53  PASS Inventory shows Out of stock (none left, or less than one B2B case) separately from Low stock, matching what the B2B catalog shows
 TC-54  PASS One inventory for both channels: a B2B case order lowers the same stock the B2C shop sells from
 TC-55  PASS Add stock saves the batch expiration date: empty shelf takes the new date, a later batch keeps the earlier date, a past date is refused
+TC-56  PASS Soft delete: deleted notifications, removed and ordered cart lines, and revoked permissions stay in the database, hidden from normal views
+TC-57  PASS Forgot password: an email with no account is told so; a real account gets the request; 5 tries per 15 minutes per computer
 
-57 of 57 passed (database: mki_t60, 2026-12-07 15:44)
+59 of 59 passed (database: mki_t62, 2026-12-07 15:54)
 ```

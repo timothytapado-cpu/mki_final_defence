@@ -552,7 +552,7 @@ t('TC-46', 'Notifications: delete one, delete read, delete all; nobody can delet
     exec_sql("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND title = 'B'", [$me['id']]);
     $read = delete_notifications((int) $me['id'], 'read');
     $all = delete_notifications((int) $me['id'], 'all');
-    $left = (int) scalar('SELECT COUNT(*) FROM notifications WHERE user_id = ?', [$me['id']]);
+    $left = (int) scalar('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND deleted_at IS NULL', [$me['id']]);
     $theirsLeft = (int) scalar('SELECT COUNT(*) FROM notifications WHERE notification_id = ?', [$theirs]);
     return ($one && !$notMine && $read === 1 && $all >= 1 && $left === 0 && $theirsLeft === 1) ?: var_export([$one, $notMine, $read, $all, $left, $theirsLeft], true);
 });
@@ -697,6 +697,52 @@ t('TC-55', 'Add stock saves the batch expiration date: empty shelf takes the new
     adjust_stock('finished', $id, 5, 'receiving', 'early', null, $d0);
     $e = $exp() === $d0 && (float) stock_item('finished', $id)['stock_quantity'] === 35.0;
     return ($a && $b && $c && $past && $bad && $e) ?: var_export([$a, $b, $c, $past, $bad, $e, $exp()], true);
+});
+
+t('TC-56', 'Soft delete: deleted notifications, removed and ordered cart lines, and revoked permissions stay in the database, hidden from normal views', function () {
+    $b2cOffer = offer_for('B2C', 0);
+    $me = login_as('customer@demo.mki.ph');
+    notify((int) $me['id'], 'Soft', 's');
+    $nid = (int) scalar("SELECT notification_id FROM notifications WHERE user_id = ? AND title = 'Soft' ORDER BY notification_id DESC LIMIT 1", [$me['id']]);
+    delete_notification((int) $me['id'], $nid);
+    $nKept = (int) scalar('SELECT COUNT(*) FROM notifications WHERE notification_id = ? AND deleted_at IS NOT NULL', [$nid]) === 1
+        && !in_array($nid, array_map('intval', array_column(list_notifications((int) $me['id']), 'notification_id')), true);
+    exec_sql("UPDATE cart_items SET removed_at = NOW(), removal_reason = 'removed' WHERE cart_id = ? AND removed_at IS NULL", [cart_id_for($me['id'])]);
+    $offer = (int) $b2cOffer['offer_id'];
+    tx(fn () => cart_add((int) $me['id'], 'B2C', $offer, 1));
+    $line = (int) scalar('SELECT cart_item_id FROM cart_items WHERE cart_id = ? AND offer_id = ? AND removed_at IS NULL', [cart_id_for($me['id']), $offer]);
+    tx(fn () => cart_remove((int) $me['id'], $line));
+    tx(fn () => cart_add((int) $me['id'], 'B2C', $offer, 2)); // same product again after removing it
+    $cart = cart_view((int) $me['id'], 'B2C');
+    $cartOk = (int) scalar("SELECT COUNT(*) FROM cart_items WHERE cart_item_id = ? AND removal_reason = 'removed'", [$line]) === 1
+        && count($cart['items']) === 1 && (float) $cart['items'][0]['quantity'] === 2.0 && cart_count((int) $me['id']) === 1;
+    tx(fn () => checkout($me, 'B2C', ['method_code' => 'COD', 'external_reference' => '', 'address_id' => null,
+        'recipient_name' => 'Test Recipient', 'recipient_phone' => '09170000000', 'delivery_address' => '1 Test St., Quezon City']));
+    $ordered = (int) scalar("SELECT COUNT(*) FROM cart_items WHERE cart_id = ? AND removal_reason = 'ordered'", [cart_id_for($me['id'])]) >= 1 && cart_count((int) $me['id']) === 0;
+    login_as('superadmin@mki.ph');
+    $role = (int) scalar("SELECT role_id FROM roles WHERE code = 'marketing'");
+    $perm = (int) scalar("SELECT rp.permission_id FROM role_permissions rp WHERE rp.role_id = ? AND rp.revoked_at IS NULL LIMIT 1", [$role]);
+    tx(fn () => set_role_permission($role, $perm, false));
+    $revoked = (int) scalar('SELECT COUNT(*) FROM role_permissions WHERE role_id = ? AND permission_id = ? AND revoked_at IS NOT NULL', [$role, $perm]) === 1
+        && !role_permissions($role)[array_search($perm, array_map('intval', array_column(role_permissions($role), 'permission_id')), true)]['granted'];
+    tx(fn () => set_role_permission($role, $perm, true));
+    $regranted = (int) scalar('SELECT COUNT(*) FROM role_permissions WHERE role_id = ? AND permission_id = ? AND revoked_at IS NULL', [$role, $perm]) === 1;
+    return ($nKept && $cartOk && $ordered && $revoked && $regranted) ?: var_export([$nKept, $cartOk, $ordered, $revoked, $regranted], true);
+});
+
+t('TC-57', 'Forgot password: an email with no account is told so; a real account gets the request; 5 tries per 15 minutes per computer', function () {
+    $_SESSION = [];
+    $ip = '10.9.' . mt_rand(1, 250) . '.' . mt_rand(1, 250);
+    $_SERVER['REMOTE_ADDR'] = $ip;
+    $unknown = attempt(fn () => request_password_reset('nobody-' . mt_rand() . '@example.com', $ip));
+    $known = null;
+    for ($i = 0; $i < 4; $i++) {
+        $known = attempt(fn () => request_password_reset('customer@demo.mki.ph', $ip));
+    }
+    $limited = attempt(fn () => request_password_reset('customer@demo.mki.ph', $ip));
+    unset($_SERVER['REMOTE_ADDR']);
+    $ok = $unknown && strpos($unknown, 'No account uses') === 0 && $known === null && $limited && strpos($limited, 'Too many') === 0;
+    return $ok ?: var_export([$unknown, $known, $limited], true);
 });
 
 // ---------- Report ----------

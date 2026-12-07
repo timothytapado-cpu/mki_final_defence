@@ -15,7 +15,7 @@ function cart_view(int $userId, string $channel): array
 {
     $cartId = cart_id_for($userId);
     $items = q('SELECT ci.cart_item_id, ci.quantity, x.* FROM cart_items ci JOIN (' . OFFER_SELECT . ') x ON x.offer_id = ci.offer_id
-                 WHERE ci.cart_id = ? ORDER BY ci.cart_item_id', [$channel, $cartId]);
+                 WHERE ci.cart_id = ? AND ci.removed_at IS NULL ORDER BY ci.cart_item_id', [$channel, $cartId]);
     $subtotal = 0.0;
     foreach ($items as $i) {
         $subtotal += (float) $i['quantity'] * ((float) $i['unit_price'] - (float) $i['unit_discount']);
@@ -32,7 +32,7 @@ function cart_view(int $userId, string $channel): array
 
 function cart_count(int $userId): int
 {
-    return (int) scalar('SELECT COUNT(*) FROM cart_items ci JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ?', [$userId]);
+    return (int) scalar('SELECT COUNT(*) FROM cart_items ci JOIN carts c ON c.cart_id = ci.cart_id WHERE c.user_id = ? AND ci.removed_at IS NULL', [$userId]);
 }
 
 function cart_add(int $userId, string $channel, int $offerId, float $quantity, string $mode = 'add'): void
@@ -45,11 +45,14 @@ function cart_add(int $userId, string $channel, int $offerId, float $quantity, s
         fail('Product not found in your catalog.');
     }
     $cartId = cart_id_for($userId);
-    $inCart = $mode === 'add' ? (float) scalar('SELECT quantity FROM cart_items WHERE cart_id = ? AND offer_id = ?', [$cartId, $offerId]) : 0.0;
+    $line = one('SELECT cart_item_id, quantity FROM cart_items WHERE cart_id = ? AND offer_id = ? AND removed_at IS NULL FOR UPDATE', [$cartId, $offerId]);
+    $inCart = $mode === 'add' && $line ? (float) $line['quantity'] : 0.0;
     stock_check($offer, $inCart + $quantity, $inCart);
-    $update = $mode === 'add' ? 'quantity = quantity + VALUES(quantity)' : 'quantity = VALUES(quantity)';
-    exec_sql("INSERT INTO cart_items (cart_id, offer_id, quantity) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE {$update}, updated_at = NOW()",
-        [$cartId, $offerId, $quantity]);
+    if ($line) {
+        exec_sql('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ?', [$inCart + $quantity, $line['cart_item_id']]);
+    } else {
+        exec_sql('INSERT INTO cart_items (cart_id, offer_id, quantity) VALUES (?, ?, ?)', [$cartId, $offerId, $quantity]);
+    }
 }
 
 function cart_set_quantity(int $userId, int $cartItemId, float $quantity): void
@@ -59,17 +62,18 @@ function cart_set_quantity(int $userId, int $cartItemId, float $quantity): void
         return;
     }
     $cartId = cart_id_for($userId);
-    $offerId = scalar('SELECT offer_id FROM cart_items WHERE cart_item_id = ? AND cart_id = ?', [$cartItemId, $cartId]);
+    $offerId = scalar('SELECT offer_id FROM cart_items WHERE cart_item_id = ? AND cart_id = ? AND removed_at IS NULL', [$cartItemId, $cartId]);
     $channel = $offerId ? scalar('SELECT channel FROM catalog_offers WHERE offer_id = ?', [$offerId]) : null;
     if ($channel && ($offer = catalog_offer((string) $channel, (int) $offerId))) {
         stock_check($offer, $quantity);
     }
-    exec_sql('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ? AND cart_id = ?', [$quantity, $cartItemId, $cartId]);
+    exec_sql('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ? AND cart_id = ? AND removed_at IS NULL', [$quantity, $cartItemId, $cartId]);
 }
 
 function cart_remove(int $userId, int $cartItemId): void
 {
-    exec_sql('DELETE FROM cart_items WHERE cart_item_id = ? AND cart_id = ?', [$cartItemId, cart_id_for($userId)]);
+    // Soft delete: the line stays in the database (removed_at, removal_reason) but leaves the cart.
+    exec_sql("UPDATE cart_items SET removed_at = NOW(), removal_reason = 'removed' WHERE cart_item_id = ? AND cart_id = ? AND removed_at IS NULL", [$cartItemId, cart_id_for($userId)]);
 }
 
 /** Refuses a cart quantity above the stock available now ($inCart: how many are already in the cart). */
@@ -104,7 +108,7 @@ function cart_reorder(int $userId, string $channel, array $items): array
     $skipped = [];
     foreach ($items as $it) {
         $offer = catalog_offer($channel, (int) $it['offer_id']);
-        $inCart = (float) scalar('SELECT quantity FROM cart_items WHERE cart_id = ? AND offer_id = ?', [cart_id_for($userId), (int) $it['offer_id']]);
+        $inCart = (float) scalar('SELECT quantity FROM cart_items WHERE cart_id = ? AND offer_id = ? AND removed_at IS NULL', [cart_id_for($userId), (int) $it['offer_id']]);
         $room = $offer ? max(0.0, (float) $offer['available_units'] - $inCart) : 0.0;
         if ($room <= 0) {
             $skipped[] = $it['item_name_snapshot'];

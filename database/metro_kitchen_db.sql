@@ -43,6 +43,7 @@ CREATE TABLE users (
 CREATE TABLE role_permissions (
   role_id       BIGINT NOT NULL,
   permission_id BIGINT NOT NULL,
+  revoked_at    DATETIME NULL,  -- soft delete: permission taken from the role; the row is kept
   PRIMARY KEY (role_id, permission_id),
   FOREIGN KEY (role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
   FOREIGN KEY (permission_id) REFERENCES permissions(permission_id) ON DELETE CASCADE
@@ -53,6 +54,7 @@ CREATE TABLE user_permissions (
   permission_id BIGINT NOT NULL,
   effect        VARCHAR(8) NOT NULL,
   updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at    DATETIME NULL,  -- soft delete: override removed; the row is kept
   PRIMARY KEY (user_id, permission_id),
   CONSTRAINT user_permissions_effect_chk CHECK (effect IN ('allow','deny')),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
@@ -276,7 +278,9 @@ CREATE TABLE cart_items (
   offer_id     BIGINT NOT NULL,
   quantity     DECIMAL(18,6) NOT NULL,
   updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY (cart_id, offer_id),
+  removed_at     DATETIME NULL,     -- soft delete: removed from the cart or turned into an order; the row is kept
+  removal_reason VARCHAR(16) NULL,  -- 'removed' or 'ordered'
+  KEY cart_items_active (cart_id, offer_id, removed_at),
   CONSTRAINT cart_items_qty_chk CHECK (quantity > 0),
   FOREIGN KEY (cart_id) REFERENCES carts(cart_id) ON DELETE CASCADE,
   FOREIGN KEY (offer_id) REFERENCES catalog_offers(offer_id)
@@ -573,6 +577,7 @@ CREATE TABLE notifications (
   link            VARCHAR(255),
   is_read         TINYINT(1) NOT NULL DEFAULT 0,
   created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted_at      DATETIME NULL,  -- soft delete: hidden from the user, kept in the database
   KEY notifications_user (user_id, created_at),
   FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
