@@ -428,7 +428,7 @@
     "null": "Yes",
     "key": "",
     "default": "",
-    "description": "Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Bank-transfer (pay now) orders never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue.",
+    "description": "Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Pay-now orders (GCash, Maya, bank transfer) never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue.",
     "revision": true
    }
   ]
@@ -2146,7 +2146,7 @@
     "null": "No",
     "key": "",
     "default": "BOTH",
-    "description": "B2B, B2C or BOTH.",
+    "description": "B2B, B2C or BOTH. GCash, Maya and bank transfer are BOTH; cash on delivery is B2C; cash and cheque after delivery are B2B.",
     "revision": false
    },
    {

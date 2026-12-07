@@ -102,7 +102,7 @@ Company details of a B2B partner.
 | updated_at | DATETIME | No |  | CURRENT_TIMESTAMP | Date and time the record was last changed. |
 | tin | VARCHAR(20) | Yes |  |  | Tax Identification Number. |
 | shipping_address | TEXT | Yes |  |  | Full address. |
-| credit_limit * | DECIMAL(15,2) | Yes |  |  | Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Bank-transfer (pay now) orders never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue. |
+| credit_limit * | DECIMAL(15,2) | Yes |  |  | Cap on pay-after-delivery B2B orders (cash or cheque after delivery) not yet verified by Finance; NULL means no limit. Pay-now orders (GCash, Maya, bank transfer) never use credit. place_order() blocks a pay-later order above the available credit, and any order while an invoice is overdue. |
 
 ### business_applications
 
@@ -444,7 +444,7 @@ Payment options and the channel that may use each.
 | method_id | BIGINT | No | PK |  | Unique identifier of the payment method record. |
 | code | VARCHAR(24) | No | UQ |  | Unique code used by the program. |
 | name | VARCHAR(80) | No |  |  | Display name. |
-| channel | VARCHAR(4) | No |  | BOTH | B2B, B2C or BOTH. |
+| channel | VARCHAR(4) | No |  | BOTH | B2B, B2C or BOTH. GCash, Maya and bank transfer are BOTH; cash on delivery is B2C; cash and cheque after delivery are B2B. |
 | is_active | TINYINT(1) | No |  | 1 | 1 if active and selectable, 0 if switched off. |
 
 ### payments

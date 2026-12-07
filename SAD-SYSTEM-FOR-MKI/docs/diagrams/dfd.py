@@ -356,7 +356,7 @@ def level2_checkout() -> None:
         flow("b", "c", "payment policy\n(prepaid / cod / post_delivery)"),
         flow("D2", "c", "active terms,\ncredit limit", style="dashed"),
         flow("D6", "c", "unverified pay-later and\noverdue B2B orders", style="dashed"),
-        flow("c", "d", "approved order (B2C and\nbank-transfer orders skip\nthe limit check)"),
+        flow("c", "d", "approved order (B2C and pay-now\nGCash / Maya / bank orders\nskip the limit check)"),
         flow("D11", "d", "VAT rate, delivery fee,\nfree-delivery threshold", style="dashed"),
         flow("D11", "b", "payment accounts\n(wallet screen)", style="dashed"),
         flow("d", "D6", "sales order + item snapshots,\nstatus history"),

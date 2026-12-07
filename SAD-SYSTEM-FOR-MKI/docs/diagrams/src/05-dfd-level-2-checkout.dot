@@ -37,9 +37,9 @@ or already used", style=dotted, color="#B22222", fontcolor="#B22222", dir=back];
 credit limit", style=dashed, dir=back];
   c -> D6 [label="unverified pay-later and
 overdue B2B orders", style=dashed, dir=back];
-  c -> d [label="approved order (B2C and
-bank-transfer orders skip
-the limit check)", constraint=false];
+  c -> d [label="approved order (B2C and pay-now
+GCash / Maya / bank orders
+skip the limit check)", constraint=false];
   d -> D11 [label="VAT rate, delivery fee,
 free-delivery threshold", style=dashed, dir=back];
   b -> D11 [label="payment accounts

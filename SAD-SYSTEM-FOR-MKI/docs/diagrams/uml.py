@@ -166,7 +166,7 @@ def payment_state() -> None:
         '  pending -> verified [label="Finance verifies\\n[amount matches]\\n/ issue official receipt"];',
         '  awaiting -> verified [label="Finance verifies\\n[order delivered]\\n/ issue official receipt"];',
         '  pending -> rejected [label="Finance rejects [reason]\\n/ notify customer"];',
-        '  awaiting -> pending [label="B2B partner pays balance\\n(bank transfer or cheque,\\nreference + proof)", constraint=false];',
+        '  awaiting -> pending [label="B2B partner pays balance\\n(GCash, Maya, bank transfer\\nor cheque, reference + proof)", constraint=false];',
         '  rejected -> end [label="row kept as history;\\ncustomer resubmits on a new\\npayment row (starts as pending)"];',
         '  verified -> voided [label="Finance voids [reason >= 10 chars]\\n/ void receipt, open new\\nawaiting payment"];',
         '  pending -> voided [label="order cancelled", color="#B22222", fontcolor="#B22222"];',
