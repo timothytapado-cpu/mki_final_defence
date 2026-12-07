@@ -88,6 +88,11 @@ function upgrade_database(PDO $pdo): void
     $pdo->exec("UPDATE permissions SET description = 'View finished-product inventory' WHERE code = 'inventory.view'");
     $pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES
         ('orders', '{\"payment_window_hours\": 24, \"max_delivery_attempts\": 3, \"free_delivery_threshold\": 999}')");
+    // Higher B2B credit limits (Tim, 2026-12-07): PHP 150,000 for Sakura Kitchen, PHP 100,000 for other partners still on
+    // the old PHP 50,000 default. Applied once; limits the Super Admin set to other values are left alone.
+    if ($pdo->exec("INSERT IGNORE INTO system_settings (setting_key, setting_value) VALUES ('upgrade_credit_limit_2026_12', '{\"applied\": true}')")) {
+        $pdo->exec("UPDATE business_profiles SET credit_limit = CASE WHEN business_name = 'Sakura Kitchen' THEN 150000 ELSE 100000 END WHERE credit_limit = 50000");
+    }
     // GCash and Maya for business partners too (Tim, 2026-12-07): same e-payments as retail, plus cheque.
     $pdo->exec("UPDATE payment_methods SET channel = 'BOTH' WHERE code IN ('GCASH', 'MAYA') AND channel = 'B2C'");
     // Simulated e-wallet (scan the payment QR with a phone).

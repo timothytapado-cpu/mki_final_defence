@@ -28,7 +28,7 @@ You only need **XAMPP**. There is nothing else to install and no database to imp
 
    (On a normal XAMPP install with the folder at `C:\xampp\htdocs\mki`, the address is <http://localhost/mki/>.)
 
-The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself: the demo accounts below, the product catalog and stock. It starts with one order only: an overdue B2B purchase order (PO-2026-0001) for Sakura Kitchen, which shows the credit rule blocking new orders (credit limit ₱50,000).
+The **first time** the page opens, the system creates the database `metro_kitchen_db` and loads the demo data by itself: the demo accounts below, the product catalog and stock. It starts with one order only: an overdue B2B purchase order (PO-2026-0001) for Sakura Kitchen, which shows the credit rule blocking new orders (credit limit ₱150,000).
 This takes a few seconds. After that it opens instantly.
 
 ### Demo accounts
